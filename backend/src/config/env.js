@@ -3,7 +3,7 @@ import crypto from 'crypto';
 
 dotenv.config();
 
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
 if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required in production.');
