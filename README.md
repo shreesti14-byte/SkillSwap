@@ -263,10 +263,25 @@ All seeded demo accounts use the default seed password defined by `DEMO_ACCOUNT_
 
 ## Production Deployment
 
+### Option A: Single-Project Full-Stack Deployment on Vercel
+1. **Database:** Provision a MongoDB Atlas cluster and copy your `MONGODB_URI`.
+2. **Import into Vercel:** Import `shreesti14-byte/SkillSwap` in Vercel with **Root Directory** set to `.` (the repository root). The root [vercel.json](vercel.json) and [api/index.js](api/index.js) automatically build `frontend/dist` and route `/api/*` to the Express serverless handler.
+3. **Environment Variables (in Vercel Project Settings):**
+   - `NODE_ENV` = `production`
+   - `MONGODB_URI` = `<your MongoDB Atlas URI>`
+   - `JWT_SECRET` = `<long random secret string>`
+   - `COOKIE_SECURE` = `true`
+   - `CLIENT_URL` = `https://<your-vercel-domain>.vercel.app`
+4. **Seed Atlas (optional, once):**
+   ```bash
+   MONGODB_URI="<your MongoDB Atlas URI>" npm run seed --prefix backend
+   ```
+
+### Option B: Split Deployment (Render/Railway Backend + Vercel Frontend)
 1. **Database:** Provision a MongoDB Atlas cluster and set `MONGODB_URI`.
 2. **Backend (Render / Railway / Fly.io):**
-   - Set `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_URL=https://your-frontend-domain.com`, and `COOKIE_SECURE=true`.
-   - Start command: `npm start --prefix backend`.
+   - Root directory: `backend`, start command: `npm start`.
+   - Set `NODE_ENV=production`, `JWT_SECRET`, `CLIENT_URL=https://your-frontend-domain.vercel.app`, and `COOKIE_SECURE=true`.
 3. **Frontend (Vercel / Netlify):**
+   - Root directory: `frontend`, build command: `npm run build`, output directory: `dist`.
    - Set `VITE_API_URL=https://your-backend-domain.com/api`.
-   - Build command: `npm run build` (publish directory: `dist`).

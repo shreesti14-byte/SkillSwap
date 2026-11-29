@@ -1,5 +1,4 @@
 import express from 'express';
-import path from 'path';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -8,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import { sanitizeRequest } from './middleware/validateMiddleware.js';
 import { errorHandler, notFound } from './middleware/errorMiddleware.js';
+import { uploadDir } from './middleware/uploadMiddleware.js';
 
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -28,6 +28,20 @@ import rewardsRoutes from './routes/rewardsRoutes.js';
 import leaderboardRoutes from './routes/leaderboardRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
+
+const allowedOrigins = new Set(
+  [
+    ...String(env.clientUrl || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '',
+  ].filter(Boolean)
+);
 
 app.use(
   helmet({
@@ -37,7 +51,12 @@ app.use(
 
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );
@@ -64,7 +83,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(sanitizeRequest);
 
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+app.use('/uploads', express.static(uploadDir));
 
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, status: 'ok', service: 'SkillSwap API' });
