@@ -1,0 +1,738 @@
+import mongoose from 'mongoose';
+import Mentorship from '../models/Mentorship.js';
+import Session from '../models/Session.js';
+import LearningGoal from '../models/LearningGoal.js';
+import Resource from '../models/Resource.js';
+import Review from '../models/Review.js';
+import User from '../models/User.js';
+import { ApiError } from '../utils/ApiError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { createNotification } from '../services/notificationService.js';
+import {
+  awardCredits,
+  getRuleAmount,
+  getSessionCreditCost,
+  getSessionRewardAmount,
+  spendCredits,
+} from '../services/creditService.js';
+import { evaluateUserAchievements } from '../services/achievementService.js';
+
+const ensureParticipant = (mentorship, userId) => {
+  const isMentor = String(mentorship.mentor?._id || mentorship.mentor) === String(userId);
+  const isLearner = String(mentorship.learner?._id || mentorship.learner) === String(userId);
+  return { isMentor, isLearner, isParticipant: isMentor || isLearner };
+};
+
+export const getMentorships = asyncHandler(async (req, res) => {
+  const { status, role } = req.query;
+  const userId = req.user._id;
+
+  const filter = {};
+  if (role === 'mentor') {
+    filter.mentor = userId;
+  } else if (role === 'learner') {
+    filter.learner = userId;
+  } else {
+    filter.$or = [{ mentor: userId }, { learner: userId }];
+  }
+
+  if (status && ['Active', 'Completed', 'Cancelled'].includes(status)) {
+    filter.status = status;
+  }
+
+  const mentorships = await Mentorship.find(filter)
+    .populate('mentor', 'fullName profileImage headline professionOrEducation averageRating availability')
+    .populate('learner', 'fullName profileImage headline professionOrEducation experienceLevel')
+    .populate('skill', 'name proficiencyLevel')
+    .sort({ updatedAt: -1 })
+    .lean();
+
+  const mentorshipIds = mentorships.map((m) => m._id);
+  const [sessions, goals, reviews] = await Promise.all([
+    Session.find({ mentorship: { $in: mentorshipIds } }).lean(),
+    LearningGoal.find({ mentorship: { $in: mentorshipIds } }).lean(),
+    Review.find({ mentorship: { $in: mentorshipIds } }).lean(),
+  ]);
+
+  const sessionsByM = new Map();
+  sessions.forEach((s) => {
+    const key = String(s.mentorship);
+    if (!sessionsByM.has(key)) sessionsByM.set(key, []);
+    sessionsByM.get(key).push(s);
+  });
+
+  const goalsByM = new Map();
+  goals.forEach((g) => {
+    const key = String(g.mentorship);
+    if (!goalsByM.has(key)) goalsByM.set(key, []);
+    goalsByM.get(key).push(g);
+  });
+
+  const reviewByM = new Map(reviews.map((r) => [String(r.mentorship), r]));
+
+  const enriched = mentorships.map((m) => ({
+    ...m,
+    sessions: sessionsByM.get(String(m._id)) || [],
+    goals: goalsByM.get(String(m._id)) || [],
+    review: reviewByM.get(String(m._id)) || null,
+  }));
+
+  res.json({ success: true, mentorships: enriched });
+});
+
+export const getMentorshipById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id)
+    .populate('mentor', 'fullName profileImage headline professionOrEducation availability averageRating')
+    .populate('learner', 'fullName profileImage headline professionOrEducation experienceLevel')
+    .populate('skill', 'name proficiencyLevel description')
+    .lean();
+
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant && req.user.role !== 'admin') {
+    throw new ApiError(403, 'You do not have access to this mentorship.');
+  }
+
+  const [sessions, goals, resources, review] = await Promise.all([
+    Session.find({ mentorship: id }).sort({ scheduledDate: 1 }).lean(),
+    LearningGoal.find({ mentorship: id }).sort({ createdAt: -1 }).lean(),
+    Resource.find({ mentorship: id })
+      .populate('uploadedBy', 'fullName profileImage')
+      .sort({ createdAt: -1 })
+      .lean(),
+    Review.findOne({ mentorship: id })
+      .populate('learner', 'fullName profileImage')
+      .lean(),
+  ]);
+
+  res.json({
+    success: true,
+    mentorship: {
+      ...mentorship,
+      sessions,
+      goals,
+      resources,
+      review,
+    },
+  });
+});
+
+export const completeMentorship = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id);
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isMentor, isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant) {
+    throw new ApiError(403, 'Only participants can complete this mentorship.');
+  }
+
+  if (mentorship.status !== 'Active') {
+    throw new ApiError(400, `Cannot complete a mentorship with status "${mentorship.status}".`);
+  }
+
+  mentorship.status = 'Completed';
+  mentorship.completedAt = new Date();
+  await mentorship.save();
+
+  await User.findByIdAndUpdate(mentorship.mentor, {
+    $inc: { completedMentorshipsCount: 1 },
+  });
+
+  const partnerId = isMentor ? mentorship.learner : mentorship.mentor;
+  await createNotification({
+    recipient: partnerId,
+    sender: req.user._id,
+    type: 'mentorship_completed',
+    title: 'Mentorship Marked Completed',
+    message: `Your mentorship for ${mentorship.skillName} has been marked completed. ${
+      isMentor ? 'You can now leave a review!' : ''
+    }`,
+    link: `/mentorships/${mentorship._id}`,
+  });
+
+  const [mentorAch, learnerAch] = await Promise.all([
+    evaluateUserAchievements(mentorship.mentor),
+    evaluateUserAchievements(mentorship.learner),
+  ]);
+
+  res.json({
+    success: true,
+    message: 'Mentorship marked as completed.',
+    newlyUnlocked: isMentor ? mentorAch.newlyUnlocked : learnerAch.newlyUnlocked,
+    mentorship,
+  });
+});
+
+export const cancelMentorship = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id);
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isMentor, isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant) {
+    throw new ApiError(403, 'Only participants can cancel this mentorship.');
+  }
+
+  if (mentorship.status !== 'Active') {
+    throw new ApiError(400, `Cannot cancel a mentorship with status "${mentorship.status}".`);
+  }
+
+  mentorship.status = 'Cancelled';
+  await mentorship.save();
+
+  await Session.updateMany(
+    { mentorship: id, status: { $in: ['Scheduled', 'Rescheduled'] } },
+    { $set: { status: 'Cancelled' } }
+  );
+
+  const partnerId = isMentor ? mentorship.learner : mentorship.mentor;
+  await createNotification({
+    recipient: partnerId,
+    sender: req.user._id,
+    type: 'session_cancelled',
+    title: 'Mentorship Cancelled',
+    message: `${req.user.fullName} cancelled the ${mentorship.skillName} mentorship.`,
+    link: `/mentorships/${mentorship._id}`,
+  });
+
+  res.json({
+    success: true,
+    message: 'Mentorship cancelled.',
+    mentorship,
+  });
+});
+
+export const createSession = asyncHandler(async (req, res) => {
+  const {
+    mentorshipId,
+    title,
+    agenda,
+    scheduledDate,
+    durationMinutes,
+    meetingLink,
+    meetingDetails,
+  } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(mentorshipId)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(mentorshipId)
+    .populate('mentor', 'fullName')
+    .populate('learner', 'fullName');
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isMentor, isLearner, isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant) {
+    throw new ApiError(403, 'Only mentorship participants can schedule sessions.');
+  }
+
+  if (mentorship.status !== 'Active') {
+    throw new ApiError(400, 'Sessions can only be scheduled for active mentorships.');
+  }
+
+  const creditCost = await getSessionCreditCost(durationMinutes);
+  const initialPaymentStatus =
+    creditCost === 0
+      ? 'free'
+      : isLearner
+      ? 'paid'
+      : 'pending_confirmation';
+
+  const session = await Session.create({
+    mentorship: mentorship._id,
+    mentor: mentorship.mentor._id,
+    learner: mentorship.learner._id,
+    scheduledBy: req.user._id,
+    title,
+    agenda,
+    scheduledDate: new Date(scheduledDate),
+    durationMinutes,
+    meetingLink,
+    meetingDetails,
+    status: 'Scheduled',
+    creditCost,
+    paymentStatus: initialPaymentStatus,
+    paidBy: isLearner && creditCost > 0 ? req.user._id : null,
+  });
+
+  if (isLearner && creditCost > 0) {
+    try {
+      await spendCredits({
+        userId: req.user._id,
+        amount: creditCost,
+        type: 'SESSION_BOOKING',
+        description: `Booked ${durationMinutes}-min session "${title}" with ${mentorship.mentor.fullName}`,
+        relatedEntityId: session._id,
+        relatedEntityType: 'Session',
+        idempotencyKey: `SESSION_BOOKING:${session._id}`,
+        isLearningSpend: true,
+      });
+    } catch (err) {
+      await Session.findByIdAndDelete(session._id);
+      throw err;
+    }
+  }
+
+  const partnerId = isMentor ? mentorship.learner._id : mentorship.mentor._id;
+  await createNotification({
+    recipient: partnerId,
+    sender: req.user._id,
+    type: 'session_scheduled',
+    title: isLearner ? 'New Session Booked' : 'New Session Proposed — Confirmation Needed',
+    message: isLearner
+      ? `${req.user.fullName} booked "${title}" (${durationMinutes} min) for ${new Date(
+          scheduledDate
+        ).toLocaleString()}.`
+      : `${req.user.fullName} scheduled "${title}" (${creditCost} credits). Please confirm your booking on the Sessions page.`,
+    link: '/sessions',
+  });
+
+  const populated = await Session.findById(session._id)
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status');
+
+  res.status(201).json({
+    success: true,
+    message:
+      isLearner && creditCost > 0
+        ? `Session booking confirmed! ${creditCost} SkillSwap Credits deducted.`
+        : isMentor && creditCost > 0
+        ? `Session scheduled. Awaiting learner confirmation (${creditCost} credits).`
+        : 'Session scheduled successfully.',
+    session: populated,
+  });
+});
+
+export const confirmSessionBooking = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id).populate('mentor', 'fullName');
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  if (String(session.learner) !== String(req.user._id)) {
+    throw new ApiError(403, 'Only the learner can confirm and pay for this session booking.');
+  }
+
+  if (['Cancelled', 'Completed'].includes(session.status)) {
+    throw new ApiError(400, `Cannot confirm a ${session.status.toLowerCase()} session.`);
+  }
+
+  if (session.paymentStatus === 'paid' || session.paymentStatus === 'released') {
+    return res.json({ success: true, message: 'Session booking is already confirmed.', session });
+  }
+
+  const cost = session.creditCost > 0 ? session.creditCost : await getSessionCreditCost(session.durationMinutes);
+
+  if (cost > 0) {
+    await spendCredits({
+      userId: req.user._id,
+      amount: cost,
+      type: 'SESSION_BOOKING',
+      description: `Confirmed ${session.durationMinutes}-min session "${session.title}" with ${session.mentor?.fullName}`,
+      relatedEntityId: session._id,
+      relatedEntityType: 'Session',
+      idempotencyKey: `SESSION_BOOKING:${session._id}`,
+      isLearningSpend: true,
+    });
+  }
+
+  const updated = await Session.findOneAndUpdate(
+    { _id: id, paymentStatus: { $in: ['pending_confirmation', 'free'] } },
+    { $set: { paymentStatus: cost > 0 ? 'paid' : 'free', paidBy: req.user._id, creditCost: cost } },
+    { new: true }
+  )
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status');
+
+  await createNotification({
+    recipient: session.mentor._id,
+    sender: req.user._id,
+    type: 'booking_confirmed',
+    title: 'Session Booking Confirmed',
+    message: `${req.user.fullName} confirmed the booking for "${session.title}" (${cost} credits escrowed).`,
+    link: '/sessions',
+  });
+
+  res.json({
+    success: true,
+    message: cost > 0 ? `Booking confirmed! ${cost} credits deducted.` : 'Booking confirmed.',
+    session: updated || session,
+  });
+});
+
+export const getSessions = asyncHandler(async (req, res) => {
+  const { status, mentorshipId } = req.query;
+  const userId = req.user._id;
+
+  const filter = {
+    $or: [{ mentor: userId }, { learner: userId }],
+  };
+
+  if (status && ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'].includes(status)) {
+    filter.status = status;
+  }
+
+  if (mentorshipId && mongoose.Types.ObjectId.isValid(mentorshipId)) {
+    filter.mentorship = mentorshipId;
+  }
+
+  const sessions = await Session.find(filter)
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status')
+    .sort({ scheduledDate: 1 })
+    .lean();
+
+  res.json({ success: true, sessions });
+});
+
+const processSessionRefund = async (session, cancelledByUserId) => {
+  if (session.paymentStatus !== 'paid' || !session.paidBy || session.creditCost <= 0) {
+    return { refunded: false, amount: 0 };
+  }
+
+  const isMentorCancelling = String(session.mentor) === String(cancelledByUserId);
+  const hoursUntilStart = (new Date(session.scheduledDate).getTime() - Date.now()) / (1000 * 60 * 60);
+
+  // Refund policy: 100% if mentor cancels or >= 24 hours notice; 50% if learner cancels < 24 hours before start
+  const refundRatio = isMentorCancelling || hoursUntilStart >= 24 ? 1 : 0.5;
+  const refundAmount = Math.max(1, Math.round(session.creditCost * refundRatio));
+
+  const res = await awardCredits({
+    userId: session.paidBy,
+    amount: refundAmount,
+    type: 'REFUND',
+    description: `${refundRatio === 1 ? 'Full' : '50% late-cancellation'} refund for "${session.title}"`,
+    relatedEntityId: session._id,
+    relatedEntityType: 'Session',
+    idempotencyKey: `REFUND:${session._id}`,
+    countsTowardLifetime: false,
+    isRefund: true,
+  });
+
+  if (res.awarded) {
+    await Session.findByIdAndUpdate(session._id, { paymentStatus: 'refunded' });
+  }
+
+  return { refunded: res.awarded, amount: refundAmount, ratio: refundRatio };
+};
+
+export const updateSession = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  const isMentor = String(session.mentor) === String(req.user._id);
+  const isLearner = String(session.learner) === String(req.user._id);
+  if (!isMentor && !isLearner) {
+    throw new ApiError(403, 'You do not have permission to update this session.');
+  }
+
+  if (['Cancelled', 'Completed'].includes(session.status)) {
+    throw new ApiError(400, `Cannot modify a session that is already ${session.status}.`);
+  }
+
+  const updates = { ...req.body };
+  if (updates.scheduledDate) {
+    updates.scheduledDate = new Date(updates.scheduledDate);
+    if (!updates.status) {
+      updates.status = 'Rescheduled';
+    }
+  }
+
+  // Handle verified completion + atomic credit transfer to mentor
+  if (updates.status === 'Completed') {
+    if (session.paymentStatus === 'pending_confirmation' && session.creditCost > 0) {
+      throw new ApiError(
+        400,
+        'Learner must confirm and pay credits for this session booking before it can be completed.'
+      );
+    }
+
+    const completedSession = await Session.findOneAndUpdate(
+      { _id: id, status: { $in: ['Scheduled', 'Rescheduled'] } },
+      { $set: { ...updates, status: 'Completed' } },
+      { new: true, runValidators: true }
+    )
+      .populate('mentor', 'fullName profileImage headline levelName')
+      .populate('learner', 'fullName profileImage headline levelName')
+      .populate('mentorship', 'skillName status');
+
+    if (!completedSession) {
+      throw new ApiError(409, 'Session was already completed or cancelled.');
+    }
+
+    const rewardAmount = await getSessionRewardAmount(completedSession.durationMinutes);
+    let rewardRes = null;
+    if (rewardAmount > 0 && completedSession.paymentStatus !== 'released') {
+      rewardRes = await awardCredits({
+        userId: completedSession.mentor._id,
+        amount: rewardAmount,
+        type: 'SESSION_REWARD',
+        description: `Completed ${completedSession.durationMinutes}-min mentorship session "${completedSession.title}"`,
+        relatedEntityId: completedSession._id,
+        relatedEntityType: 'Session',
+        idempotencyKey: `SESSION_REWARD:${completedSession._id}`,
+        isMentorshipEarning: true,
+      });
+
+      if (rewardRes.awarded) {
+        await Session.findByIdAndUpdate(completedSession._id, {
+          paymentStatus: 'released',
+          rewardReleasedAt: new Date(),
+        });
+        completedSession.paymentStatus = 'released';
+      }
+    }
+
+    const [mentorAch, learnerAch] = await Promise.all([
+      evaluateUserAchievements(completedSession.mentor._id),
+      evaluateUserAchievements(completedSession.learner._id),
+    ]);
+
+    const partnerId = isMentor ? completedSession.learner._id : completedSession.mentor._id;
+    await createNotification({
+      recipient: partnerId,
+      sender: req.user._id,
+      type: 'session_updated',
+      title: 'Session Completed',
+      message: `Session "${completedSession.title}" is complete. ${
+        isMentor ? 'Submit session feedback to earn +5 credits!' : ''
+      }`,
+      link: '/sessions',
+    });
+
+    return res.json({
+      success: true,
+      message: rewardRes?.awarded
+        ? `Session completed! Mentor earned +${rewardRes.transaction.amount} credits.`
+        : 'Session marked as completed.',
+      creditsAwarded: rewardRes?.awarded ? rewardRes.transaction.amount : 0,
+      newlyUnlocked: isMentor ? mentorAch.newlyUnlocked : learnerAch.newlyUnlocked,
+      session: completedSession,
+    });
+  }
+
+  // Handle cancellation + refund policy
+  if (updates.status === 'Cancelled') {
+    const cancelledSession = await Session.findOneAndUpdate(
+      { _id: id, status: { $in: ['Scheduled', 'Rescheduled'] } },
+      { $set: { ...updates, status: 'Cancelled' } },
+      { new: true }
+    )
+      .populate('mentor', 'fullName profileImage headline levelName')
+      .populate('learner', 'fullName profileImage headline levelName')
+      .populate('mentorship', 'skillName status');
+
+    if (!cancelledSession) {
+      throw new ApiError(409, 'Session was already cancelled or completed.');
+    }
+
+    const refundInfo = await processSessionRefund(cancelledSession, req.user._id);
+    if (refundInfo.refunded) cancelledSession.paymentStatus = 'refunded';
+
+    const partnerId = isMentor ? cancelledSession.learner._id : cancelledSession.mentor._id;
+    await createNotification({
+      recipient: partnerId,
+      sender: req.user._id,
+      type: 'session_cancelled',
+      title: 'Session Cancelled',
+      message: `${req.user.fullName} cancelled "${cancelledSession.title}".`,
+      link: '/sessions',
+    });
+
+    return res.json({
+      success: true,
+      message: refundInfo.refunded
+        ? `Session cancelled and ${refundInfo.amount} credits refunded.`
+        : 'Session cancelled.',
+      refund: refundInfo,
+      session: cancelledSession,
+    });
+  }
+
+  const updated = await Session.findByIdAndUpdate(id, updates, {
+    new: true,
+    runValidators: true,
+  })
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status');
+
+  const partnerId = isMentor ? session.learner : session.mentor;
+  await createNotification({
+    recipient: partnerId,
+    sender: req.user._id,
+    type: 'session_updated',
+    title: 'Session Updated',
+    message: `${req.user.fullName} updated session "${updated.title}" (${updated.status}).`,
+    link: '/sessions',
+  });
+
+  res.json({
+    success: true,
+    message: 'Session updated successfully.',
+    session: updated,
+  });
+});
+
+export const deleteSession = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  const isMentor = String(session.mentor) === String(req.user._id);
+  const isLearner = String(session.learner) === String(req.user._id);
+  if (!isMentor && !isLearner) {
+    throw new ApiError(403, 'You do not have permission to cancel/delete this session.');
+  }
+
+  if (['Cancelled', 'Completed'].includes(session.status)) {
+    throw new ApiError(400, `Cannot cancel a session that is already ${session.status}.`);
+  }
+
+  const cancelled = await Session.findOneAndUpdate(
+    { _id: id, status: { $in: ['Scheduled', 'Rescheduled'] } },
+    { $set: { status: 'Cancelled' } },
+    { new: true }
+  );
+
+  if (!cancelled) {
+    throw new ApiError(409, 'Session was already cancelled or completed.');
+  }
+
+  const refundInfo = await processSessionRefund(cancelled, req.user._id);
+
+  const partnerId = isMentor ? session.learner : session.mentor;
+  await createNotification({
+    recipient: partnerId,
+    sender: req.user._id,
+    type: 'session_cancelled',
+    title: 'Session Cancelled',
+    message: `${req.user.fullName} cancelled the session "${session.title}".`,
+    link: '/sessions',
+  });
+
+  res.json({
+    success: true,
+    message: refundInfo.refunded
+      ? `Session cancelled and ${refundInfo.amount} credits refunded.`
+      : 'Session cancelled.',
+    refund: refundInfo,
+    session: cancelled,
+  });
+});
+
+export const submitSessionFeedback = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { rating, comment } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  if (String(session.learner) !== String(req.user._id)) {
+    throw new ApiError(403, 'Only the learner of this session can submit session feedback.');
+  }
+
+  if (session.status !== 'Completed') {
+    throw new ApiError(400, 'Feedback can only be submitted after the session is completed.');
+  }
+
+  if (session.learnerFeedback?.submittedAt) {
+    throw new ApiError(409, 'Feedback has already been submitted for this session.');
+  }
+
+  const updated = await Session.findOneAndUpdate(
+    { _id: id, 'learnerFeedback.submittedAt': { $exists: false } },
+    {
+      $set: {
+        learnerFeedback: {
+          rating,
+          comment,
+          submittedAt: new Date(),
+        },
+      },
+    },
+    { new: true }
+  )
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status');
+
+  if (!updated) {
+    throw new ApiError(409, 'Feedback has already been submitted for this session.');
+  }
+
+  const { amount, isActive } = await getRuleAmount('SUBMIT_SESSION_FEEDBACK', 5);
+  let rewardRes = null;
+  if (isActive && amount > 0) {
+    rewardRes = await awardCredits({
+      userId: req.user._id,
+      amount,
+      type: 'FEEDBACK_REWARD',
+      description: `Submitted feedback for session "${session.title}"`,
+      relatedEntityId: session._id,
+      relatedEntityType: 'Session',
+      idempotencyKey: `FEEDBACK_REWARD:${session._id}:${req.user._id}`,
+    });
+  }
+
+  res.status(201).json({
+    success: true,
+    message: rewardRes?.awarded
+      ? `Feedback submitted! You earned +${rewardRes.transaction.amount} credits.`
+      : 'Feedback submitted. Thank you!',
+    creditsAwarded: rewardRes?.awarded ? rewardRes.transaction.amount : 0,
+    session: updated,
+  });
+});
+

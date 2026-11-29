@@ -1,0 +1,123 @@
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, CheckCheck, Circle } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
+import { engagementService } from '../../services/skillSwapService';
+import { getErrorMessage } from '../../services/api';
+import { formatDateTime } from '../../utils/constants';
+import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
+import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
+
+export const NotificationsPage = () => {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: engagementService.getNotifications,
+  });
+
+  const markOneMutation = useMutation({
+    mutationFn: (id) => engagementService.markNotificationRead(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const markAllMutation = useMutation({
+    mutationFn: engagementService.markAllNotificationsRead,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      toast.success('All notifications marked as read.');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const notifications = data?.notifications || [];
+  const unreadCount = data?.unreadCount || 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Notifications</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Stay updated on requests, sessions, and new reviews ({unreadCount} unread).
+          </p>
+        </div>
+        {unreadCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            loading={markAllMutation.isPending}
+            onClick={() => markAllMutation.mutate()}
+          >
+            <CheckCheck className="h-4 w-4" />
+            Mark all as read
+          </Button>
+        )}
+      </div>
+
+      {isLoading ? (
+        <CardSkeleton count={3} />
+      ) : isError ? (
+        <ErrorState description={getErrorMessage(error)} onRetry={refetch} />
+      ) : notifications.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title="No notifications"
+          description="You'll be notified here when requests, sessions, or reviews arrive."
+        />
+      ) : (
+        <div className="space-y-3">
+          {notifications.map((n) => (
+            <Card
+              key={n._id}
+              className={`p-4 transition-colors ${
+                !n.isRead
+                  ? 'border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/60 dark:bg-indigo-950/25'
+                  : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  {!n.isRead ? (
+                    <Circle className="mt-1.5 h-2.5 w-2.5 shrink-0 fill-indigo-600 text-indigo-600" />
+                  ) : (
+                    <div className="mt-1.5 h-2.5 w-2.5 shrink-0" />
+                  )}
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-white">{n.title}</p>
+                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                      {n.message}
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-400">{formatDateTime(n.createdAt)}</p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {n.link && (
+                    <Link to={n.link}>
+                      <Button size="sm" variant="outline">
+                        Open
+                      </Button>
+                    </Link>
+                  )}
+                  {!n.isRead && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => markOneMutation.mutate(n._id)}
+                    >
+                      Mark read
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
