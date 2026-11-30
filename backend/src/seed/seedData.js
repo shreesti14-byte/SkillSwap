@@ -92,7 +92,7 @@ const USERS_DATA = [
       timezone: 'UTC-5',
       notes: 'Available for community governance and leadership coaching.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=ElenaVance',
+    profileImage: '/avatars/elena-vance.jpg',
   },
   {
     fullName: 'Marcus Chen',
@@ -111,7 +111,7 @@ const USERS_DATA = [
       timezone: 'UTC-8',
       notes: 'Happy to do live code reviews and mock technical interviews.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=MarcusChen',
+    profileImage: '/avatars/marcus-chen.jpg',
   },
   {
     fullName: 'Aisha Patel',
@@ -130,7 +130,7 @@ const USERS_DATA = [
       timezone: 'UTC+5:30',
       notes: 'Flexible on weekday evenings and weekends.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=AishaPatel',
+    profileImage: '/avatars/aisha-patel.jpg',
   },
   {
     fullName: 'Dr. Sofia Alvarez',
@@ -149,7 +149,7 @@ const USERS_DATA = [
       timezone: 'UTC+1',
       notes: 'Prefer structured 4-week project-based mentorships.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=SofiaAlvarez',
+    profileImage: '/avatars/sofia-alvarez.jpg',
   },
   {
     fullName: 'Liam OConnor',
@@ -168,7 +168,7 @@ const USERS_DATA = [
       timezone: 'UTC+0',
       notes: 'Bring a portfolio piece or case study for our first call.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=LiamOConnor',
+    profileImage: '/avatars/liam-oconnor.jpg',
   },
   {
     fullName: 'Priya Nair',
@@ -187,7 +187,7 @@ const USERS_DATA = [
       timezone: 'UTC+5:30',
       notes: 'Can walk through production cloud architectures.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=PriyaNair',
+    profileImage: '/avatars/priya-nair.jpg',
   },
   {
     fullName: 'Daniel Kim',
@@ -206,7 +206,7 @@ const USERS_DATA = [
       timezone: 'UTC-5',
       notes: 'Happy to review analytics take-home assignments.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=DanielKim',
+    profileImage: '/avatars/daniel-kim.jpg',
   },
   {
     fullName: 'Maya Brooks',
@@ -225,7 +225,7 @@ const USERS_DATA = [
       timezone: 'UTC-5',
       notes: 'Mock behavioral interviews and resume teardowns welcome.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=MayaBrooks',
+    profileImage: '/avatars/maya-brooks.jpg',
   },
   {
     fullName: 'Noah Lindqvist',
@@ -244,7 +244,7 @@ const USERS_DATA = [
       timezone: 'UTC+1',
       notes: 'Open to async code reviews plus weekly 45-min calls.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=NoahLindqvist',
+    profileImage: '/avatars/noah-lindqvist.jpg',
   },
   {
     fullName: 'Zara Mensah',
@@ -263,7 +263,7 @@ const USERS_DATA = [
       timezone: 'UTC+0',
       notes: 'Best suited for indie makers and product builders.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=ZaraMensah',
+    profileImage: '/avatars/zara-mensah.jpg',
   },
   {
     fullName: 'Lucas Fernandez',
@@ -282,7 +282,7 @@ const USERS_DATA = [
       timezone: 'UTC-3',
       notes: 'Eager to learn through real datasets.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=LucasFernandez',
+    profileImage: '/avatars/lucas-fernandez.jpg',
   },
   {
     fullName: 'Hannah Park',
@@ -301,7 +301,7 @@ const USERS_DATA = [
       timezone: 'UTC-8',
       notes: 'Happy to exchange frontend feedback anytime.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=HannahPark',
+    profileImage: '/avatars/hannah-park.jpg',
   },
   {
     fullName: 'Omar Farooq',
@@ -320,7 +320,7 @@ const USERS_DATA = [
       timezone: 'UTC+4',
       notes: 'Most available Friday through Sunday.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=OmarFarooq',
+    profileImage: '/avatars/omar-farooq.jpg',
   },
   {
     fullName: 'Chloe Martin',
@@ -339,7 +339,7 @@ const USERS_DATA = [
       timezone: 'UTC+1',
       notes: 'Great for hands-on pipeline debugging.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=ChloeMartin',
+    profileImage: '/avatars/chloe-martin.jpg',
   },
   {
     fullName: 'Ethan Wright',
@@ -358,7 +358,7 @@ const USERS_DATA = [
       timezone: 'UTC-5',
       notes: 'Focused on system design mock sessions.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=EthanWright',
+    profileImage: '/avatars/ethan-wright.jpg',
   },
   {
     fullName: 'Nadia Kowalski',
@@ -377,7 +377,7 @@ const USERS_DATA = [
       timezone: 'UTC+2',
       notes: 'Looking for portfolio critiques and UX mentorship.',
     },
-    profileImage: 'https://api.dicebear.com/9.x/avataaars/svg?seed=NadiaKowalski',
+    profileImage: '/avatars/nadia-kowalski.jpg',
   },
 ];
 

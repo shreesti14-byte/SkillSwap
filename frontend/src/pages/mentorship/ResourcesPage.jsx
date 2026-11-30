@@ -32,6 +32,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
+import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
 const resourceSchema = z.object({
   title: z.string().min(3, 'Title is required').max(150),
@@ -53,6 +54,7 @@ export const ResourcesPage = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [unlockTarget, setUnlockTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [file, setFile] = useState(null);
   const debouncedSearch = useDebounce(search, 250);
 
@@ -132,6 +134,7 @@ export const ResourcesPage = () => {
     mutationFn: (id) => engagementService.deleteResource(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resources'] });
+      setDeleteTarget(null);
       toast.info('Resource removed.');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -143,9 +146,12 @@ export const ResourcesPage = () => {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Learning Resources</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Share approved guides to earn <strong>+5 SkillSwap Credits</strong>, or unlock curated premium playbooks.
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            Learning Resources
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+            Share approved guides to earn <strong>+5 SkillSwap Credits</strong>, or unlock curated
+            playbooks.
           </p>
         </div>
         {isAuthenticated && (
@@ -158,13 +164,14 @@ export const ResourcesPage = () => {
 
       <Card className="p-4">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search learning resources"
             placeholder="Search by title, description, or skill..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
         </div>
       </Card>
@@ -176,6 +183,7 @@ export const ResourcesPage = () => {
       ) : resources.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
+          illustration="default"
           title="No resources found"
           description="Share a helpful article, guide, or document with the community."
         />
@@ -190,12 +198,13 @@ export const ResourcesPage = () => {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
+                      <SkillDomainIcon skillName={res.relatedSkill} size="sm" />
                       <Badge variant="indigo">{res.relatedSkill}</Badge>
                       <Badge variant="neutral" className="capitalize">
                         {res.resourceType}
                       </Badge>
                       {res.isPremium && (
-                        <Badge variant="amber">
+                        <Badge variant="amber" className="tabular-nums">
                           {locked ? (
                             <>
                               <Lock className="h-3 w-3" />
@@ -210,32 +219,32 @@ export const ResourcesPage = () => {
                     {canDelete && (
                       <button
                         type="button"
-                        onClick={() => deleteMutation.mutate(res._id)}
-                        className="rounded-lg p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        onClick={() => setDeleteTarget(res)}
+                        className="rounded-lg p-1 text-[#64748B] hover:text-rose-600 cursor-pointer"
                         aria-label="Delete resource"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
-                  <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
+                  <h2 className="mt-3 text-base font-semibold text-[#172033] dark:text-white">
                     {res.title}
                   </h2>
                   {res.description && (
-                    <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+                    <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-300">
                       {res.description}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
+                <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3.5 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <Avatar
                       src={res.uploadedBy?.profileImage}
                       name={res.uploadedBy?.fullName}
                       size="xs"
                     />
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-[#64748B] tabular-nums">
                       {res.uploadedBy?.fullName} • {formatDate(res.createdAt)}
                     </span>
                   </div>
@@ -257,7 +266,7 @@ export const ResourcesPage = () => {
                             href={res.fileUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
                           >
                             <FileText className="h-3.5 w-3.5" />
                             {res.fileName || 'Document'}
@@ -268,7 +277,7 @@ export const ResourcesPage = () => {
                             href={res.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
                           >
                             Visit Link
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -322,14 +331,14 @@ export const ResourcesPage = () => {
           <Input label="Resource URL" placeholder="https://..." {...form.register('url')} />
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-300">
               Upload Document (optional)
             </label>
             <input
               type="file"
               accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+              className="block w-full text-xs text-[#64748B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#4338CA] hover:file:bg-[#E0E7FF]"
             />
           </div>
 
@@ -352,11 +361,11 @@ export const ResourcesPage = () => {
             </Select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E5E7EB] p-3 dark:border-slate-700">
+            <label className="flex items-center gap-2 text-sm font-medium text-[#172033] dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded accent-indigo-600"
+                className="h-4 w-4 rounded accent-[#4338CA]"
                 {...form.register('isPremium')}
               />
               Mark as Premium Playbook (credit-gated)
@@ -381,7 +390,7 @@ export const ResourcesPage = () => {
               Cancel
             </Button>
             <Button type="submit" loading={createMutation.isPending}>
-              Share & Earn +5 Credits
+              Share &amp; Earn +5 Credits
             </Button>
           </div>
         </form>
@@ -400,6 +409,16 @@ export const ResourcesPage = () => {
           (wallet?.balance ?? 0) - (unlockTarget?.creditCost ?? 0)
         } cr.`}
         confirmLabel={`Unlock for ${unlockTarget?.creditCost || 0} Credits`}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
+        loading={deleteMutation.isPending}
+        title="Remove learning resource?"
+        description={`Delete "${deleteTarget?.title}" from community resources?`}
+        confirmLabel="Remove Resource"
       />
     </div>
   );

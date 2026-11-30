@@ -40,8 +40,10 @@ export const NotificationsPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Notifications</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            Notifications
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] tabular-nums dark:text-slate-400">
             Stay updated on requests, sessions, and new reviews ({unreadCount} unread).
           </p>
         </div>
@@ -65,8 +67,9 @@ export const NotificationsPage = () => {
       ) : notifications.length === 0 ? (
         <EmptyState
           icon={Bell}
+          illustration="default"
           title="No notifications"
-          description="You'll be notified here when requests, sessions, or reviews arrive."
+          description="You will be notified here when requests, sessions, or reviews arrive."
         />
       ) : (
         <div className="space-y-3">
@@ -75,23 +78,25 @@ export const NotificationsPage = () => {
               key={n._id}
               className={`p-4 transition-colors ${
                 !n.isRead
-                  ? 'border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/60 dark:bg-indigo-950/25'
+                  ? 'border-[#C7D2FE] bg-[#EEF2FF]/60 dark:border-indigo-900/60 dark:bg-indigo-950/25'
                   : ''
               }`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                   {!n.isRead ? (
-                    <Circle className="mt-1.5 h-2.5 w-2.5 shrink-0 fill-indigo-600 text-indigo-600" />
+                    <Circle className="mt-1.5 h-2.5 w-2.5 shrink-0 fill-[#4338CA] text-[#4338CA]" />
                   ) : (
                     <div className="mt-1.5 h-2.5 w-2.5 shrink-0" />
                   )}
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">{n.title}</p>
-                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                    <p className="font-semibold text-[#172033] dark:text-white">{n.title}</p>
+                    <p className="mt-0.5 text-sm text-[#64748B] dark:text-slate-300">
                       {n.message}
                     </p>
-                    <p className="mt-1.5 text-xs text-slate-400">{formatDateTime(n.createdAt)}</p>
+                    <p className="mt-1.5 text-xs text-[#64748B] tabular-nums">
+                      {formatDateTime(n.createdAt)}
+                    </p>
                   </div>
                 </div>
 

@@ -6,10 +6,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   Calendar,
+  CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Coins,
   ExternalLink,
+  List,
   MessageSquarePlus,
   Plus,
   RefreshCw,
@@ -54,12 +58,28 @@ const feedbackSchema = z.object({
   comment: z.string().min(5, 'Feedback must be at least 5 characters').max(800),
 });
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const toDateKey = (date) => {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+};
+
 export const SessionsPage = () => {
   const { user, wallet, refreshAuth } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState('upcoming');
+  const [viewMode, setViewMode] = useState('list');
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDayKey, setSelectedDayKey] = useState(() => toDateKey(new Date()));
+
   const [createOpen, setCreateOpen] = useState(false);
   const [confirmBookingTarget, setConfirmBookingTarget] = useState(null);
   const [feedbackTarget, setFeedbackTarget] = useState(null);
@@ -191,6 +211,36 @@ export const SessionsPage = () => {
     return sessions.filter((s) => s.status === 'Cancelled');
   }, [sessions, tab]);
 
+  const sessionsByDay = useMemo(() => {
+    const map = new Map();
+    sessions.forEach((s) => {
+      const k = toDateKey(s.scheduledDate);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(s);
+    });
+    return map;
+  }, [sessions]);
+
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDayIdx = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDayIdx; i += 1) cells.push(null);
+    for (let day = 1; day <= totalDays; day += 1) {
+      const d = new Date(year, month, day);
+      cells.push({
+        day,
+        key: toDateKey(d),
+        sessions: sessionsByDay.get(toDateKey(d)) || [],
+      });
+    }
+    return cells;
+  }, [calendarMonth, sessionsByDay]);
+
+  const selectedDaySessions = sessionsByDay.get(selectedDayKey) || [];
+
   const openCreateModal = () => {
     if (activeMentorships[0]?._id) {
       createForm.setValue('mentorshipId', activeMentorships[0]._id);
@@ -227,49 +277,310 @@ export const SessionsPage = () => {
     return null;
   };
 
+  const renderSessionCard = (session) => {
+    const isMentor = session.mentor?._id === user?._id;
+    const isLearner = session.learner?._id === user?._id;
+    const partner = isMentor ? session.learner : session.mentor;
+    const isEditable = ['Scheduled', 'Rescheduled'].includes(session.status);
+    const needsConfirmation =
+      isLearner && session.paymentStatus === 'pending_confirmation' && isEditable;
+    const canSubmitFeedback =
+      isLearner && session.status === 'Completed' && !session.learnerFeedback?.submittedAt;
+
+    return (
+      <Card key={session._id} className="p-5">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="flex items-start gap-3.5">
+            <Avatar src={partner?.profileImage} name={partner?.fullName} size="md" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-semibold text-[#172033] dark:text-white">{session.title}</h2>
+                <Badge variant="indigo">{session.mentorship?.skillName || 'Mentorship'}</Badge>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                    STATUS_COLORS[session.status]
+                  }`}
+                >
+                  {session.status}
+                </span>
+                {getPaymentBadge(session)}
+              </div>
+              <p className="mt-1 text-xs text-[#64748B] tabular-nums">
+                With{' '}
+                <Link
+                  to={`/profile/${partner?._id}`}
+                  className="font-medium text-[#4338CA] hover:underline"
+                >
+                  {partner?.fullName}
+                </Link>{' '}
+                • <Clock className="inline h-3 w-3" /> {formatDateTime(session.scheduledDate)} (
+                {session.durationMinutes} min)
+              </p>
+              {session.agenda && (
+                <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">{session.agenda}</p>
+              )}
+              {session.meetingLink && (
+                <a
+                  href={session.meetingLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
+                >
+                  Join Meeting Link
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {session.learnerFeedback?.submittedAt && (
+                <p className="mt-2 text-xs font-medium text-[#15803D] dark:text-emerald-400">
+                  Learner feedback submitted ({session.learnerFeedback.rating}/5 stars)
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {needsConfirmation && (
+              <Button size="sm" onClick={() => setConfirmBookingTarget(session)}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Confirm &amp; Pay ({session.creditCost} cr)
+              </Button>
+            )}
+
+            {canSubmitFeedback && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  feedbackForm.reset({ rating: 5, comment: '' });
+                  setFeedbackTarget(session);
+                }}
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+                Submit Feedback (+5 cr)
+              </Button>
+            )}
+
+            {isEditable && (
+              <>
+                <Button size="sm" variant="outline" onClick={() => openReschedule(session)}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Reschedule
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={session.paymentStatus === 'pending_confirmation' && session.creditCost > 0}
+                  onClick={() =>
+                    updateMutation.mutate({
+                      id: session._id,
+                      payload: { status: 'Completed' },
+                    })
+                  }
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Complete
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Cancel session"
+                  onClick={() => setCancelTarget(session)}
+                >
+                  <X className="h-4 w-4 text-rose-600" />
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Mentorship Sessions</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Book sessions with SkillSwap Credits ({cost30} cr / 30m, {cost60} cr / 60m). Mentors earn credits upon verified completion.
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            Mentorship Sessions
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400 tabular-nums">
+            Book sessions with SkillSwap Credits ({cost30} cr / 30m, {cost60} cr / 60m). Mentors earn
+            credits upon completion.
           </p>
         </div>
-        <Button onClick={openCreateModal} disabled={activeMentorships.length === 0}>
-          <Plus className="h-4 w-4" />
-          Schedule Session
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              aria-pressed={viewMode === 'list'}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'text-[#64748B] hover:text-[#172033]'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              aria-pressed={viewMode === 'calendar'}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                viewMode === 'calendar'
+                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'text-[#64748B] hover:text-[#172033]'
+              }`}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              Calendar
+            </button>
+          </div>
+          <Button onClick={openCreateModal} disabled={activeMentorships.length === 0}>
+            <Plus className="h-4 w-4" />
+            Schedule Session
+          </Button>
+        </div>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        {[
-          { id: 'upcoming', label: 'Upcoming' },
-          { id: 'completed', label: 'Completed' },
-          { id: 'cancelled', label: 'Cancelled' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
-              tab === t.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {viewMode === 'list' && (
+        <div className="flex gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">
+          {[
+            { id: 'upcoming', label: 'Upcoming' },
+            { id: 'completed', label: 'Completed' },
+            { id: 'cancelled', label: 'Cancelled' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+                tab === t.id
+                  ? 'bg-[#4338CA] text-white'
+                  : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
         <CardSkeleton count={3} />
       ) : isError ? (
         <ErrorState description={getErrorMessage(error)} onRetry={refetch} />
+      ) : viewMode === 'calendar' ? (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="p-5 lg:col-span-2">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-[#172033] dark:text-white">
+                {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Previous month"
+                  onClick={() =>
+                    setCalendarMonth(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+                    )
+                  }
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Next month"
+                  onClick={() =>
+                    setCalendarMonth(
+                      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+                    )
+                  }
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+              {WEEKDAYS.map((w) => (
+                <div key={w} className="py-1.5">
+                  {w}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-1 grid grid-cols-7 gap-1.5">
+              {calendarDays.map((cell, idx) =>
+                cell === null ? (
+                  <div key={`empty-${idx}`} className="h-16 rounded-xl bg-transparent" />
+                ) : (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    onClick={() => setSelectedDayKey(cell.key)}
+                    className={`flex h-16 flex-col items-start justify-between rounded-xl border p-2 text-left transition-colors cursor-pointer ${
+                      selectedDayKey === cell.key
+                        ? 'border-[#4338CA] bg-[#EEF2FF] dark:border-indigo-500 dark:bg-indigo-950/60'
+                        : 'border-[#E5E7EB] bg-white hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold text-[#172033] tabular-nums dark:text-white">
+                      {cell.day}
+                    </span>
+                    {cell.sessions.length > 0 && (
+                      <span className="inline-flex items-center rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                        {cell.sessions.length}
+                      </span>
+                    )}
+                  </button>
+                )
+              )}
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
+              Sessions on {selectedDayKey}
+            </h3>
+            {selectedDaySessions.length === 0 ? (
+              <p className="mt-3 text-xs text-[#64748B]">
+                No sessions scheduled on this date. Select a highlighted date or schedule a session.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {selectedDaySessions.map((s) => (
+                  <div
+                    key={s._id}
+                    className="rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#172033] dark:text-white">{s.title}</span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                          STATUS_COLORS[s.status]
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[#64748B] tabular-nums">
+                      {formatDateTime(s.scheduledDate)} ({s.durationMinutes}m)
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
       ) : filteredSessions.length === 0 ? (
         <EmptyState
           icon={Calendar}
+          illustration="calendar"
           title={`No ${tab} sessions`}
           description={
             activeMentorships.length === 0
@@ -278,143 +589,10 @@ export const SessionsPage = () => {
           }
         />
       ) : (
-        <div className="space-y-4">
-          {filteredSessions.map((session) => {
-            const isMentor = session.mentor?._id === user?._id;
-            const isLearner = session.learner?._id === user?._id;
-            const partner = isMentor ? session.learner : session.mentor;
-            const isEditable = ['Scheduled', 'Rescheduled'].includes(session.status);
-            const needsConfirmation =
-              isLearner && session.paymentStatus === 'pending_confirmation' && isEditable;
-            const canSubmitFeedback =
-              isLearner &&
-              session.status === 'Completed' &&
-              !session.learnerFeedback?.submittedAt;
-
-            return (
-              <Card key={session._id} className="p-5">
-                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                  <div className="flex items-start gap-3.5">
-                    <Avatar src={partner?.profileImage} name={partner?.fullName} size="md" />
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-semibold text-slate-900 dark:text-white">
-                          {session.title}
-                        </h2>
-                        <Badge variant="indigo">
-                          {session.mentorship?.skillName || 'Mentorship'}
-                        </Badge>
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                            STATUS_COLORS[session.status]
-                          }`}
-                        >
-                          {session.status}
-                        </span>
-                        {getPaymentBadge(session)}
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        With{' '}
-                        <Link
-                          to={`/profile/${partner?._id}`}
-                          className="font-medium text-indigo-600 hover:underline"
-                        >
-                          {partner?.fullName}
-                        </Link>{' '}
-                        • <Clock className="inline h-3 w-3" /> {formatDateTime(session.scheduledDate)}{' '}
-                        ({session.durationMinutes} min)
-                      </p>
-                      {session.agenda && (
-                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                          {session.agenda}
-                        </p>
-                      )}
-                      {session.meetingLink && (
-                        <a
-                          href={session.meetingLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
-                        >
-                          Join Meeting Link
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                      {session.learnerFeedback?.submittedAt && (
-                        <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
-                          Learner feedback submitted ({session.learnerFeedback.rating}/5 stars)
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {needsConfirmation && (
-                      <Button
-                        size="sm"
-                        onClick={() => setConfirmBookingTarget(session)}
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Confirm & Pay ({session.creditCost} cr)
-                      </Button>
-                    )}
-
-                    {canSubmitFeedback && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          feedbackForm.reset({ rating: 5, comment: '' });
-                          setFeedbackTarget(session);
-                        }}
-                      >
-                        <MessageSquarePlus className="h-3.5 w-3.5" />
-                        Submit Feedback (+5 cr)
-                      </Button>
-                    )}
-
-                    {isEditable && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openReschedule(session)}
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                          Reschedule
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          disabled={session.paymentStatus === 'pending_confirmation' && session.creditCost > 0}
-                          onClick={() =>
-                            updateMutation.mutate({
-                              id: session._id,
-                              payload: { status: 'Completed' },
-                            })
-                          }
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          Complete
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setCancelTarget(session)}
-                        >
-                          <X className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        <div className="space-y-4">{filteredSessions.map(renderSessionCard)}</div>
       )}
 
-      {/* Schedule Session Modal with Credit Booking Breakdown */}
+      {/* Schedule Session Modal */}
       <Modal
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -471,24 +649,25 @@ export const SessionsPage = () => {
 
           <Textarea label="Agenda" rows={2} {...createForm.register('agenda')} />
 
-          {/* Booking Cost Summary */}
           {selectedMentorship && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
-              <div className="flex items-center justify-between font-semibold text-slate-900 dark:text-white">
+            <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
+              <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
                 <span className="flex items-center gap-1.5">
-                  <Coins className="h-4 w-4 text-indigo-600" />
+                  <Coins className="h-4 w-4 text-[#4338CA]" />
                   Booking Cost Breakdown
                 </span>
                 <span>{selectedMentorship.skillName}</span>
               </div>
-              <div className="mt-2 space-y-1 text-slate-600 dark:text-slate-300">
+              <div className="mt-2 space-y-1 text-[#64748B] tabular-nums dark:text-slate-300">
                 <div className="flex justify-between">
                   <span>Mentor:</span>
-                  <span className="font-medium">{selectedMentorship.mentor?.fullName}</span>
+                  <span className="font-medium text-[#172033] dark:text-white">
+                    {selectedMentorship.mentor?.fullName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Session Duration & Cost:</span>
-                  <span className="font-semibold">
+                  <span>Session Duration &amp; Cost:</span>
+                  <span className="font-semibold text-[#172033] dark:text-white">
                     {selectedDuration} min ({estimatedCost} credits)
                   </span>
                 </div>
@@ -496,24 +675,28 @@ export const SessionsPage = () => {
                   <>
                     <div className="flex justify-between">
                       <span>Your Available Balance:</span>
-                      <span className="font-semibold">{currentBalance} credits</span>
+                      <span className="font-semibold text-[#172033] dark:text-white">
+                        {currentBalance} credits
+                      </span>
                     </div>
-                    <div className="flex justify-between border-t border-indigo-200/70 pt-1 font-bold dark:border-indigo-800">
+                    <div className="flex justify-between border-t border-[#C7D2FE] pt-1 font-bold dark:border-indigo-800">
                       <span>Remaining After Booking:</span>
-                      <span className={insufficientBalance ? 'text-rose-600' : 'text-emerald-600'}>
+                      <span className={insufficientBalance ? 'text-rose-600' : 'text-[#15803D]'}>
                         {remainingBalance} credits
                       </span>
                     </div>
                   </>
                 ) : (
-                  <p className="pt-1 text-indigo-700 dark:text-indigo-300">
-                    The learner will confirm this booking and escrow {estimatedCost} credits before the session. You receive +{estimatedCost} credits upon completion.
+                  <p className="pt-1 text-[#4338CA] dark:text-indigo-300">
+                    The learner will confirm this booking and escrow {estimatedCost} credits before
+                    the session. You receive +{estimatedCost} credits upon completion.
                   </p>
                 )}
               </div>
               {insufficientBalance && (
                 <p className="mt-2 font-semibold text-rose-600">
-                  Insufficient credits. Earn more by sharing resources, completing your profile, or mentoring!
+                  Insufficient credits. Earn more by sharing resources, completing your profile, or
+                  mentoring.
                 </p>
               )}
             </div>
@@ -534,7 +717,6 @@ export const SessionsPage = () => {
         </form>
       </Modal>
 
-      {/* Learner Booking Confirmation Modal */}
       <ConfirmDialog
         isOpen={Boolean(confirmBookingTarget)}
         onClose={() => setConfirmBookingTarget(null)}
@@ -550,11 +732,10 @@ export const SessionsPage = () => {
         confirmLabel={`Pay ${confirmBookingTarget?.creditCost || 0} Credits`}
       />
 
-      {/* Session Feedback Modal (+5 Credits) */}
       <Modal
         isOpen={Boolean(feedbackTarget)}
         onClose={() => setFeedbackTarget(null)}
-        title={`Session Feedback (+5 Credits)`}
+        title="Session Feedback (+5 Credits)"
         subtitle={`Share feedback for "${feedbackTarget?.title}" with ${feedbackTarget?.mentor?.fullName}.`}
       >
         <form
@@ -582,13 +763,12 @@ export const SessionsPage = () => {
               Cancel
             </Button>
             <Button type="submit" loading={feedbackMutation.isPending}>
-              Submit & Earn +5 Credits
+              Submit &amp; Earn +5 Credits
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Reschedule Modal */}
       <Modal
         isOpen={Boolean(rescheduleTarget)}
         onClose={() => setRescheduleTarget(null)}

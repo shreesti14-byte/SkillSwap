@@ -11,12 +11,12 @@ import {
   FolderOpen,
   GitPullRequest,
   Handshake,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   ShieldCheck,
-  Sparkles,
   Sun,
   Trophy,
   UserCheck,
@@ -28,6 +28,7 @@ import { useTheme } from '../context/ThemeContext';
 import { engagementService } from '../services/skillSwapService';
 import { Avatar } from '../components/common/Avatar';
 import { Badge } from '../components/common/Badge';
+import { SkillSwapLogo } from '../components/brand/SkillSwapLogo';
 import { MODE_LABELS } from '../utils/constants';
 
 const NAV_GROUPS = [
@@ -54,7 +55,7 @@ const NAV_GROUPS = [
     label: 'Credits & Rewards',
     items: [
       { to: '/wallet', label: 'My Wallet', icon: Wallet },
-      { to: '/rewards', label: 'Rewards & Badges', icon: Sparkles },
+      { to: '/rewards', label: 'Rewards & Badges', icon: Award },
       { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
     ],
   },
@@ -62,7 +63,7 @@ const NAV_GROUPS = [
     label: 'Account',
     items: [
       { to: '/my-profile', label: 'My Profile', icon: UserCheck },
-      { to: '/my-skills', label: 'My Skills', icon: Sparkles },
+      { to: '/my-skills', label: 'My Skills', icon: Layers },
       { to: '/notifications', label: 'Notifications', icon: Bell },
     ],
   },
@@ -90,7 +91,7 @@ export const DashboardLayout = () => {
     <div className="space-y-6">
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500">
             {group.label}
           </p>
           <div className="space-y-1">
@@ -104,8 +105,8 @@ export const DashboardLayout = () => {
                   className={({ isActive }) =>
                     `flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                        ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
                     }`
                   }
                 >
@@ -114,7 +115,7 @@ export const DashboardLayout = () => {
                     {item.label}
                   </span>
                   {item.to === '/notifications' && unreadCount > 0 && (
-                    <span className="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                       {unreadCount}
                     </span>
                   )}
@@ -127,7 +128,7 @@ export const DashboardLayout = () => {
 
       {isAdmin && (
         <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500">
             Administration
           </p>
           <NavLink
@@ -136,8 +137,8 @@ export const DashboardLayout = () => {
             className={({ isActive }) =>
               `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
               }`
             }
           >
@@ -150,27 +151,24 @@ export const DashboardLayout = () => {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="flex min-h-screen bg-[#F8F9FC] dark:bg-slate-950">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200/80 px-5 dark:border-slate-800">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              SkillSwap
-            </span>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
+        <div className="flex h-16 items-center border-b border-[#E5E7EB] px-5 dark:border-slate-800">
+          <Link to="/" className="focus-visible:outline-none">
+            <SkillSwapLogo size="sm" />
           </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-5">{renderNavLinks()}</div>
+        <nav aria-label="Workspace sidebar" className="flex-1 overflow-y-auto px-3 py-5">
+          {renderNavLinks()}
+        </nav>
 
-        <div className="border-t border-slate-200/80 p-4 dark:border-slate-800">
+        <div className="border-t border-[#E5E7EB] p-4 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <Avatar src={user?.profileImage} name={user?.fullName} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="truncate text-sm font-semibold text-[#172033] dark:text-white">
                 {user?.fullName}
               </p>
               <Badge variant="indigo" className="mt-0.5 text-[10px]">
@@ -181,7 +179,7 @@ export const DashboardLayout = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] py-2 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#F8F9FC] hover:text-[#172033] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign out
@@ -193,25 +191,19 @@ export const DashboardLayout = () => {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white dark:bg-slate-900">
-            <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
-              <Link
-                to="/"
-                onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-2"
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <span className="font-bold text-slate-900 dark:text-white">SkillSwap</span>
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex h-16 items-center justify-between border-b border-[#E5E7EB] px-5 dark:border-slate-800">
+              <Link to="/" onClick={() => setSidebarOpen(false)}>
+                <SkillSwapLogo size="sm" />
               </Link>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="Close sidebar"
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F8F9FC] dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -219,11 +211,11 @@ export const DashboardLayout = () => {
             <div className="flex-1 overflow-y-auto px-3 py-5">
               {renderNavLinks(() => setSidebarOpen(false))}
             </div>
-            <div className="border-t border-slate-200 p-4 dark:border-slate-800">
+            <div className="border-t border-[#E5E7EB] p-4 dark:border-slate-800">
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] py-2 text-sm font-medium text-[#172033] dark:border-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out
@@ -235,19 +227,19 @@ export const DashboardLayout = () => {
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E5E7EB] bg-white px-4 dark:border-slate-800 dark:bg-slate-950 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
-              className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+              className="rounded-xl p-2 text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
             <Link
               to="/mentors"
-              className="hidden text-sm font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 sm:inline-block"
+              className="hidden text-sm font-medium text-[#64748B] hover:text-[#4338CA] dark:text-slate-400 sm:inline-block"
             >
               Find a Mentor
             </Link>
@@ -256,7 +248,7 @@ export const DashboardLayout = () => {
           <div className="flex items-center gap-2.5">
             <Link
               to="/wallet"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
               title="Available SkillSwap Credits"
             >
               <Wallet className="h-3.5 w-3.5" />
@@ -265,20 +257,20 @@ export const DashboardLayout = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle dark mode"
-              className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="rounded-xl p-2 text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
             </button>
 
             <Link
               to="/notifications"
-              className="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="relative rounded-xl p-2 text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
               aria-label="Notifications"
             >
               <Bell className="h-4.5 w-4.5" />
               {unreadCount > 0 && (
-                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4338CA] px-1 text-[10px] font-bold text-white tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -286,10 +278,10 @@ export const DashboardLayout = () => {
 
             <Link
               to={`/profile/${user?._id}`}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 px-2.5 py-1.5 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+              className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-900"
             >
               <Avatar src={user?.profileImage} name={user?.fullName} size="xs" />
-              <span className="hidden text-sm font-medium text-slate-700 dark:text-slate-200 sm:inline">
+              <span className="hidden text-sm font-medium text-[#172033] dark:text-slate-200 sm:inline">
                 {user?.fullName}
               </span>
             </Link>

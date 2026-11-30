@@ -64,9 +64,11 @@ export const ReviewsPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Reviews & Feedback</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Rate completed mentorships and view feedback from your learning community.
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            Reviews &amp; Feedback
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+            Rate completed mentorships and view genuine feedback from your community.
           </p>
         </div>
         {pending.length > 0 && (
@@ -84,8 +86,8 @@ export const ReviewsPage = () => {
       ) : (
         <div className="space-y-8">
           {pending.length > 0 && (
-            <Card className="border-indigo-200 bg-indigo-50/50 p-5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
-              <h2 className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+            <Card className="border-[#C7D2FE] bg-[#EEF2FF] p-5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+              <h2 className="text-sm font-semibold text-[#172033] dark:text-indigo-200">
                 Completed Mentorships Ready for Review
               </h2>
               <div className="mt-3 flex flex-wrap gap-3">
@@ -105,12 +107,13 @@ export const ReviewsPage = () => {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-                <Award className="h-4.5 w-4.5 text-indigo-600" />
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <Award className="h-4.5 w-4.5 text-[#4338CA]" />
                 Reviews Received ({received.length})
               </h2>
               {received.length === 0 ? (
                 <EmptyState
+                  illustration="default"
                   title="No reviews received yet"
                   description="Reviews from learners you mentor will appear here."
                 />
@@ -127,11 +130,13 @@ export const ReviewsPage = () => {
                         <div>
                           <Link
                             to={`/profile/${rev.learner?._id}`}
-                            className="text-sm font-semibold text-slate-900 hover:text-indigo-600 dark:text-white"
+                            className="text-sm font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
                           >
                             {rev.learner?.fullName}
                           </Link>
-                          <p className="text-xs text-slate-500">{formatDate(rev.createdAt)}</p>
+                          <p className="text-xs text-[#64748B] tabular-nums">
+                            {formatDate(rev.createdAt)}
+                          </p>
                         </div>
                       </div>
                       <StarRating rating={rev.rating} />
@@ -139,21 +144,22 @@ export const ReviewsPage = () => {
                     <Badge variant="indigo" className="mt-3">
                       {rev.mentorship?.skillName}
                     </Badge>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{rev.comment}</p>
+                    <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">{rev.comment}</p>
                   </Card>
                 ))
               )}
             </section>
 
             <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-                <Star className="h-4.5 w-4.5 text-violet-600" />
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <Star className="h-4.5 w-4.5 text-[#D97706]" />
                 Reviews Given ({given.length})
               </h2>
               {given.length === 0 ? (
                 <EmptyState
+                  illustration="default"
                   title="No reviews submitted yet"
-                  description="Once you complete a mentorship as a learner, you can leave a 1-5 star review."
+                  description="Once you complete a mentorship as a learner, you can leave a 1–5 star review."
                 />
               ) : (
                 given.map((rev) => (
@@ -168,19 +174,21 @@ export const ReviewsPage = () => {
                         <div>
                           <Link
                             to={`/profile/${rev.mentor?._id}`}
-                            className="text-sm font-semibold text-slate-900 hover:text-indigo-600 dark:text-white"
+                            className="text-sm font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
                           >
                             {rev.mentor?.fullName}
                           </Link>
-                          <p className="text-xs text-slate-500">{formatDate(rev.createdAt)}</p>
+                          <p className="text-xs text-[#64748B] tabular-nums">
+                            {formatDate(rev.createdAt)}
+                          </p>
                         </div>
                       </div>
                       <StarRating rating={rev.rating} />
                     </div>
-                    <Badge variant="violet" className="mt-3">
+                    <Badge variant="neutral" className="mt-3">
                       {rev.mentorship?.skillName}
                     </Badge>
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{rev.comment}</p>
+                    <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">{rev.comment}</p>
                   </Card>
                 ))
               )}

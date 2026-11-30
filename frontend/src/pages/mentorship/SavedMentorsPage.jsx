@@ -31,8 +31,10 @@ export const SavedMentorsPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Saved Mentors</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+          Saved Mentors
+        </h1>
+        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
           Mentors you have bookmarked for future learning goals.
         </p>
       </div>
@@ -44,6 +46,7 @@ export const SavedMentorsPage = () => {
       ) : mentors.length === 0 ? (
         <EmptyState
           icon={Bookmark}
+          illustration="default"
           title="No saved mentors yet"
           description="Bookmark mentors while browsing to keep track of practitioners you want to learn from."
           action={

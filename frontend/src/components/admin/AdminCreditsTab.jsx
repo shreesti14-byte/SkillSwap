@@ -184,10 +184,10 @@ export const AdminCreditsTab = () => {
           return (
             <Card key={item.label} className="p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">{item.label}</span>
-                <Icon className="h-4.5 w-4.5 text-indigo-600" />
+                <span className="text-xs font-medium text-[#64748B]">{item.label}</span>
+                <Icon className="h-4.5 w-4.5 text-[#4338CA]" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-2 font-display text-2xl font-bold text-[#172033] tabular-nums dark:text-white">
                 {item.value}
               </p>
             </Card>
@@ -198,10 +198,10 @@ export const AdminCreditsTab = () => {
       {/* Auditable Manual Credit Adjustment + Create Workshop */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-1 text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="mb-1 font-display text-base font-semibold text-[#172033] dark:text-white">
             Auditable Credit Adjustment
           </h3>
-          <p className="mb-4 text-xs text-slate-500">
+          <p className="mb-4 text-xs text-[#64748B]">
             Every adjustment creates a permanent transaction record with a mandatory audit reason.
           </p>
           <div className="space-y-3">
@@ -251,10 +251,10 @@ export const AdminCreditsTab = () => {
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-1 text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="mb-1 font-display text-base font-semibold text-[#172033] dark:text-white">
             Create Community Workshop
           </h3>
-          <p className="mb-4 text-xs text-slate-500">
+          <p className="mb-4 text-xs text-[#64748B]">
             Publish credit-bookable community workshops on the Rewards page.
           </p>
           <div className="space-y-3">
@@ -306,11 +306,11 @@ export const AdminCreditsTab = () => {
       <Card className="p-5">
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Sliders className="h-4.5 w-4.5 text-indigo-600" />
-              Earning & Spending Credit Rules
+            <h3 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Sliders className="h-4.5 w-4.5 text-[#4338CA]" />
+              Earning &amp; Spending Credit Rules
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#64748B]">
               Update platform credit values or toggle rules on/off dynamically.
             </p>
           </div>
@@ -324,18 +324,18 @@ export const AdminCreditsTab = () => {
           {editableRules.map((rule, idx) => (
             <div
               key={rule.activity}
-              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 p-3 text-sm dark:border-slate-800"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3 text-sm dark:border-slate-800"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <Badge variant={rule.category === 'earning' ? 'emerald' : 'neutral'}>
                     {rule.category}
                   </Badge>
-                  <p className="truncate font-medium text-slate-900 dark:text-white">
+                  <p className="truncate font-medium text-[#172033] dark:text-white">
                     {rule.label}
                   </p>
                 </div>
-                <label className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer">
+                <label className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-[#64748B] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={rule.isActive}
@@ -357,7 +357,7 @@ export const AdminCreditsTab = () => {
                   next[idx] = { ...next[idx], creditAmount: e.target.value };
                   setEditableRules(next);
                 }}
-                className="w-20 rounded-lg border border-slate-200 px-2.5 py-1.5 text-right text-sm font-semibold dark:border-slate-700 dark:bg-slate-900"
+                className="w-20 rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 text-right text-sm font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-900"
               />
             </div>
           ))}
@@ -368,7 +368,7 @@ export const AdminCreditsTab = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+            <h3 className="font-display text-base font-semibold text-[#172033] dark:text-white">
               Level Thresholds
             </h3>
             <Button
@@ -385,7 +385,7 @@ export const AdminCreditsTab = () => {
             {editableLevels.map((lvl, idx) => (
               <div
                 key={lvl.slug}
-                className="grid grid-cols-3 items-center gap-2 rounded-xl border border-slate-200/80 p-3 text-xs dark:border-slate-800"
+                className="grid grid-cols-3 items-center gap-2 rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
               >
                 <input
                   value={lvl.name}
@@ -394,7 +394,7 @@ export const AdminCreditsTab = () => {
                     next[idx] = { ...next[idx], name: e.target.value };
                     setEditableLevels(next);
                   }}
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 font-semibold dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-[#E5E7EB] px-2 py-1.5 font-semibold dark:border-slate-700 dark:bg-slate-900"
                 />
                 <input
                   type="number"
@@ -406,7 +406,7 @@ export const AdminCreditsTab = () => {
                     setEditableLevels(next);
                   }}
                   placeholder="Min"
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-[#E5E7EB] px-2 py-1.5 tabular-nums dark:border-slate-700 dark:bg-slate-900"
                 />
                 <input
                   type="number"
@@ -418,7 +418,7 @@ export const AdminCreditsTab = () => {
                     setEditableLevels(next);
                   }}
                   placeholder="Max (empty=∞)"
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-[#E5E7EB] px-2 py-1.5 tabular-nums dark:border-slate-700 dark:bg-slate-900"
                 />
               </div>
             ))}
@@ -427,8 +427,8 @@ export const AdminCreditsTab = () => {
 
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Award className="h-4.5 w-4.5 text-amber-500" />
+            <h3 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Award className="h-4.5 w-4.5 text-[#D97706]" />
               Achievements Config
             </h3>
             <Button
@@ -445,11 +445,11 @@ export const AdminCreditsTab = () => {
             {editableAchievements.map((ach, idx) => (
               <div
                 key={ach.key}
-                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 p-2.5 text-xs dark:border-slate-800"
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] p-2.5 text-xs dark:border-slate-800"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-900 dark:text-white">{ach.name}</p>
-                  <p className="truncate text-slate-500">{ach.description}</p>
+                  <p className="font-semibold text-[#172033] dark:text-white">{ach.name}</p>
+                  <p className="truncate text-[#64748B]">{ach.description}</p>
                 </div>
                 <input
                   type="number"
@@ -463,7 +463,7 @@ export const AdminCreditsTab = () => {
                     };
                     setEditableAchievements(next);
                   }}
-                  className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-right dark:border-slate-700 dark:bg-slate-900"
+                  className="w-16 rounded-lg border border-[#E5E7EB] px-2 py-1 text-right tabular-nums dark:border-slate-700 dark:bg-slate-900"
                 />
                 <input
                   type="checkbox"
@@ -483,10 +483,10 @@ export const AdminCreditsTab = () => {
       {/* Platform Transaction Ledger & Suspicious Filter */}
       <Card className="p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="font-display text-base font-semibold text-[#172033] dark:text-white">
             Platform Credit Transactions
           </h3>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#172033] dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={suspiciousOnly}
@@ -501,7 +501,7 @@ export const AdminCreditsTab = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50">
+            <thead className="border-b border-[#E5E7EB] bg-[#F8F9FC] uppercase text-[#64748B] dark:border-slate-800 dark:bg-slate-800/50">
               <tr>
                 <th className="px-3 py-2.5">User</th>
                 <th className="px-3 py-2.5">Type</th>
@@ -510,10 +510,10 @@ export const AdminCreditsTab = () => {
                 <th className="px-3 py-2.5 text-right">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-[#E5E7EB] dark:divide-slate-800">
               {transactions.map((tx) => (
-                <tr key={tx._id}>
-                  <td className="px-3 py-2.5 font-medium text-slate-900 dark:text-white">
+                <tr key={tx._id} className="hover:bg-[#F8F9FC] dark:hover:bg-slate-800/40">
+                  <td className="px-3 py-2.5 font-medium text-[#172033] dark:text-white">
                     {tx.userId?.fullName || 'Unknown'}
                     {tx.isSuspicious && (
                       <Badge variant="rose" className="ml-2">
@@ -524,13 +524,15 @@ export const AdminCreditsTab = () => {
                   <td className="px-3 py-2.5">
                     <Badge variant="neutral">{tx.type}</Badge>
                   </td>
-                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                  <td className="px-3 py-2.5 text-[#64748B] dark:text-slate-300">
                     {tx.description}
                   </td>
-                  <td className="px-3 py-2.5 text-slate-500">{formatDateTime(tx.createdAt)}</td>
+                  <td className="px-3 py-2.5 text-[#64748B] tabular-nums">
+                    {formatDateTime(tx.createdAt)}
+                  </td>
                   <td
-                    className={`px-3 py-2.5 text-right font-bold ${
-                      tx.direction === 'credit' ? 'text-emerald-600' : 'text-rose-600'
+                    className={`px-3 py-2.5 text-right font-bold tabular-nums ${
+                      tx.direction === 'credit' ? 'text-[#15803D]' : 'text-rose-600'
                     }`}
                   >
                     {tx.direction === 'credit' ? '+' : '-'}
@@ -550,18 +552,18 @@ export const AdminCreditsTab = () => {
 
       {/* Referral Rewards Log */}
       <Card className="p-5">
-        <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-          <Users className="h-4.5 w-4.5 text-violet-600" />
+        <h3 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+          <Users className="h-4.5 w-4.5 text-[#4338CA]" />
           Referral Rewards Log ({referrals.length})
         </h3>
         {referrals.length === 0 ? (
-          <p className="text-xs text-slate-500">No referred signups yet.</p>
+          <p className="text-xs text-[#64748B]">No referred signups yet.</p>
         ) : (
           <div className="space-y-2">
             {referrals.map((r) => (
               <div
                 key={r._id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 px-3 py-2 text-xs dark:border-slate-800"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] px-3 py-2 text-xs dark:border-slate-800"
               >
                 <span>
                   <strong>{r.referredBy?.fullName}</strong> invited{' '}

@@ -2,15 +2,15 @@ import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
   primary:
-    'bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500 shadow-sm dark:bg-indigo-500 dark:hover:bg-indigo-600',
+    'bg-[#4338CA] text-white hover:bg-[#3730A3] active:bg-[#312E81] focus-visible:ring-[#4338CA] shadow-xs dark:bg-indigo-600 dark:hover:bg-indigo-500',
   secondary:
-    'bg-violet-600 text-white hover:bg-violet-700 focus-visible:ring-violet-500 shadow-sm',
+    'bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] hover:bg-[#E0E7FF] active:bg-[#C7D2FE]/60 focus-visible:ring-[#4338CA] dark:bg-indigo-950/70 dark:text-indigo-200 dark:border-indigo-800/80 dark:hover:bg-indigo-900/70',
   outline:
-    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+    'border border-[#E5E7EB] bg-white text-[#172033] hover:bg-[#F8F9FC] hover:border-slate-300 active:bg-slate-100 focus-visible:ring-[#4338CA] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800',
   ghost:
-    'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-indigo-500 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+    'text-[#64748B] hover:bg-[#EEF2FF]/70 hover:text-[#172033] active:bg-[#EEF2FF] focus-visible:ring-[#4338CA] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500 shadow-sm',
+    'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 focus-visible:ring-rose-500 shadow-xs',
 };
 
 const SIZES = {
@@ -33,7 +33,7 @@ export const Button = ({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55 dark:focus-visible:ring-offset-slate-950 cursor-pointer ${
+      className={`inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:focus-visible:ring-offset-slate-950 cursor-pointer ${
         VARIANTS[variant] || VARIANTS.primary
       } ${SIZES[size] || SIZES.md} ${className}`}
       {...props}

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BookOpen, Edit3, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, Edit3, Layers, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { skillService } from '../../services/skillSwapService';
@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
 import { EmptyState } from '../../components/common/States';
+import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
 const skillFormSchema = z.object({
   name: z.string().min(2, 'Skill name must be at least 2 characters').max(100),
@@ -118,7 +119,8 @@ export const MySkillsPage = () => {
     if (list.length === 0) {
       return (
         <EmptyState
-          icon={type === 'teach' ? Sparkles : BookOpen}
+          icon={type === 'teach' ? Layers : BookOpen}
+          illustration="default"
           title={type === 'teach' ? 'No teaching skills yet' : 'No learning skills yet'}
           description={
             type === 'teach'
@@ -140,24 +142,31 @@ export const MySkillsPage = () => {
         {list.map((skill) => (
           <Card key={skill._id} className="p-4">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-slate-900 dark:text-white">{skill.name}</h3>
-                  <Badge variant={type === 'teach' ? 'indigo' : 'violet'}>
-                    {skill.category?.name || 'Category'}
-                  </Badge>
-                  <Badge variant="neutral" className="capitalize">
-                    {skill.proficiencyLevel}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {skill.yearsOfExperience || 0} years experience
-                </p>
-                {skill.description && (
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                    {skill.description}
+              <div className="flex items-start gap-3">
+                <SkillDomainIcon
+                  categoryName={skill.category?.name}
+                  skillName={skill.name}
+                  size="sm"
+                />
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold text-[#172033] dark:text-white">{skill.name}</h3>
+                    <Badge variant={type === 'teach' ? 'indigo' : 'neutral'}>
+                      {skill.category?.name || 'Category'}
+                    </Badge>
+                    <Badge variant="neutral" className="capitalize">
+                      {skill.proficiencyLevel}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-[#64748B] tabular-nums">
+                    {skill.yearsOfExperience || 0} years experience
                   </p>
-                )}
+                  {skill.description && (
+                    <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">
+                      {skill.description}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="flex shrink-0 gap-1">
@@ -165,7 +174,7 @@ export const MySkillsPage = () => {
                   type="button"
                   onClick={() => openEditModal(skill)}
                   aria-label="Edit skill"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#EEF2FF] hover:text-[#4338CA] dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Edit3 className="h-4 w-4" />
                 </button>
@@ -173,7 +182,7 @@ export const MySkillsPage = () => {
                   type="button"
                   onClick={() => setDeleteTarget(skill)}
                   aria-label="Delete skill"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#64748B] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -189,8 +198,10 @@ export const MySkillsPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Skills</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            My Skills
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
             Manage the skills you can mentor others on and the skills you want to learn.
           </p>
         </div>
@@ -208,16 +219,16 @@ export const MySkillsPage = () => {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <Sparkles className="h-4.5 w-4.5 text-indigo-600" />
+          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+            <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
             Skills I Can Teach ({teachSkills.length})
           </h2>
           {renderSkillList(teachSkills, 'teach')}
         </section>
 
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <BookOpen className="h-4.5 w-4.5 text-violet-600" />
+          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+            <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
             Skills I Want to Learn ({learnSkills.length})
           </h2>
           {renderSkillList(learnSkills, 'learn')}

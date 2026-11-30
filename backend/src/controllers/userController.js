@@ -310,13 +310,20 @@ export const getRecommendedMentors = asyncHandler(async (req, res) => {
 });
 
 export const getPlatformStats = asyncHandler(async (_req, res) => {
-  const [totalUsers, totalMentors, totalSkills, completedMentorships, activeMentorships] =
+  const [totalUsers, totalMentors, totalSkills, completedMentorships, activeMentorships, featuredReviews] =
     await Promise.all([
       User.countDocuments({ status: 'active' }),
       User.countDocuments({ status: 'active', mode: { $in: ['mentor', 'both'] } }),
       Skill.countDocuments(),
       Mentorship.countDocuments({ status: 'Completed' }),
       Mentorship.countDocuments({ status: 'Active' }),
+      Review.find({ rating: { $gte: 4 } })
+        .populate('learner', 'fullName profileImage professionOrEducation')
+        .populate('mentor', 'fullName headline')
+        .populate('mentorship', 'skillName')
+        .sort({ rating: -1, createdAt: -1 })
+        .limit(3)
+        .lean(),
     ]);
 
   res.json({
@@ -328,5 +335,6 @@ export const getPlatformStats = asyncHandler(async (_req, res) => {
       completedMentorships,
       activeMentorships,
     },
+    featuredReviews,
   });
 });

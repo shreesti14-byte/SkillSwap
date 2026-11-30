@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { Plus, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../services/api';
@@ -13,6 +13,7 @@ import { DAYS_OF_WEEK, EXPERIENCE_LEVELS, TIME_SLOTS, USER_MODES } from '../../u
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
+import { SkillSwapLogo } from '../../components/brand/SkillSwapLogo';
 
 const signupSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters').max(100),
@@ -146,22 +147,20 @@ export const SignupPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="mb-8 text-center">
-        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <SkillSwapLogo size="lg" showWordmark={false} className="mb-3" />
+        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
           Create your SkillSwap account
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          Tell us how you want to participate—no forced reciprocal skill exchange required.
+        <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400">
+          Learn together. Grow together. Tell us how you want to participate—no forced trades.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Mode selection */}
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-[#172033] dark:text-white">
             1. How would you like to join?
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -174,12 +173,12 @@ export const SignupPage = () => {
                   onClick={() => setValue('mode', m.value)}
                   className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
                     active
-                      ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-950/40'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
+                      ? 'border-[#4338CA] bg-[#EEF2FF] ring-2 ring-[#4338CA]/15 dark:border-indigo-400 dark:bg-indigo-950/40'
+                      : 'border-[#E5E7EB] hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{m.label}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{m.description}</p>
+                  <p className="text-sm font-semibold text-[#172033] dark:text-white">{m.label}</p>
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">{m.description}</p>
                 </button>
               );
             })}
@@ -188,8 +187,8 @@ export const SignupPage = () => {
 
         {/* Account & Professional Details */}
         <Card className="p-6">
-          <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
-            2. Account & Background
+          <h2 className="mb-4 text-base font-semibold text-[#172033] dark:text-white">
+            2. Account &amp; Background
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -272,7 +271,7 @@ export const SignupPage = () => {
             />
             <Input
               label="Referral Code (optional)"
-              placeholder="e.g. AISH-1A2B"
+              placeholder="e.g. AISH-E2X8"
               hint="If a SkillSwap member invited you, enter their referral code."
               {...register('referralCode')}
             />
@@ -281,14 +280,14 @@ export const SignupPage = () => {
 
         {/* Skills Builder */}
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            3. Skills You Teach & Want to Learn
+          <h2 className="text-base font-semibold text-[#172033] dark:text-white">
+            3. Skills You Teach &amp; Want to Learn
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
             Add skills now or manage them anytime later from My Skills.
           </p>
 
-          <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50 sm:grid-cols-5">
+          <div className="mt-4 grid gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 dark:border-slate-800 dark:bg-slate-800/50 sm:grid-cols-5">
             <Select
               label="Goal"
               value={draftSkill.type}
@@ -335,25 +334,26 @@ export const SignupPage = () => {
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Skills I Can Teach ({teachSkills.length})
               </p>
               <div className="space-y-2">
                 {teachSkills.map((s, idx) => (
                   <div
                     key={`${s.name}-${idx}`}
-                    className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2 text-sm dark:border-indigo-900 dark:bg-indigo-950/30"
+                    className="flex items-center justify-between rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2 text-sm dark:border-indigo-900 dark:bg-indigo-950/30"
                   >
                     <div>
-                      <span className="font-medium text-slate-900 dark:text-white">{s.name}</span>
-                      <span className="ml-2 text-xs text-slate-500">
+                      <span className="font-medium text-[#172033] dark:text-white">{s.name}</span>
+                      <span className="ml-2 text-xs text-[#64748B]">
                         {s.categoryName} • {s.proficiencyLevel}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setTeachSkills((p) => p.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-rose-500"
+                      aria-label={`Remove ${s.name}`}
+                      className="text-[#64748B] hover:text-rose-600 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -363,25 +363,26 @@ export const SignupPage = () => {
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Skills I Want to Learn ({learnSkills.length})
               </p>
               <div className="space-y-2">
                 {learnSkills.map((s, idx) => (
                   <div
                     key={`${s.name}-${idx}`}
-                    className="flex items-center justify-between rounded-xl border border-violet-200 bg-violet-50/50 px-3 py-2 text-sm dark:border-violet-900 dark:bg-violet-950/30"
+                    className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800/40"
                   >
                     <div>
-                      <span className="font-medium text-slate-900 dark:text-white">{s.name}</span>
-                      <span className="ml-2 text-xs text-slate-500">
+                      <span className="font-medium text-[#172033] dark:text-white">{s.name}</span>
+                      <span className="ml-2 text-xs text-[#64748B]">
                         {s.categoryName} • {s.proficiencyLevel}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setLearnSkills((p) => p.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-rose-500"
+                      aria-label={`Remove ${s.name}`}
+                      className="text-[#64748B] hover:text-rose-600 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -394,12 +395,12 @@ export const SignupPage = () => {
 
         {/* Availability */}
         <Card className="p-6">
-          <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="mb-4 text-base font-semibold text-[#172033] dark:text-white">
             4. Weekly Availability
           </h2>
           <div className="space-y-4">
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
                 Available Days
               </p>
               <div className="flex flex-wrap gap-2">
@@ -412,8 +413,8 @@ export const SignupPage = () => {
                       onClick={() => toggleItem(selectedDays, setSelectedDays, day)}
                       className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'border-indigo-600 bg-indigo-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                          ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                          : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
                       {day}
@@ -424,7 +425,7 @@ export const SignupPage = () => {
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
                 Preferred Time Slots
               </p>
               <div className="flex flex-wrap gap-2">
@@ -437,8 +438,8 @@ export const SignupPage = () => {
                       onClick={() => toggleItem(selectedSlots, setSelectedSlots, slot)}
                       className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'border-violet-600 bg-violet-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                          ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
+                          : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
                       {slot}
@@ -451,9 +452,9 @@ export const SignupPage = () => {
         </Card>
 
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[#64748B] dark:text-slate-400">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link to="/login" className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400">
               Sign in
             </Link>
           </p>

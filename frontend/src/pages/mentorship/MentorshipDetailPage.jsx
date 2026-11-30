@@ -34,7 +34,8 @@ import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
-import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
+import { CardSkeleton, ErrorState, StarRating } from '../../components/common/States';
+import { LearningProgressIllustration } from '../../components/brand/Illustrations';
 
 const sessionSchema = z.object({
   title: z.string().min(3, 'Session title is required').max(140),
@@ -115,7 +116,14 @@ export const MentorshipDetailPage = () => {
 
   const sessionForm = useForm({
     resolver: zodResolver(sessionSchema),
-    defaultValues: { title: '', agenda: '', scheduledDate: '', durationMinutes: 60, meetingLink: '', meetingDetails: '' },
+    defaultValues: {
+      title: '',
+      agenda: '',
+      scheduledDate: '',
+      durationMinutes: 60,
+      meetingLink: '',
+      meetingDetails: '',
+    },
   });
 
   const selectedDuration = sessionForm.watch('durationMinutes');
@@ -210,7 +218,7 @@ export const MentorshipDetailPage = () => {
     <div className="space-y-6">
       <Link
         to="/mentorships"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 dark:text-slate-400"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B] hover:text-[#4338CA] dark:text-slate-400"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to My Mentorships
@@ -223,7 +231,7 @@ export const MentorshipDetailPage = () => {
             <Avatar src={partner?.profileImage} name={partner?.fullName} size="lg" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+                <h1 className="font-display text-xl font-bold text-[#172033] dark:text-white sm:text-2xl">
                   {mentorship.skillName} Mentorship
                 </h1>
                 <span
@@ -234,18 +242,18 @@ export const MentorshipDetailPage = () => {
                   {mentorship.status}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-[#64748B] tabular-nums dark:text-slate-300">
                 {isMentor ? 'Mentoring' : 'Learning with'}{' '}
                 <Link
                   to={`/profile/${partner?._id}`}
-                  className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                  className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
                 >
                   {partner?.fullName}
                 </Link>{' '}
                 • Started {formatDate(mentorship.startedAt)}
               </p>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                <span className="font-medium text-slate-800 dark:text-slate-200">Objective:</span>{' '}
+              <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
+                <span className="font-medium text-[#172033] dark:text-slate-200">Objective:</span>{' '}
                 {mentorship.learningObjective}
               </p>
             </div>
@@ -290,11 +298,11 @@ export const MentorshipDetailPage = () => {
       <Card className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Target className="h-4.5 w-4.5 text-violet-600" />
-              Learning Goals & Milestones
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Target className="h-4.5 w-4.5 text-[#15803D]" />
+              Learning Goals &amp; Milestones
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#64748B]">
               Break your learning objective into trackable milestones.
             </p>
           </div>
@@ -307,32 +315,39 @@ export const MentorshipDetailPage = () => {
         </div>
 
         {goals.length === 0 ? (
-          <EmptyState
-            icon={Target}
-            title="No learning goals added yet"
-            description="Create a learning goal with milestones to measure progress."
-          />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F8F9FC] px-6 py-10 text-center dark:border-slate-700 dark:bg-slate-800/30">
+            <LearningProgressIllustration className="mb-3" />
+            <h3 className="text-base font-semibold text-[#172033] dark:text-white">
+              No learning goals added yet
+            </h3>
+            <p className="mt-1 max-w-md text-sm text-[#64748B] dark:text-slate-400">
+              Create a learning goal with milestones to measure progress together.
+            </p>
+          </div>
         ) : (
           <div className="space-y-4">
             {goals.map((goal) => (
               <div
                 key={goal._id}
-                className="rounded-xl border border-slate-200/80 p-4 dark:border-slate-800"
+                className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-slate-900 dark:text-white">{goal.title}</h3>
-                      <Badge variant={goal.progress === 100 ? 'emerald' : 'indigo'}>
+                      <h3 className="font-semibold text-[#172033] dark:text-white">{goal.title}</h3>
+                      <Badge
+                        variant={goal.progress === 100 ? 'emerald' : 'indigo'}
+                        className="tabular-nums"
+                      >
                         {goal.progress}% complete
                       </Badge>
                     </div>
                     {goal.description && (
-                      <p className="mt-1 text-xs text-slate-500">{goal.description}</p>
+                      <p className="mt-1 text-xs text-[#64748B]">{goal.description}</p>
                     )}
-                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
                       <div
-                        className="h-full rounded-full bg-indigo-600 transition-all"
+                        className="h-full rounded-full bg-[#4338CA] transition-all"
                         style={{ width: `${goal.progress}%` }}
                       />
                     </div>
@@ -341,7 +356,7 @@ export const MentorshipDetailPage = () => {
                     <button
                       type="button"
                       onClick={() => deleteGoalMutation.mutate(goal._id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#64748B] hover:text-rose-600 cursor-pointer"
                       aria-label="Delete goal"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -358,18 +373,18 @@ export const MentorshipDetailPage = () => {
                       onClick={() =>
                         toggleMilestoneMutation.mutate({ goalId: goal._id, milestoneId: m._id })
                       }
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:cursor-default cursor-pointer"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#F8F9FC] dark:hover:bg-slate-800/50 disabled:cursor-default cursor-pointer"
                     >
                       {m.isCompleted ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
                       ) : (
                         <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
                       )}
                       <span
                         className={
                           m.isCompleted
-                            ? 'text-slate-400 line-through'
-                            : 'text-slate-700 dark:text-slate-200'
+                            ? 'text-[#64748B] line-through'
+                            : 'text-[#172033] dark:text-slate-200'
                         }
                       >
                         {m.title}
@@ -387,25 +402,25 @@ export const MentorshipDetailPage = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Calendar className="h-4.5 w-4.5 text-indigo-600" />
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Calendar className="h-4.5 w-4.5 text-[#4338CA]" />
               Sessions ({sessions.length})
             </h2>
-            <Link to="/sessions" className="text-xs font-medium text-indigo-600 hover:underline">
+            <Link to="/sessions" className="text-xs font-medium text-[#4338CA] hover:underline">
               Manage all
             </Link>
           </div>
           {sessions.length === 0 ? (
-            <p className="text-sm text-slate-500">No sessions scheduled yet.</p>
+            <p className="text-sm text-[#64748B]">No sessions scheduled yet.</p>
           ) : (
             <div className="space-y-3">
               {sessions.map((s) => (
                 <div
                   key={s._id}
-                  className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
+                  className="rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-slate-900 dark:text-white">{s.title}</p>
+                    <p className="font-semibold text-[#172033] dark:text-white">{s.title}</p>
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                         STATUS_COLORS[s.status]
@@ -414,7 +429,7 @@ export const MentorshipDetailPage = () => {
                       {s.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[#64748B] tabular-nums">
                     {formatDateTime(s.scheduledDate)} • {s.durationMinutes} min
                   </p>
                   {s.meetingLink && (
@@ -422,7 +437,7 @@ export const MentorshipDetailPage = () => {
                       href={s.meetingLink}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
                     >
                       Join Meeting Link
                       <ExternalLink className="h-3 w-3" />
@@ -436,31 +451,31 @@ export const MentorshipDetailPage = () => {
 
         <Card className="p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <FolderOpen className="h-4.5 w-4.5 text-violet-600" />
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <FolderOpen className="h-4.5 w-4.5 text-[#4338CA]" />
               Shared Resources ({resources.length})
             </h2>
-            <Link to="/resources" className="text-xs font-medium text-indigo-600 hover:underline">
+            <Link to="/resources" className="text-xs font-medium text-[#4338CA] hover:underline">
               Share resource
             </Link>
           </div>
           {resources.length === 0 ? (
-            <p className="text-sm text-slate-500">No resources attached to this mentorship yet.</p>
+            <p className="text-sm text-[#64748B]">No resources attached to this mentorship yet.</p>
           ) : (
             <div className="space-y-3">
               {resources.map((res) => (
                 <div
                   key={res._id}
-                  className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
+                  className="rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
                 >
-                  <p className="font-semibold text-slate-900 dark:text-white">{res.title}</p>
-                  <p className="mt-1 text-xs text-slate-500">{res.description}</p>
+                  <p className="font-semibold text-[#172033] dark:text-white">{res.title}</p>
+                  <p className="mt-1 text-xs text-[#64748B]">{res.description}</p>
                   {(res.url || res.fileUrl) && (
                     <a
                       href={res.url || res.fileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
                     >
                       Open Material
                       <ExternalLink className="h-3 w-3" />
@@ -473,14 +488,13 @@ export const MentorshipDetailPage = () => {
         </Card>
       </div>
 
-      {/* Review Display if submitted */}
       {review && (
         <Card className="p-6">
-          <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="mb-3 font-display text-base font-semibold text-[#172033] dark:text-white">
             Mentorship Review
           </h2>
           <StarRating rating={review.rating} size="md" />
-          <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{review.comment}</p>
+          <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">{review.comment}</p>
         </Card>
       )}
 
@@ -530,23 +544,23 @@ export const MentorshipDetailPage = () => {
             const bal = wallet?.balance ?? 0;
             const insufficient = isLearner && cost > bal;
             return (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <div className="flex items-center justify-between font-semibold text-slate-900 dark:text-white">
+              <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3.5 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
                   <span className="flex items-center gap-1.5">
-                    <Coins className="h-3.5 w-3.5 text-indigo-600" />
+                    <Coins className="h-3.5 w-3.5 text-[#4338CA]" />
                     Credit Booking Summary
                   </span>
-                  <span>{cost} credits</span>
+                  <span className="tabular-nums">{cost} credits</span>
                 </div>
                 {isLearner ? (
-                  <p className="mt-1 text-slate-600 dark:text-slate-300">
+                  <p className="mt-1 text-[#64748B] tabular-nums dark:text-slate-300">
                     Available: <strong>{bal} cr</strong> • Remaining after booking:{' '}
-                    <strong className={insufficient ? 'text-rose-600' : 'text-emerald-600'}>
+                    <strong className={insufficient ? 'text-rose-600' : 'text-[#15803D]'}>
                       {bal - cost} cr
                     </strong>
                   </p>
                 ) : (
-                  <p className="mt-1 text-indigo-700 dark:text-indigo-300">
+                  <p className="mt-1 text-[#4338CA] dark:text-indigo-300">
                     Learner will confirm and escrow {cost} credits before the session.
                   </p>
                 )}
@@ -560,7 +574,10 @@ export const MentorshipDetailPage = () => {
             <Button
               type="submit"
               loading={createSessionMutation.isPending}
-              disabled={isLearner && (Number(selectedDuration) <= 30 ? cost30 : cost60) > (wallet?.balance ?? 0)}
+              disabled={
+                isLearner &&
+                (Number(selectedDuration) <= 30 ? cost30 : cost60) > (wallet?.balance ?? 0)
+              }
             >
               {isLearner
                 ? `Confirm & Pay ${Number(selectedDuration) <= 30 ? cost30 : cost60} cr`
@@ -570,12 +587,7 @@ export const MentorshipDetailPage = () => {
         </form>
       </Modal>
 
-      {/* Add Learning Goal Modal */}
-      <Modal
-        isOpen={goalModal}
-        onClose={() => setGoalModal(false)}
-        title="Add Learning Goal"
-      >
+      <Modal isOpen={goalModal} onClose={() => setGoalModal(false)} title="Add Learning Goal">
         <form
           onSubmit={goalForm.handleSubmit((vals) => createGoalMutation.mutate(vals))}
           className="space-y-4"
@@ -612,7 +624,6 @@ export const MentorshipDetailPage = () => {
         </form>
       </Modal>
 
-      {/* Leave Review Modal */}
       <Modal
         isOpen={reviewModal}
         onClose={() => setReviewModal(false)}
@@ -650,7 +661,6 @@ export const MentorshipDetailPage = () => {
         </form>
       </Modal>
 
-      {/* Complete / Cancel Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(confirmAction)}
         onClose={() => setConfirmAction(null)}
@@ -659,9 +669,7 @@ export const MentorshipDetailPage = () => {
         }
         loading={completeMutation.isPending || cancelMutation.isPending}
         variant={confirmAction === 'complete' ? 'primary' : 'danger'}
-        title={
-          confirmAction === 'complete' ? 'Complete mentorship?' : 'Cancel mentorship?'
-        }
+        title={confirmAction === 'complete' ? 'Complete mentorship?' : 'Cancel mentorship?'}
         description={
           confirmAction === 'complete'
             ? 'Marking this mentorship complete allows the learner to submit a final review.'

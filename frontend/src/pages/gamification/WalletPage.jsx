@@ -92,15 +92,17 @@ export const WalletPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Wallet</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Track your SkillSwap Credits, earnings from mentorships, and session bookings.
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            My Wallet
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+            Track your SkillSwap Credits, mentorship earnings, session bookings, and refunds.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/rewards">
             <Button variant="outline" size="sm">
-              <Trophy className="h-4 w-4 text-amber-500" />
+              <Trophy className="h-4 w-4 text-[#D97706]" />
               Explore Rewards
             </Button>
           </Link>
@@ -110,27 +112,27 @@ export const WalletPage = () => {
         </div>
       </div>
 
-      {/* Virtual Points Disclaimer + Referral Banner */}
+      {/* Balance Card + Referral */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="flex flex-col justify-between bg-gradient-to-br from-indigo-600 to-violet-700 p-6 text-white lg:col-span-2">
+        <Card className="flex flex-col justify-between border-[#3730A3] bg-[#4338CA] p-6 text-white lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-100">
                 <Wallet className="h-4 w-4" />
                 Available SkillSwap Credits
               </p>
-              <p className="mt-2 text-4xl font-extrabold tracking-tight">
+              <p className="mt-2 font-display text-4xl font-extrabold tracking-tight tabular-nums">
                 {wallet?.balance ?? 0}{' '}
                 <span className="text-lg font-medium text-indigo-100">credits</span>
               </p>
               <p className="mt-1 text-xs text-indigo-100/90">
-                Virtual community points earned by mentoring & contributing—not real currency or cash.
+                Community credits earned by mentoring and contributing—not real currency or cash.
               </p>
             </div>
-            <div className="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3">
               <p className="text-[11px] uppercase tracking-wider text-indigo-100">Current Level</p>
               <p className="mt-1 text-base font-bold">{levelInfo?.currentLevel?.name || 'Beginner'}</p>
-              <p className="text-xs text-indigo-100">
+              <p className="text-xs text-indigo-100 tabular-nums">
                 {wallet?.totalEarned ?? 0} lifetime credits
               </p>
             </div>
@@ -138,7 +140,7 @@ export const WalletPage = () => {
 
           {levelInfo?.nextLevel && (
             <div className="mt-5">
-              <div className="mb-1.5 flex justify-between text-xs text-indigo-100">
+              <div className="mb-1.5 flex justify-between text-xs text-indigo-100 tabular-nums">
                 <span>Progress to {levelInfo.nextLevel.name}</span>
                 <span>{levelInfo.creditsToNextLevel} credits remaining</span>
               </div>
@@ -154,15 +156,16 @@ export const WalletPage = () => {
 
         <Card className="flex flex-col justify-between p-5">
           <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-              <Gift className="h-4.5 w-4.5 text-violet-600" />
-              Invite & Earn +20 Credits
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#172033] dark:text-white">
+              <Gift className="h-4.5 w-4.5 text-[#4338CA]" />
+              Invite &amp; Earn +20 Credits
             </div>
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              Share your referral code with peers. Earn +20 credits when they sign up and verify their account.
+            <p className="mt-1.5 text-xs text-[#64748B] dark:text-slate-400">
+              Share your referral code with peers. Earn +20 credits when they sign up and verify
+              their account.
             </p>
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">
-              <code className="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400">
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+              <code className="font-mono text-sm font-bold text-[#4338CA] dark:text-indigo-400">
                 {wallet?.referralCode || '—'}
               </code>
               <Button variant="ghost" size="sm" onClick={handleCopyReferral}>
@@ -171,7 +174,7 @@ export const WalletPage = () => {
               </Button>
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-3 flex items-center justify-between text-xs text-[#64748B]">
             <span>Level Status</span>
             <LevelBadge levelName={levelInfo?.currentLevel?.name} />
           </div>
@@ -185,40 +188,40 @@ export const WalletPage = () => {
             label: 'Total Credits Earned',
             value: wallet?.totalEarned ?? 0,
             icon: ArrowDownLeft,
-            color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400',
+            color: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:bg-emerald-950/50 dark:text-emerald-400',
           },
           {
             label: 'Total Credits Spent',
             value: wallet?.totalSpent ?? 0,
             icon: ArrowUpRight,
-            color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-400',
+            color: 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
           },
           {
             label: 'Received from Mentorships',
             value: wallet?.mentorshipEarned ?? 0,
             icon: Handshake,
-            color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 dark:text-indigo-400',
+            color: 'border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/50 dark:text-indigo-400',
           },
           {
             label: 'Used for Learning',
             value: wallet?.learningSpent ?? 0,
             icon: GraduationCap,
-            color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/50 dark:text-violet-400',
+            color: 'border-[#FDE68A] bg-[#FFFBEB] text-[#D97706] dark:bg-amber-950/50 dark:text-amber-400',
           },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
             <Card key={stat.label} className="p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-medium text-[#64748B] dark:text-slate-400">
                   {stat.label}
                 </span>
-                <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${stat.color}`}>
+                <div className={`flex h-8 w-8 items-center justify-center rounded-xl border ${stat.color}`}>
                   <Icon className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                {stat.value} <span className="text-xs font-normal text-slate-400">cr</span>
+              <p className="mt-2 font-display text-2xl font-bold text-[#172033] tabular-nums dark:text-white">
+                {stat.value} <span className="text-xs font-normal text-[#64748B]">cr</span>
               </p>
             </Card>
           );
@@ -229,12 +232,13 @@ export const WalletPage = () => {
       <Card className="p-5 sm:p-6">
         <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Receipt className="h-4.5 w-4.5 text-indigo-600" />
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Receipt className="h-4.5 w-4.5 text-[#4338CA]" />
               Transaction History
             </h2>
-            <p className="text-xs text-slate-500">
-              Immutable audit log of all credit movements ({pagination.total ?? transactions.length} total).
+            <p className="text-xs text-[#64748B] tabular-nums">
+              Immutable audit log of all credit movements ({pagination.total ?? transactions.length}{' '}
+              total).
             </p>
           </div>
 
@@ -249,8 +253,8 @@ export const WalletPage = () => {
                 }}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   filter === f.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                    ? 'bg-[#4338CA] text-white'
+                    : 'border border-[#E5E7EB] bg-[#F8F9FC] text-[#64748B] hover:bg-[#EEF2FF] hover:text-[#4338CA] dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {f.label}
@@ -266,6 +270,7 @@ export const WalletPage = () => {
         ) : transactions.length === 0 ? (
           <EmptyState
             icon={Coins}
+            illustration="wallet"
             title="No transactions found"
             description="Earn credits by teaching sessions, completing your profile, or sharing resources."
           />
@@ -273,27 +278,27 @@ export const WalletPage = () => {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50">
+                <thead className="border-b border-[#E5E7EB] bg-[#F8F9FC] text-xs uppercase text-[#64748B] dark:border-slate-800 dark:bg-slate-800/50">
                   <tr>
                     <th className="px-4 py-3">Transaction</th>
                     <th className="px-4 py-3">Type</th>
                     <th className="px-4 py-3">Related</th>
-                    <th className="px-4 py-3">Date & Time</th>
+                    <th className="px-4 py-3">Date &amp; Time</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[#E5E7EB] dark:divide-slate-800">
                   {transactions.map((tx) => {
                     const isCredit = tx.direction === 'credit';
                     const isRefund = tx.type === 'REFUND';
                     return (
-                      <tr key={tx._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <tr key={tx._id} className="hover:bg-[#F8F9FC] dark:hover:bg-slate-800/40">
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900 dark:text-white">
+                          <p className="font-medium text-[#172033] dark:text-white">
                             {tx.description}
                           </p>
-                          <p className="font-mono text-[11px] text-slate-400">
+                          <p className="font-mono text-[11px] text-[#64748B]">
                             ID: {tx._id.slice(-10).toUpperCase()}
                           </p>
                         </td>
@@ -303,10 +308,10 @@ export const WalletPage = () => {
                             {TX_TYPE_LABELS[tx.type] || tx.type}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-500">
+                        <td className="px-4 py-3.5 text-xs text-[#64748B]">
                           {tx.relatedEntityType || 'Platform'}
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">
+                        <td className="px-4 py-3.5 text-xs text-[#64748B] tabular-nums whitespace-nowrap">
                           {formatDateTime(tx.createdAt)}
                         </td>
                         <td className="px-4 py-3.5">
@@ -324,9 +329,9 @@ export const WalletPage = () => {
                           </Badge>
                         </td>
                         <td
-                          className={`px-4 py-3.5 text-right font-bold whitespace-nowrap ${
+                          className={`px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${
                             isCredit
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-[#15803D] dark:text-emerald-400'
                               : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >

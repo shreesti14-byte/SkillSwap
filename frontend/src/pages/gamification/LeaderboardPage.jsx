@@ -35,34 +35,40 @@ export const LeaderboardPage = () => {
   const entries = data?.leaderboard || [];
   const topThree = entries.slice(0, 3);
 
-  const podiumColors = {
-    1: 'border-amber-300 bg-gradient-to-b from-amber-50/80 to-white dark:border-amber-700/70 dark:from-amber-950/30 dark:to-slate-900',
-    2: 'border-slate-300 bg-gradient-to-b from-slate-100/80 to-white dark:border-slate-700 dark:from-slate-800/50 dark:to-slate-900',
-    3: 'border-orange-300 bg-gradient-to-b from-orange-50/70 to-white dark:border-orange-800/60 dark:from-orange-950/25 dark:to-slate-900',
+  const podiumStyles = {
+    1: 'border-[#FDE68A] bg-[#FFFBEB]/60 dark:border-amber-700/70 dark:bg-amber-950/20',
+    2: 'border-[#C7D2FE] bg-[#EEF2FF]/60 dark:border-indigo-800/70 dark:bg-indigo-950/20',
+    3: 'border-[#E5E7EB] bg-white dark:border-slate-700 dark:bg-slate-900',
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
             Community Leaderboard
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Rankings are derived from real lifetime & period contributions—never current wallet balance.
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+            Rankings are derived from real lifetime and period contributions—never current wallet
+            balance.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div
+          role="group"
+          aria-label="Ranking time period"
+          className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+        >
           {PERIODS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
+              aria-pressed={period === p.id}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 period === p.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                  ? 'bg-[#4338CA] text-white'
+                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
               }`}
             >
               {p.label}
@@ -72,7 +78,7 @@ export const LeaderboardPage = () => {
       </div>
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">
         {CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -80,8 +86,8 @@ export const LeaderboardPage = () => {
             onClick={() => setType(c.id)}
             className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
               type === c.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300'
+                ? 'bg-[#4338CA] text-white'
+                : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
             {c.label}
@@ -96,6 +102,7 @@ export const LeaderboardPage = () => {
       ) : entries.length === 0 ? (
         <EmptyState
           icon={Trophy}
+          illustration="default"
           title="No activity in this period yet"
           description="Try switching to Monthly or All Time to see community leaders."
         />
@@ -107,16 +114,16 @@ export const LeaderboardPage = () => {
               <Card
                 key={entry.user._id}
                 className={`relative flex flex-col items-center p-6 text-center ${
-                  podiumColors[entry.rank] || ''
+                  podiumStyles[entry.rank] || ''
                 }`}
               >
-                <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#172033] tabular-nums dark:text-slate-300">
                   {entry.rank === 1 ? (
-                    <Crown className="h-4.5 w-4.5 text-amber-500" />
+                    <Crown className="h-4.5 w-4.5 text-[#D97706]" />
                   ) : (
                     <Medal
                       className={`h-4.5 w-4.5 ${
-                        entry.rank === 2 ? 'text-slate-400' : 'text-orange-500'
+                        entry.rank === 2 ? 'text-[#4338CA]' : 'text-[#64748B]'
                       }`}
                     />
                   )}
@@ -127,26 +134,26 @@ export const LeaderboardPage = () => {
 
                 <Link
                   to={`/profile/${entry.user._id}`}
-                  className="mt-3 text-base font-bold text-slate-900 hover:text-indigo-600 dark:text-white"
+                  className="mt-3 text-base font-bold text-[#172033] hover:text-[#4338CA] dark:text-white"
                 >
                   {entry.user.fullName}
                 </Link>
-                <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{entry.user.headline}</p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-[#64748B]">{entry.user.headline}</p>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
                   <LevelBadge levelName={entry.user.levelName} />
                 </div>
 
-                <div className="mt-4 grid w-full grid-cols-2 gap-2 border-t border-slate-200/70 pt-3 text-xs dark:border-slate-800">
+                <div className="mt-4 grid w-full grid-cols-2 gap-2 border-t border-[#E5E7EB] pt-3 text-xs tabular-nums dark:border-slate-800">
                   <div>
-                    <p className="text-slate-400">{entry.metricLabel}</p>
-                    <p className="font-bold text-indigo-600 dark:text-indigo-400">
+                    <p className="text-[#64748B]">{entry.metricLabel}</p>
+                    <p className="font-bold text-[#4338CA] dark:text-indigo-400">
                       {entry.score} pts
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-400">Mentorships</p>
-                    <p className="font-bold text-slate-900 dark:text-white">
+                    <p className="text-[#64748B]">Mentorships</p>
+                    <p className="font-bold text-[#172033] dark:text-white">
                       {entry.completedMentorships}
                     </p>
                   </div>
@@ -158,7 +165,7 @@ export const LeaderboardPage = () => {
           {/* Full Rankings Table */}
           <Card className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50">
+              <thead className="border-b border-[#E5E7EB] bg-[#F8F9FC] text-xs uppercase text-[#64748B] dark:border-slate-800 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-4 py-3">Rank</th>
                   <th className="px-4 py-3">Member</th>
@@ -169,16 +176,16 @@ export const LeaderboardPage = () => {
                   <th className="px-4 py-3">Rating</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-slate-800">
                 {entries.map((entry) => (
-                  <tr key={entry.user._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-bold text-slate-700 dark:text-slate-200">
+                  <tr key={entry.user._id} className="hover:bg-[#F8F9FC] dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-3 font-bold text-[#172033] tabular-nums dark:text-slate-200">
                       #{entry.rank}
                     </td>
                     <td className="px-4 py-3">
                       <Link
                         to={`/profile/${entry.user._id}`}
-                        className="flex items-center gap-3 hover:text-indigo-600"
+                        className="flex items-center gap-3 hover:text-[#4338CA]"
                       >
                         <Avatar
                           src={entry.user.profileImage}
@@ -186,10 +193,10 @@ export const LeaderboardPage = () => {
                           size="sm"
                         />
                         <div>
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="font-semibold text-[#172033] dark:text-white">
                             {entry.user.fullName}
                           </p>
-                          <p className="line-clamp-1 text-xs text-slate-500">
+                          <p className="line-clamp-1 text-xs text-[#64748B]">
                             {entry.user.headline}
                           </p>
                         </div>
@@ -198,13 +205,13 @@ export const LeaderboardPage = () => {
                     <td className="px-4 py-3">
                       <LevelBadge levelName={entry.user.levelName} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 tabular-nums">
                       <Badge variant="indigo">{entry.score} pts</Badge>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-emerald-600 dark:text-emerald-400">
+                    <td className="px-4 py-3 font-semibold text-[#15803D] tabular-nums dark:text-emerald-400">
                       +{entry.creditsEarned} cr
                     </td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                    <td className="px-4 py-3 text-[#172033] tabular-nums dark:text-slate-300">
                       {entry.completedMentorships} ({entry.completedSessions} sessions)
                     </td>
                     <td className="px-4 py-3">

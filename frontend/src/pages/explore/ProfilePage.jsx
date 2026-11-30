@@ -7,12 +7,13 @@ import { z } from 'zod';
 import {
   Award,
   Bookmark,
+  BookOpen,
   Briefcase,
   Calendar,
   Clock,
   Flag,
+  Layers,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -27,6 +28,7 @@ import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { LevelBadge } from '../../components/common/LevelBadge';
 import { Modal } from '../../components/common/Modal';
 import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
+import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
 const requestSchema = z.object({
   skillId: z.string().min(1, 'Please select a skill'),
@@ -180,26 +182,28 @@ export const ProfilePage = () => {
             <Avatar src={profile.profileImage} name={profile.fullName} size="xl" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
                   {profile.fullName}
                 </h1>
                 <Badge variant="indigo">{MODE_LABELS[profile.mode]}</Badge>
-                <LevelBadge levelName={profile.levelName || profile.levelInfo?.currentLevel?.name || 'Beginner'} />
+                <LevelBadge
+                  levelName={profile.levelName || profile.levelInfo?.currentLevel?.name || 'Beginner'}
+                />
                 <Badge variant="neutral" className="capitalize">
                   {profile.experienceLevel}
                 </Badge>
               </div>
-              <p className="mt-1 text-base text-slate-700 dark:text-slate-300">
+              <p className="mt-1 text-base text-[#172033] dark:text-slate-300">
                 {profile.headline || profile.professionOrEducation}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400">
                 {profile.professionOrEducation && (
                   <span className="inline-flex items-center gap-1.5">
                     <Briefcase className="h-3.5 w-3.5" />
                     {profile.professionOrEducation}
                   </span>
                 )}
-                <span>{profile.yearsOfExperience || 0} yrs experience</span>
+                <span className="tabular-nums">{profile.yearsOfExperience || 0} yrs experience</span>
                 <StarRating rating={profile.averageRating} totalReviews={profile.totalReviews} />
               </div>
             </div>
@@ -235,7 +239,7 @@ export const ProfilePage = () => {
                     onClick={() => setReportOpen(true)}
                     aria-label="Report user"
                   >
-                    <Flag className="h-4 w-4 text-slate-400" />
+                    <Flag className="h-4 w-4 text-[#64748B]" />
                   </Button>
                 )}
               </>
@@ -243,71 +247,78 @@ export const ProfilePage = () => {
           </div>
         </div>
 
-        <p className="mt-6 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="mt-6 text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
           {profile.bio || 'No bio added yet.'}
         </p>
 
         {/* Stats Row */}
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-4">
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Active Mentorships</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-5 dark:border-slate-800 sm:grid-cols-4">
+          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+            <p className="text-xs text-[#64748B] dark:text-slate-400">Active Mentorships</p>
+            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
               {profile.stats?.activeMentorships ?? 0}
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Completed Mentorships</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+            <p className="text-xs text-[#64748B] dark:text-slate-400">Completed Mentorships</p>
+            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
               {profile.stats?.completedMentorships ?? 0}
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Average Rating</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+            <p className="text-xs text-[#64748B] dark:text-slate-400">Average Rating</p>
+            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
               {profile.averageRating ? `${profile.averageRating.toFixed(1)} / 5` : 'New'}
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Reviews</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+            <p className="text-xs text-[#64748B] dark:text-slate-400">Reviews</p>
+            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
               {profile.stats?.totalReviews ?? 0}
             </p>
           </div>
         </div>
       </Card>
 
-      {/* Skills & Availability */}
+      {/* Skills Offered & Wanted */}
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="p-6">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <Sparkles className="h-4.5 w-4.5 text-indigo-600" />
+          <h2 className="mb-4 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+            <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
             Skills Offered ({skillsTaught.length})
           </h2>
           {skillsTaught.length === 0 ? (
-            <p className="text-sm text-slate-500">Not currently offering skills to teach.</p>
+            <p className="text-sm text-[#64748B]">Not currently offering skills to teach.</p>
           ) : (
             <div className="space-y-3">
               {skillsTaught.map((skill) => (
                 <div
                   key={skill._id}
-                  className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
+                  className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      to={`/skills/${skill.slug}`}
-                      className="font-semibold text-slate-900 hover:text-indigo-600 dark:text-white"
-                    >
-                      {skill.name}
-                    </Link>
-                    <Badge variant="indigo" className="capitalize">
-                      {skill.proficiencyLevel} • {skill.yearsOfExperience}y
-                    </Badge>
+                  <SkillDomainIcon
+                    categoryName={skill.category?.name}
+                    skillName={skill.name}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        to={`/skills/${skill.slug}`}
+                        className="font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
+                      >
+                        {skill.name}
+                      </Link>
+                      <Badge variant="indigo" className="capitalize tabular-nums">
+                        {skill.proficiencyLevel} • {skill.yearsOfExperience}y
+                      </Badge>
+                    </div>
+                    {skill.description && (
+                      <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+                        {skill.description}
+                      </p>
+                    )}
                   </div>
-                  {skill.description && (
-                    <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                      {skill.description}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>
@@ -315,35 +326,42 @@ export const ProfilePage = () => {
         </Card>
 
         <Card className="p-6">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <Award className="h-4.5 w-4.5 text-violet-600" />
+          <h2 className="mb-4 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+            <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
             Skills Wanted ({skillsWanted.length})
           </h2>
           {skillsWanted.length === 0 ? (
-            <p className="text-sm text-slate-500">No learning skills listed yet.</p>
+            <p className="text-sm text-[#64748B]">No learning skills listed yet.</p>
           ) : (
             <div className="space-y-3">
               {skillsWanted.map((skill) => (
                 <div
                   key={skill._id}
-                  className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
+                  className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      to={`/skills/${skill.slug}`}
-                      className="font-semibold text-slate-900 hover:text-violet-600 dark:text-white"
-                    >
-                      {skill.name}
-                    </Link>
-                    <Badge variant="violet" className="capitalize">
-                      {skill.proficiencyLevel}
-                    </Badge>
+                  <SkillDomainIcon
+                    categoryName={skill.category?.name}
+                    skillName={skill.name}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link
+                        to={`/skills/${skill.slug}`}
+                        className="font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
+                      >
+                        {skill.name}
+                      </Link>
+                      <Badge variant="neutral" className="capitalize">
+                        {skill.proficiencyLevel}
+                      </Badge>
+                    </div>
+                    {skill.description && (
+                      <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+                        {skill.description}
+                      </p>
+                    )}
                   </div>
-                  {skill.description && (
-                    <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
-                      {skill.description}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>
@@ -355,8 +373,8 @@ export const ProfilePage = () => {
       <Card className="p-6">
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Calendar className="h-4.5 w-4.5 text-indigo-600" />
+            <h2 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Calendar className="h-4.5 w-4.5 text-[#4338CA]" />
               Weekly Availability
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -367,7 +385,7 @@ export const ProfilePage = () => {
                   </Badge>
                 ))
               ) : (
-                <span className="text-sm text-slate-500">No days specified</span>
+                <span className="text-sm text-[#64748B]">No days specified</span>
               )}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -379,15 +397,15 @@ export const ProfilePage = () => {
               ))}
             </div>
             {profile.availability?.notes && (
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-3 text-xs text-[#64748B] dark:text-slate-400">
                 Note: {profile.availability.notes}
               </p>
             )}
           </div>
 
           <div>
-            <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-              Interests & Topics
+            <h2 className="mb-3 font-display text-base font-semibold text-[#172033] dark:text-white">
+              Interests &amp; Topics
             </h2>
             <div className="flex flex-wrap gap-2">
               {(profile.interests || []).length > 0 ? (
@@ -397,7 +415,7 @@ export const ProfilePage = () => {
                   </Badge>
                 ))
               ) : (
-                <span className="text-sm text-slate-500">No interests listed</span>
+                <span className="text-sm text-[#64748B]">No interests listed</span>
               )}
             </div>
           </div>
@@ -407,8 +425,8 @@ export const ProfilePage = () => {
       {/* Unlocked Badges */}
       {(profile.unlockedAchievements || []).length > 0 && (
         <Card className="p-6">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-            <Award className="h-4.5 w-4.5 text-amber-500" />
+          <h2 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+            <Award className="h-4.5 w-4.5 text-[#D97706]" />
             Earned Achievement Badges ({profile.unlockedAchievements.length})
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -421,13 +439,14 @@ export const ProfilePage = () => {
         </Card>
       )}
 
-      {/* Reviews */}
+      {/* Genuine Reviews */}
       <Card className="p-6">
-        <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
-          Mentorship Reviews ({reviews.length})
+        <h2 className="mb-4 font-display text-base font-semibold text-[#172033] dark:text-white">
+          Verified Mentorship Reviews ({reviews.length})
         </h2>
         {reviews.length === 0 ? (
           <EmptyState
+            illustration="default"
             title="No reviews yet"
             description="Reviews appear here once learners complete a mentorship with this member."
           />
@@ -436,7 +455,7 @@ export const ProfilePage = () => {
             {reviews.map((review) => (
               <div
                 key={review._id}
-                className="rounded-xl border border-slate-200/80 p-4 dark:border-slate-800"
+                className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -446,15 +465,15 @@ export const ProfilePage = () => {
                       size="sm"
                     />
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="text-sm font-semibold text-[#172033] dark:text-white">
                         {review.learner?.fullName}
                       </p>
-                      <p className="text-xs text-slate-500">{formatDate(review.createdAt)}</p>
+                      <p className="text-xs text-[#64748B]">{formatDate(review.createdAt)}</p>
                     </div>
                   </div>
                   <StarRating rating={review.rating} />
                 </div>
-                <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{review.comment}</p>
+                <p className="mt-3 text-sm text-[#64748B] dark:text-slate-300">{review.comment}</p>
               </div>
             ))}
           </div>

@@ -41,6 +41,7 @@ export const AdminDashboardPage = () => {
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmUserStatus, setConfirmUserStatus] = useState(null);
 
   const { data: dashData, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-dashboard'],
@@ -84,6 +85,7 @@ export const AdminDashboardPage = () => {
     mutationFn: ({ id, status }) => adminService.updateUserStatus(id, status),
     onSuccess: (res) => {
       invalidateAdmin();
+      setConfirmUserStatus(null);
       toast.success(res.message);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -152,19 +154,20 @@ export const AdminDashboardPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <Badge variant="violet" className="mb-2">
+        <Badge variant="indigo" className="mb-2">
           Admin Console
         </Badge>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Platform Administration & Moderation
+        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+          Platform Administration &amp; Moderation
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Monitor community growth, manage users & categories, and review moderation reports.
+        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+          Monitor community growth, manage users and categories, and review reports and reward
+          controls.
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">
         {[
           { id: 'overview', label: 'Overview' },
           { id: 'credits', label: 'Credits & Rewards' },
@@ -177,10 +180,10 @@ export const AdminDashboardPage = () => {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${
+            className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer transition-colors ${
               tab === t.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300'
+                ? 'bg-[#4338CA] text-white'
+                : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
             {t.label}
@@ -193,22 +196,42 @@ export const AdminDashboardPage = () => {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'Total Users', value: stats.totalUsers, icon: Users, sub: `${stats.suspendedUsers || 0} suspended` },
-              { label: 'Mentors / Learners', value: `${stats.totalMentors} / ${stats.totalLearners}`, icon: Activity, sub: `${stats.bothMode || 0} in Both mode` },
-              { label: 'Active Mentorships', value: stats.activeMentorships, icon: CheckCircle2, sub: `${stats.completedMentorships} completed` },
-              { label: 'Pending Requests / Reports', value: `${stats.pendingRequests} / ${stats.openReports}`, icon: ShieldAlert, sub: `${stats.totalSessions} total sessions` },
+              {
+                label: 'Total Users',
+                value: stats.totalUsers,
+                icon: Users,
+                sub: `${stats.suspendedUsers || 0} suspended`,
+              },
+              {
+                label: 'Mentors / Learners',
+                value: `${stats.totalMentors} / ${stats.totalLearners}`,
+                icon: Activity,
+                sub: `${stats.bothMode || 0} in Both mode`,
+              },
+              {
+                label: 'Active Mentorships',
+                value: stats.activeMentorships,
+                icon: CheckCircle2,
+                sub: `${stats.completedMentorships} completed`,
+              },
+              {
+                label: 'Pending Requests / Reports',
+                value: `${stats.pendingRequests} / ${stats.openReports}`,
+                icon: ShieldAlert,
+                sub: `${stats.totalSessions} total sessions`,
+              },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <Card key={item.label} className="p-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">{item.label}</span>
-                    <Icon className="h-4.5 w-4.5 text-indigo-600" />
+                    <span className="text-xs font-medium text-[#64748B]">{item.label}</span>
+                    <Icon className="h-4.5 w-4.5 text-[#4338CA]" />
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                  <p className="mt-2 font-display text-2xl font-bold text-[#172033] tabular-nums dark:text-white">
                     {item.value ?? 0}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">{item.sub}</p>
+                  <p className="mt-1 text-xs text-[#64748B] tabular-nums">{item.sub}</p>
                 </Card>
               );
             })}
@@ -216,37 +239,43 @@ export const AdminDashboardPage = () => {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="p-5">
-              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="mb-4 font-display text-base font-semibold text-[#172033] dark:text-white">
                 Skills Distribution by Category
               </h2>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={categoryBreakdown} margin={{ bottom: 20 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} angle={-18} textAnchor="end" height={50} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 10, fill: '#64748B' }}
+                      angle={-18}
+                      textAnchor="end"
+                      height={50}
+                    />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" fill="#4338CA" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </Card>
 
             <Card className="p-5">
-              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="mb-4 font-display text-base font-semibold text-[#172033] dark:text-white">
                 Recent Platform Request Activity
               </h2>
               <div className="space-y-2.5">
                 {recentRequests.map((r) => (
                   <div
                     key={r._id}
-                    className="flex items-center justify-between rounded-xl border border-slate-200/80 p-3 text-xs dark:border-slate-800"
+                    className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
                   >
                     <div>
-                      <p className="font-semibold text-slate-900 dark:text-white">
+                      <p className="font-semibold text-[#172033] dark:text-white">
                         {r.sender?.fullName} → {r.receiver?.fullName}
                       </p>
-                      <p className="text-slate-500">
+                      <p className="text-[#64748B] tabular-nums">
                         {r.skillName} • {formatDate(r.createdAt)}
                       </p>
                     </div>
@@ -270,6 +299,7 @@ export const AdminDashboardPage = () => {
         <div className="space-y-4">
           <Card className="p-4">
             <Input
+              aria-label="Search users"
               placeholder="Search users by name, email, or headline..."
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
@@ -278,7 +308,7 @@ export const AdminDashboardPage = () => {
 
           <Card className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50">
+              <thead className="border-b border-[#E5E7EB] bg-[#F8F9FC] text-xs uppercase text-[#64748B] dark:border-slate-800 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Mode</th>
@@ -287,23 +317,23 @@ export const AdminDashboardPage = () => {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-slate-800">
                 {(usersData?.users || []).map((u) => (
-                  <tr key={u._id}>
+                  <tr key={u._id} className="hover:bg-[#F8F9FC] dark:hover:bg-slate-800/40">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar src={u.profileImage} name={u.fullName} size="sm" />
                         <div>
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="font-semibold text-[#172033] dark:text-white">
                             {u.fullName}
                           </p>
-                          <p className="text-xs text-slate-500">{u.email}</p>
+                          <p className="text-xs text-[#64748B]">{u.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs">{MODE_LABELS[u.mode]}</td>
+                    <td className="px-4 py-3 text-xs text-[#64748B]">{MODE_LABELS[u.mode]}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={u.role === 'admin' ? 'violet' : 'neutral'}>{u.role}</Badge>
+                      <Badge variant={u.role === 'admin' ? 'indigo' : 'neutral'}>{u.role}</Badge>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={u.status === 'active' ? 'emerald' : 'rose'}>
@@ -316,9 +346,10 @@ export const AdminDashboardPage = () => {
                           size="sm"
                           variant={u.status === 'active' ? 'danger' : 'outline'}
                           onClick={() =>
-                            userStatusMutation.mutate({
+                            setConfirmUserStatus({
                               id: u._id,
-                              status: u.status === 'active' ? 'suspended' : 'active',
+                              fullName: u.fullName,
+                              nextStatus: u.status === 'active' ? 'suspended' : 'active',
                             })
                           }
                         >
@@ -339,7 +370,7 @@ export const AdminDashboardPage = () => {
       {tab === 'categories' && (
         <div className="space-y-5">
           <Card className="p-5">
-            <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+            <h2 className="mb-3 text-sm font-semibold text-[#172033] dark:text-white">
               Add New Skill Category
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -369,17 +400,17 @@ export const AdminDashboardPage = () => {
               <Card key={cat._id} className="flex flex-col justify-between p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold text-slate-900 dark:text-white">{cat.name}</h3>
+                    <h3 className="font-semibold text-[#172033] dark:text-white">{cat.name}</h3>
                     <Badge variant={cat.isActive ? 'emerald' : 'neutral'}>
                       {cat.isActive ? 'Active' : 'Inactive'}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">{cat.description}</p>
-                  <p className="mt-2 text-xs font-medium text-indigo-600">
+                  <p className="mt-1 text-xs text-[#64748B]">{cat.description}</p>
+                  <p className="mt-2 text-xs font-medium text-[#4338CA] tabular-nums">
                     {cat.skillCount || 0} skill(s) linked
                   </p>
                 </div>
-                <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-4 flex gap-2 border-t border-[#E5E7EB] pt-3 dark:border-slate-800">
                   <Button
                     size="sm"
                     variant="outline"
@@ -393,9 +424,10 @@ export const AdminDashboardPage = () => {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label={`Delete ${cat.name}`}
                       onClick={() => deleteCategoryMutation.mutate(cat._id)}
                     >
-                      <Trash2 className="h-4 w-4 text-rose-500" />
+                      <Trash2 className="h-4 w-4 text-rose-600" />
                     </Button>
                   )}
                 </div>
@@ -411,6 +443,7 @@ export const AdminDashboardPage = () => {
           {(reportsData?.reports || []).length === 0 ? (
             <EmptyState
               icon={ShieldAlert}
+              illustration="default"
               title="No reports submitted"
               description="Reported accounts will appear here for triage."
             />
@@ -420,7 +453,7 @@ export const AdminDashboardPage = () => {
                 <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-semibold text-[#172033] dark:text-white">
                         Reported: {rep.reportedUser?.fullName} ({rep.reportedUser?.email})
                       </span>
                       <Badge variant="neutral">{rep.reason}</Badge>
@@ -432,10 +465,10 @@ export const AdminDashboardPage = () => {
                         {rep.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-[#64748B] tabular-nums">
                       Submitted by {rep.reporter?.fullName} • {formatDate(rep.createdAt)}
                     </p>
-                    <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+                    <p className="mt-2 text-sm text-[#172033] dark:text-slate-300">
                       {rep.description}
                     </p>
                   </div>
@@ -471,9 +504,10 @@ export const AdminDashboardPage = () => {
                         size="sm"
                         variant="danger"
                         onClick={() =>
-                          userStatusMutation.mutate({
+                          setConfirmUserStatus({
                             id: rep.reportedUser._id,
-                            status: 'suspended',
+                            fullName: rep.reportedUser.fullName,
+                            nextStatus: 'suspended',
                           })
                         }
                       >
@@ -491,21 +525,25 @@ export const AdminDashboardPage = () => {
       {/* MODERATION TAB */}
       {tab === 'moderation' && (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[#64748B] dark:text-slate-400">
             Review shared learning resources and remove inappropriate or spam entries.
           </p>
           {(resourcesData?.resources || []).length === 0 ? (
-            <EmptyState icon={FolderKanban} title="No resources to moderate" />
+            <EmptyState
+              icon={FolderKanban}
+              illustration="default"
+              title="No resources to moderate"
+            />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {(resourcesData?.resources || []).map((res) => (
                 <Card key={res._id} className="flex items-start justify-between gap-4 p-4">
                   <div>
                     <Badge variant="indigo">{res.relatedSkill}</Badge>
-                    <h3 className="mt-2 font-semibold text-slate-900 dark:text-white">
+                    <h3 className="mt-2 font-semibold text-[#172033] dark:text-white">
                       {res.title}
                     </h3>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-[#64748B] tabular-nums">
                       Shared by {res.uploadedBy?.fullName} • {formatDate(res.createdAt)}
                     </p>
                   </div>
@@ -539,6 +577,30 @@ export const AdminDashboardPage = () => {
         title="Remove content?"
         description={`Permanently remove "${confirmDelete?.title}" from SkillSwap?`}
         confirmLabel="Remove Content"
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmUserStatus)}
+        onClose={() => setConfirmUserStatus(null)}
+        onConfirm={() =>
+          userStatusMutation.mutate({
+            id: confirmUserStatus.id,
+            status: confirmUserStatus.nextStatus,
+          })
+        }
+        loading={userStatusMutation.isPending}
+        variant={confirmUserStatus?.nextStatus === 'suspended' ? 'danger' : 'primary'}
+        title={
+          confirmUserStatus?.nextStatus === 'suspended'
+            ? `Suspend ${confirmUserStatus?.fullName}?`
+            : `Reactivate ${confirmUserStatus?.fullName}?`
+        }
+        description={
+          confirmUserStatus?.nextStatus === 'suspended'
+            ? 'Suspended accounts lose access to mentorship bookings and public mentor listings.'
+            : 'Restores full community mentorship and wallet access for this member.'
+        }
+        confirmLabel={confirmUserStatus?.nextStatus === 'suspended' ? 'Suspend Account' : 'Activate Account'}
       />
     </div>
   );

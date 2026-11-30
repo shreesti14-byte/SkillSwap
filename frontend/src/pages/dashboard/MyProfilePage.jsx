@@ -107,14 +107,16 @@ export const MyProfilePage = () => {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Profile</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+            My Profile
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
             Keep your professional background, mentorship mode, and availability up to date.
           </p>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
-          <span className="text-xs font-medium text-slate-500">Profile Completion</span>
-          <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+        <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+          <span className="text-xs font-medium text-[#64748B]">Profile Completion</span>
+          <span className="text-sm font-bold text-[#4338CA] tabular-nums dark:text-indigo-400">
             {user?.profileCompletion ?? 0}%
           </span>
         </div>
@@ -125,15 +127,15 @@ export const MyProfilePage = () => {
           <div className="mb-6 flex items-center gap-4">
             <Avatar src={previewImage || user?.profileImage} name={user?.fullName} size="xl" />
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-base font-semibold text-[#172033] dark:text-white">
                 {user?.fullName}
               </h2>
-              <p className="text-xs text-slate-500">{user?.email}</p>
+              <p className="text-xs text-[#64748B]">{user?.email}</p>
             </div>
           </div>
 
           <div className="mb-6">
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-2 block text-sm font-medium text-[#172033] dark:text-slate-300">
               Participation Mode
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -144,12 +146,12 @@ export const MyProfilePage = () => {
                   onClick={() => setValue('mode', m.value)}
                   className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                     currentMode === m.value
-                      ? 'border-indigo-600 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/40'
-                      : 'border-slate-200 dark:border-slate-700'
+                      ? 'border-[#4338CA] bg-[#EEF2FF] dark:border-indigo-400 dark:bg-indigo-950/40'
+                      : 'border-[#E5E7EB] hover:bg-[#F8F9FC] dark:border-slate-700'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{m.label}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{m.description}</p>
+                  <p className="text-sm font-semibold text-[#172033] dark:text-white">{m.label}</p>
+                  <p className="mt-0.5 text-xs text-[#64748B]">{m.description}</p>
                 </button>
               ))}
             </div>
@@ -207,13 +209,13 @@ export const MyProfilePage = () => {
         </Card>
 
         <Card className="p-6">
-          <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="mb-4 font-display text-base font-semibold text-[#172033] dark:text-white">
             Availability Preferences
           </h2>
 
           <div className="space-y-4">
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
                 Available Days
               </p>
               <div className="flex flex-wrap gap-2">
@@ -222,10 +224,10 @@ export const MyProfilePage = () => {
                     key={d}
                     type="button"
                     onClick={() => toggleArr(days, setDays, d)}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                       days.includes(d)
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                        : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                     }`}
                   >
                     {d}
@@ -235,7 +237,7 @@ export const MyProfilePage = () => {
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
                 Preferred Time Slots
               </p>
               <div className="flex flex-wrap gap-2">
@@ -244,10 +246,10 @@ export const MyProfilePage = () => {
                     key={slot}
                     type="button"
                     onClick={() => toggleArr(timeSlots, setTimeSlots, slot)}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                       timeSlots.includes(slot)
-                        ? 'border-violet-600 bg-violet-600 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                        ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
+                        : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                     }`}
                   >
                     {slot}

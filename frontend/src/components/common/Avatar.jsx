@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 const SIZES = {
-  xs: 'h-7 w-7 text-xs',
+  xs: 'h-7 w-7 text-[11px]',
   sm: 'h-9 w-9 text-xs',
   md: 'h-11 w-11 text-sm',
   lg: 'h-14 w-14 text-base',
@@ -22,9 +22,10 @@ export const Avatar = ({ src, name, size = 'md', className = '' }) => {
     return (
       <img
         src={src}
-        alt={name || 'User avatar'}
+        alt={name || 'SkillSwap member'}
+        loading="lazy"
         onError={() => setImgError(true)}
-        className={`shrink-0 rounded-full border border-slate-200 bg-slate-100 object-cover dark:border-slate-700 dark:bg-slate-800 ${
+        className={`shrink-0 rounded-full border border-[#E5E7EB] bg-[#EEF2FF] object-cover dark:border-slate-700 dark:bg-slate-800 ${
           SIZES[size] || SIZES.md
         } ${className}`}
       />
@@ -33,8 +34,8 @@ export const Avatar = ({ src, name, size = 'md', className = '' }) => {
 
   return (
     <div
-      aria-label={name || 'User avatar'}
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 font-semibold text-white ${
+      aria-label={name || 'SkillSwap member'}
+      className={`flex shrink-0 items-center justify-center rounded-full border border-[#C7D2FE] bg-[#EEF2FF] font-semibold text-[#4338CA] dark:border-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-200 ${
         SIZES[size] || SIZES.md
       } ${className}`}
     >

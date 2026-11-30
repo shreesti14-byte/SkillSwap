@@ -156,24 +156,28 @@ export const ExploreMentorsPage = () => {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-400">
+            Mentor Directory
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
             Explore Mentors
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Find experienced professionals ready to share practical skills and guidance.
+          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+            Find experienced practitioners ready to share practical skills and structured guidance.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+          <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
-              className={`rounded-lg p-1.5 cursor-pointer ${
+              aria-pressed={viewMode === 'grid'}
+              className={`rounded-lg p-1.5 cursor-pointer transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -182,10 +186,11 @@ export const ExploreMentorsPage = () => {
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="List view"
-              className={`rounded-lg p-1.5 cursor-pointer ${
+              aria-pressed={viewMode === 'list'}
+              className={`rounded-lg p-1.5 cursor-pointer transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
               }`}
             >
               <List className="h-4 w-4" />
@@ -199,12 +204,16 @@ export const ExploreMentorsPage = () => {
         <div className="grid gap-3 md:grid-cols-12">
           {/* Search with suggestions */}
           <div className="relative md:col-span-4">
-            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label
+              htmlFor="mentor-search-input"
+              className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-200"
+            >
               Search by name or skill
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
               <input
+                id="mentor-search-input"
                 type="text"
                 value={searchInput}
                 onFocus={() => setShowSuggestions(true)}
@@ -214,11 +223,11 @@ export const ExploreMentorsPage = () => {
                   setPage(1);
                 }}
                 placeholder="React, Python, Figma, Marcus..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172033] placeholder:text-[#64748B]/70 focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+              <div className="absolute z-20 mt-1 w-full rounded-xl border border-[#E5E7EB] bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
                 {suggestions.map((s) => (
                   <button
                     key={s.slug}
@@ -228,12 +237,12 @@ export const ExploreMentorsPage = () => {
                       setShowSuggestions(false);
                       setPage(1);
                     }}
-                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-[#F8F9FC] dark:hover:bg-slate-800 cursor-pointer"
                   >
-                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                    <span className="font-medium text-[#172033] dark:text-slate-200">
                       {s.name}
                     </span>
-                    <span className="text-xs text-slate-400">{s.mentorCount} mentors</span>
+                    <span className="text-xs text-[#64748B] tabular-nums">{s.mentorCount} mentors</span>
                   </button>
                 ))}
               </div>
@@ -311,9 +320,9 @@ export const ExploreMentorsPage = () => {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-[#64748B] tabular-nums">
               <Filter className="h-3.5 w-3.5" />
               <span>
                 {pagination.total ?? mentors.length} mentor{(pagination.total ?? mentors.length) === 1 ? '' : 's'} found
@@ -327,7 +336,7 @@ export const ExploreMentorsPage = () => {
                 setPage(1);
               }}
               aria-label="Filter by time slot"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs text-[#172033] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
               <option value="">Any Time Slot</option>
               {TIME_SLOTS.map((slot) => (
@@ -346,11 +355,14 @@ export const ExploreMentorsPage = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500">Sort by:</span>
+            <label htmlFor="mentor-sort" className="text-xs text-[#64748B]">
+              Sort by:
+            </label>
             <select
+              id="mentor-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172033] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <option value="relevance">Relevance</option>
               <option value="rating">Highest Rated</option>
@@ -369,6 +381,7 @@ export const ExploreMentorsPage = () => {
       ) : mentors.length === 0 ? (
         <EmptyState
           icon={Users}
+          illustration="default"
           title="No mentors match your filters"
           description="Try broadening your skill search, clearing day constraints, or exploring our full skill directory."
           action={
