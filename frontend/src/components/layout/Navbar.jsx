@@ -3,6 +3,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
+  FolderOpen,
+  Handshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -10,7 +12,9 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trophy,
   User,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -68,6 +72,9 @@ export const Navbar = () => {
           </NavLink>
           <NavLink to="/skills" className={navLinkClass}>
             Explore Skills
+          </NavLink>
+          <NavLink to="/resources" className={navLinkClass}>
+            Resources
           </NavLink>
           {isAuthenticated && (
             <>
@@ -189,6 +196,14 @@ export const Navbar = () => {
             >
               Explore Skills
             </Link>
+            <Link
+              to="/resources"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Resources
+            </Link>
             {isAuthenticated ? (
               <>
                 <Link
@@ -198,6 +213,43 @@ export const Navbar = () => {
                 >
                   <LayoutDashboard className="h-4 w-4" />
                   Dashboard
+                </Link>
+                <Link
+                  to="/mentorships"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                >
+                  <Handshake className="h-4 w-4" />
+                  Mentorships
+                </Link>
+                <Link
+                  to="/wallet"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                >
+                  <span className="flex items-center gap-2">
+                    <Wallet className="h-4 w-4" />
+                    My Wallet
+                  </span>
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    {wallet?.balance ?? 0} cr
+                  </span>
+                </Link>
+                <Link
+                  to="/rewards"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Rewards & Badges
+                </Link>
+                <Link
+                  to="/leaderboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                >
+                  <Trophy className="h-4 w-4" />
+                  Leaderboard
                 </Link>
                 <Link
                   to="/notifications"
