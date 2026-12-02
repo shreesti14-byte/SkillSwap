@@ -20,7 +20,6 @@ import { Badge } from '../../components/common/Badge';
 import { Avatar } from '../../components/common/Avatar';
 import { CardSkeleton, StarRating } from '../../components/common/States';
 import { MentorCard } from '../../components/mentors/MentorCard';
-import { MentorshipExchangeIllustration } from '../../components/brand/Illustrations';
 import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 import { formatDate } from '../../utils/constants';
 
@@ -164,7 +163,22 @@ export const LandingPage = () => {
             </div>
 
             <div className="lg:col-span-5">
-              <MentorshipExchangeIllustration />
+              <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_8px_24px_rgba(23,32,51,0.06)] dark:border-slate-800 dark:bg-slate-900">
+                <img
+                  src="/images/hero-mentorship.jpg"
+                  alt="Mentor and learner collaborating together over a laptop and notebook"
+                  className="aspect-[16/10] w-full object-cover object-center"
+                />
+                <div className="flex items-center justify-between gap-3 border-t border-[#E5E7EB] bg-[#F8F9FC] px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/80">
+                  <div className="flex items-center gap-2 font-medium text-[#172033] dark:text-slate-200">
+                    <span className="h-2 w-2 rounded-full bg-[#15803D]" aria-hidden="true" />
+                    <span>1:1 Goal-Oriented Mentorship</span>
+                  </div>
+                  <span className="font-semibold text-[#4338CA] tabular-nums dark:text-indigo-400">
+                    {stats.totalMentors ?? '—'} active mentors
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
