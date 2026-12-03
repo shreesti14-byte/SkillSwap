@@ -100,9 +100,22 @@ const DOMAIN_CONFIGS = {
 };
 
 export function resolveSkillDomain(categoryName = '', skillName = '') {
-  const hay = `${categoryName} ${skillName}`.toLowerCase();
-  if (hay.includes('design') || hay.includes('figma') || hay.includes('ux') || hay.includes('ui')) {
+  const cat = String(categoryName).toLowerCase();
+  const hay = `${cat} ${skillName}`.toLowerCase();
+
+  // Check category & engineering terms before generic "design" (so "System Design" maps to Programming)
+  if (
+    cat.includes('ui/ux') ||
+    hay.includes('ui/ux') ||
+    hay.includes('figma') ||
+    hay.includes('design system') ||
+    hay.includes('user research') ||
+    hay.includes('product design')
+  ) {
     return DOMAIN_CONFIGS.design;
+  }
+  if (cat.includes('programming') || hay.includes('system design') || hay.includes('algorithm')) {
+    return DOMAIN_CONFIGS.programming;
   }
   if (hay.includes('market') || hay.includes('growth') || hay.includes('saas') || hay.includes('copy')) {
     return DOMAIN_CONFIGS.marketing;
@@ -119,7 +132,7 @@ export function resolveSkillDomain(categoryName = '', skillName = '') {
   if (hay.includes('data') || hay.includes('sql') || hay.includes('analytics')) {
     return DOMAIN_CONFIGS.data;
   }
-  if (hay.includes('cloud') || hay.includes('aws') || hay.includes('docker') || hay.includes('kubernetes') || hay.includes('devops')) {
+  if (hay.includes('cloud') || hay.includes('aws') || hay.includes('docker') || hay.includes('kubernetes') || hay.includes('devops') || hay.includes('ci/cd')) {
     return DOMAIN_CONFIGS.cloud;
   }
   if (hay.includes('web') || hay.includes('react') || hay.includes('node') || hay.includes('tailwind')) {

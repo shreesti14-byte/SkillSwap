@@ -30,7 +30,7 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #F8F9FC;
+    background-color: #FFFFFF;
     color: #172033;
   }
 
@@ -52,6 +52,66 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Smooth Brand Splash & Reveal Animations */
+@keyframes skillswapMarkReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(8px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes skillswapWordReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes skillswapBarFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-splash-mark {
+  animation: skillswapMarkReveal 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-splash-word {
+  opacity: 0;
+  animation: skillswapWordReveal 520ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+.animate-splash-bar {
+  transform-origin: left center;
+  animation: skillswapBarFill 950ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-splash-mark,
+  .animate-splash-word,
+  .animate-splash-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* Smooth custom scrollbar */
