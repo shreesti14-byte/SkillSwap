@@ -8,12 +8,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
-  MessageSquareText,
+  ChevronDown,
+  MessageSquare,
   Plus,
-  Sparkles,
   Trash2,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -22,28 +20,45 @@ import { getErrorMessage } from '../../services/api';
 import { skillService } from '../../services/skillSwapService';
 import { DAYS_OF_WEEK, EXPERIENCE_LEVELS, TIME_SLOTS, USER_MODES } from '../../utils/constants';
 import { Button } from '../../components/common/Button';
-import { Card } from '../../components/common/Card';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { SkillSwapLogo } from '../../components/brand/SkillSwapLogo';
 
 const basicAccountSchema = z.object({
-  fullName: z.string().min(2, 'Full name must be at least 2 characters').max(100),
-  email: z.string().email('Enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
-  mode: z.enum(['mentor', 'learner', 'both']),
+  fullName: z.string().min(2, 'Please enter your full name').max(100),
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Use at least 6 characters for your password').max(100),
+  mode: z.enum(['learner', 'mentor', 'both']),
   referralCode: z.string().max(40).optional(),
 });
 
-const BACKGROUND_OPTIONS = [
-  'CS / Engineering Student',
-  'Software / Full-Stack Developer',
-  'UI/UX or Product Designer',
-  'Data Science / AI Practitioner',
-  'Marketing / Business Builder',
-  'Professional Switching Careers',
-];
+const ROLE_OPTIONS = {
+  learner: [
+    'College / University Student',
+    'Recent Graduate',
+    'Junior Developer',
+    'Designer',
+    'Working Professional',
+    'Self-Taught Builder',
+  ],
+  mentor: [
+    'Software Engineer',
+    'Product / UI Designer',
+    'Data / AI Engineer',
+    'Cloud / DevOps Engineer',
+    'Marketing & Growth Lead',
+    'Engineering / Product Manager',
+  ],
+  both: [
+    'Full-Stack / Frontend Developer',
+    'CS Student & Peer Tutor',
+    'UI/UX Designer',
+    'Data Scientist / Analyst',
+    'Cloud Architect',
+    'Product / Business Builder',
+  ],
+};
 
-const SUGGESTED_SKILLS = [
+const QUICK_SKILLS = [
   { name: 'React', categoryHint: 'Web Development' },
   { name: 'Node.js & Express', categoryHint: 'Web Development' },
   { name: 'System Design', categoryHint: 'Programming' },
@@ -53,26 +68,36 @@ const SUGGESTED_SKILLS = [
   { name: 'AWS Architecture', categoryHint: 'Cloud Computing' },
   { name: 'SQL & Data Modeling', categoryHint: 'Data Science' },
   { name: 'Public Speaking', categoryHint: 'Communication' },
-  { name: 'Growth Marketing', categoryHint: 'Business and Marketing' },
+  { name: 'Interview Prep', categoryHint: 'Career Development' },
 ];
 
-const GOAL_PROMPTS = {
+const SHORT_DAYS = {
+  Monday: 'Mon',
+  Tuesday: 'Tue',
+  Wednesday: 'Wed',
+  Thursday: 'Thu',
+  Friday: 'Fri',
+  Saturday: 'Sat',
+  Sunday: 'Sun',
+};
+
+const STARTER_GOALS = {
   learner: [
-    'Prepare for technical & system design interviews',
-    'Build production-ready portfolio projects',
-    'Transition smoothly into a new tech or design role',
-    'Get regular code, design, and career feedback',
+    'Preparing for technical interviews',
+    'Building real-world portfolio projects',
+    'Learning fundamentals from scratch',
+    'Switching into a new career track',
   ],
   mentor: [
-    'Conduct 1:1 code, portfolio, and architecture reviews',
-    'Coach early-career builders on real-world projects',
-    'Run mock interviews and share career growth strategies',
-    'Help learners build strong fundamentals step by step',
+    'Doing 1:1 code & portfolio reviews',
+    'Helping students & junior devs grow',
+    'Running mock interviews',
+    'Sharing real-world architecture insights',
   ],
   both: [
-    'Mentor others in my core domain while learning adjacent skills',
-    'Collaborate on portfolio reviews and practical system design',
-    'Grow through structured weekly sessions on both sides',
+    'Teaching what I know while learning new skills',
+    'Consistent weekly 1:1 feedback sessions',
+    'Building and reviewing real projects together',
   ],
 };
 
@@ -81,34 +106,37 @@ export const SignupPage = () => {
   const toast = useToast();
   const navigate = useNavigate();
 
+  const [showReferralInput, setShowReferralInput] = useState(false);
   const [basicValues, setBasicValues] = useState(null);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [submittingFinal, setSubmittingFinal] = useState(false);
 
-  // Step 1 (Mandatory background/experience)
-  const [selectedRolePreset, setSelectedRolePreset] = useState('');
-  const [customRoleMessage, setCustomRoleMessage] = useState('');
+  // Step 1 (Mandatory role / experience)
+  const [selectedRoleOption, setSelectedRoleOption] = useState('');
+  const [customRoleOpen, setCustomRoleOpen] = useState(false);
+  const [customRoleText, setCustomRoleText] = useState('');
   const [experienceLevel, setExperienceLevel] = useState('intermediate');
   const [yearsOfExperience, setYearsOfExperience] = useState(1);
   const [step1Error, setStep1Error] = useState('');
 
   // Step 2 (Optional skills & custom preference message)
-  const [activeSkillGoalType, setActiveSkillGoalType] = useState('learn');
+  const [activeSkillType, setActiveSkillType] = useState('learn');
   const [teachSkills, setTeachSkills] = useState([]);
   const [learnSkills, setLearnSkills] = useState([]);
+  const [showCustomSkillBox, setShowCustomSkillBox] = useState(false);
   const [customSkillName, setCustomSkillName] = useState('');
   const [customSkillCategoryId, setCustomSkillCategoryId] = useState('');
   const [skillPreferenceMsg, setSkillPreferenceMsg] = useState('');
 
-  // Step 3 (Optional availability & schedule note)
+  // Step 3 (Optional availability & preference note)
   const [selectedDays, setSelectedDays] = useState(['Monday', 'Wednesday']);
   const [selectedSlots, setSelectedSlots] = useState(['Evening (5pm-9pm)']);
   const [schedulePreferenceMsg, setSchedulePreferenceMsg] = useState('');
 
-  // Step 4 (Optional bio / goal preference message)
-  const [selectedGoalPrompts, setSelectedGoalPrompts] = useState([]);
-  const [bioPreferenceMsg, setBioPreferenceMsg] = useState('');
+  // Step 4 (Optional bio / goal preference)
+  const [selectedStarters, setSelectedStarters] = useState([]);
+  const [personalMessage, setPersonalMessage] = useState('');
 
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],
@@ -116,11 +144,12 @@ export const SignupPage = () => {
   });
   const categories = categoriesData?.categories || [];
 
+  const initialRef = new URLSearchParams(window.location.search).get('ref') || '';
+
   const {
     register,
     handleSubmit,
     watch,
-    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(basicAccountSchema),
@@ -128,12 +157,14 @@ export const SignupPage = () => {
       fullName: '',
       email: '',
       password: '',
-      mode: 'both',
-      referralCode: new URLSearchParams(window.location.search).get('ref') || '',
+      mode: 'learner',
+      referralCode: initialRef,
     },
   });
 
-  const currentMode = watch('mode');
+  useEffect(() => {
+    if (initialRef) setShowReferralInput(true);
+  }, [initialRef]);
 
   useEffect(() => {
     if (!overlayOpen) return;
@@ -143,6 +174,9 @@ export const SignupPage = () => {
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, [overlayOpen, submittingFinal]);
+
+  const currentMode = watch('mode');
+  const firstName = (basicValues?.fullName || watch('fullName') || '').trim().split(/\s+/)[0];
 
   const toggleItem = (list, setList, value) => {
     setList(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
@@ -160,64 +194,61 @@ export const SignupPage = () => {
 
   const handleBasicSubmit = (values) => {
     setBasicValues(values);
-    setActiveSkillGoalType(values.mode === 'mentor' ? 'teach' : 'learn');
+    setActiveSkillType(values.mode === 'mentor' ? 'teach' : 'learn');
     setStep(1);
     setStep1Error('');
     setOverlayOpen(true);
   };
 
-  const toggleSuggestedSkill = (item) => {
+  const toggleSkill = (item) => {
     const catId = resolveCategoryId(item.categoryHint);
     if (!catId) {
-      toast.error('Skill categories are still loading—please wait a moment.');
+      toast.error('Loading categories—please wait a moment.');
       return;
     }
-    const targetSetter = activeSkillGoalType === 'teach' ? setTeachSkills : setLearnSkills;
-    const currentList = activeSkillGoalType === 'teach' ? teachSkills : learnSkills;
-    const exists = currentList.some((s) => s.name.toLowerCase() === item.name.toLowerCase());
+    const setter = activeSkillType === 'teach' ? setTeachSkills : setLearnSkills;
+    const list = activeSkillType === 'teach' ? teachSkills : learnSkills;
+    const exists = list.some((s) => s.name.toLowerCase() === item.name.toLowerCase());
 
     if (exists) {
-      targetSetter(currentList.filter((s) => s.name.toLowerCase() !== item.name.toLowerCase()));
+      setter(list.filter((s) => s.name.toLowerCase() !== item.name.toLowerCase()));
     } else {
-      targetSetter([
-        ...currentList,
+      setter([
+        ...list,
         {
           name: item.name,
           categoryId: catId,
-          proficiencyLevel: activeSkillGoalType === 'teach' ? 'advanced' : 'beginner',
-          yearsOfExperience: activeSkillGoalType === 'teach' ? Number(yearsOfExperience) || 2 : 0,
+          proficiencyLevel: activeSkillType === 'teach' ? 'advanced' : 'beginner',
+          yearsOfExperience: activeSkillType === 'teach' ? Number(yearsOfExperience) || 2 : 0,
         },
       ]);
     }
   };
 
-  const addCustomSkill = () => {
+  const handleAddCustomSkill = () => {
     const trimmed = customSkillName.trim();
     const catId = customSkillCategoryId || categories[0]?._id;
-    if (!trimmed || !catId) {
-      toast.error('Please enter a custom skill name.');
-      return;
-    }
-    const targetSetter = activeSkillGoalType === 'teach' ? setTeachSkills : setLearnSkills;
-    targetSetter((prev) => {
+    if (!trimmed || !catId) return;
+    const setter = activeSkillType === 'teach' ? setTeachSkills : setLearnSkills;
+    setter((prev) => {
       if (prev.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) return prev;
       return [
         ...prev,
         {
           name: trimmed,
           categoryId: catId,
-          proficiencyLevel: activeSkillGoalType === 'teach' ? 'advanced' : 'beginner',
-          yearsOfExperience: activeSkillGoalType === 'teach' ? Number(yearsOfExperience) || 1 : 0,
+          proficiencyLevel: activeSkillType === 'teach' ? 'advanced' : 'beginner',
+          yearsOfExperience: activeSkillType === 'teach' ? Number(yearsOfExperience) || 1 : 0,
         },
       ];
     });
     setCustomSkillName('');
   };
 
-  const handleStep1Next = () => {
-    const finalRole = customRoleMessage.trim() || selectedRolePreset;
-    if (!finalRole) {
-      setStep1Error('Please pick a background option or type your own preference below.');
+  const handleStep1Continue = () => {
+    const chosen = customRoleOpen ? customRoleText.trim() : selectedRoleOption;
+    if (!chosen) {
+      setStep1Error('Choose one option above or share what you do in your own words.');
       return;
     }
     setStep1Error('');
@@ -230,16 +261,17 @@ export const SignupPage = () => {
 
     try {
       const roleBackground =
-        customRoleMessage.trim() || selectedRolePreset || 'SkillSwap Community Member';
+        (customRoleOpen ? customRoleText.trim() : selectedRoleOption) ||
+        'SkillSwap Community Member';
 
-      const collectedInterests = [
+      const interestNames = [
         ...teachSkills.map((s) => s.name),
         ...learnSkills.map((s) => s.name),
       ].slice(0, 8);
 
-      const finalGoalNotes = skipRemaining
+      const bioText = skipRemaining
         ? ''
-        : [...selectedGoalPrompts, bioPreferenceMsg.trim(), skillPreferenceMsg.trim()]
+        : [...selectedStarters, personalMessage.trim(), skillPreferenceMsg.trim()]
             .filter(Boolean)
             .join(' • ');
 
@@ -253,8 +285,8 @@ export const SignupPage = () => {
         experienceLevel,
         yearsOfExperience: Number(yearsOfExperience) || 0,
         headline: skillPreferenceMsg.trim().slice(0, 140) || roleBackground.slice(0, 140),
-        bio: finalGoalNotes.slice(0, 1200),
-        interests: [...new Set(collectedInterests)],
+        bio: bioText.slice(0, 1200),
+        interests: [...new Set(interestNames)],
         availability: skipRemaining
           ? {
               days: [],
@@ -275,12 +307,12 @@ export const SignupPage = () => {
       const res = await signup(payload);
       toast.success(
         res.creditsAwarded
-          ? `Welcome to SkillSwap! Earned +${res.creditsAwarded} profile completion credits.`
-          : 'Account created! Welcome to SkillSwap.'
+          ? `Welcome, ${basicValues.fullName.split(' ')[0]}! Earned +${res.creditsAwarded} profile credits.`
+          : `Welcome to SkillSwap, ${basicValues.fullName.split(' ')[0]}!`
       );
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      const msg = getErrorMessage(error, 'Could not complete signup');
+      const msg = getErrorMessage(error, 'Could not create your account');
       toast.error(msg);
       if (msg.toLowerCase().includes('email')) {
         setOverlayOpen(false);
@@ -291,131 +323,114 @@ export const SignupPage = () => {
   };
 
   const activeMode = basicValues?.mode || currentMode;
-  const promptChoices = GOAL_PROMPTS[activeMode] || GOAL_PROMPTS.both;
+  const rolePresets = ROLE_OPTIONS[activeMode] || ROLE_OPTIONS.learner;
+  const goalStarters = STARTER_GOALS[activeMode] || STARTER_GOALS.learner;
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-[#F8F9FC] py-10 dark:bg-slate-950 sm:py-14">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-stretch gap-8 lg:grid-cols-12">
-          {/* Left Side: Realistic Photo + Community Highlights */}
-          <Card className="flex flex-col justify-between overflow-hidden bg-white p-6 lg:col-span-5">
-            <div>
-              <div className="overflow-hidden rounded-xl border border-[#E5E7EB] dark:border-slate-800">
-                <img
-                  src="/images/signup-learning.jpg"
-                  alt="Learner smiling at a sunlit study desk with laptop and indigo notebook"
-                  className="aspect-[4/3] w-full object-cover object-top"
-                />
-              </div>
-
-              <div className="mt-6">
-                <SkillSwapLogo size="sm" showTagline />
-                <h2 className="mt-4 font-display text-xl font-bold text-[#172033] dark:text-white">
-                  Mentorship built around real goals
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#64748B] dark:text-slate-400">
-                  Start with your basic account details. We will ask a few quick optional questions
-                  next so your mentor matches fit your schedule and domain.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-2.5 border-t border-[#E5E7EB] pt-5 text-xs text-[#64748B] dark:border-slate-800 dark:text-slate-400">
-              <div className="flex items-center gap-2 text-[#172033] dark:text-slate-200">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
-                <span>100 starting SkillSwap Credits on signup</span>
-              </div>
-              <div className="flex items-center gap-2 text-[#172033] dark:text-slate-200">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
-                <span>Learn, mentor, or both—no forced trades</span>
-              </div>
-              <div className="flex items-center gap-2 text-[#172033] dark:text-slate-200">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
-                <span>Skip non-mandatory preferences anytime</span>
-              </div>
-            </div>
-          </Card>
-
-          {/* Right Side: Clean Basic Account Creation Only */}
-          <Card className="flex flex-col justify-center bg-white p-6 sm:p-8 lg:col-span-7">
-            <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-400">
-                Get Started
+    <div className="min-h-[calc(100vh-4rem)] bg-white dark:bg-slate-950">
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl lg:grid-cols-12">
+        {/* Left Side: Full-Bleed Architectural Photo Panel */}
+        <div className="hidden p-6 lg:col-span-5 lg:flex">
+          <div className="relative flex w-full flex-col justify-end overflow-hidden rounded-3xl border border-[#E5E7EB] dark:border-slate-800">
+            <img
+              src="/images/signup-learning.jpg"
+              alt="Learner smiling at a sunlit study desk with laptop and notebook"
+              className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out hover:scale-[1.02]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#172033]/85 via-[#172033]/25 to-transparent" />
+            <div className="relative z-10 p-8 text-white">
+              <SkillSwapLogo size="sm" variant="inverse" showTagline />
+              <p className="mt-4 text-sm leading-relaxed text-slate-100/95">
+                &ldquo;Having someone review my actual code and weekly goals turned scattered
+                tutorials into real shipped work.&rdquo;
               </p>
-              <h1 className="mt-1 font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
-                Create your SkillSwap account
-              </h1>
-              <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400">
-                Just the essentials first—personalize your learning or mentoring preferences right
-                after.
+              <p className="mt-2 text-xs font-medium text-indigo-200">
+                SkillSwap Community • Mentors &amp; Learners
               </p>
             </div>
+          </div>
+        </div>
 
-            <form onSubmit={handleSubmit(handleBasicSubmit)} className="space-y-5">
-              {/* Role Selector */}
+        {/* Right Side: Clean Open Real-World Signup Form */}
+        <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:col-span-7 lg:px-16">
+          <div className="mx-auto w-full max-w-md animate-fade-soft">
+            {/* Mobile compact photo */}
+            <div className="mb-6 overflow-hidden rounded-2xl border border-[#E5E7EB] lg:hidden">
+              <img
+                src="/images/signup-learning.jpg"
+                alt="Learner smiling at a sunlit study desk"
+                className="h-44 w-full object-cover object-top"
+              />
+            </div>
+
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#172033] dark:text-white">
+              Create your account
+            </h1>
+            <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
+              Start with your basic details. Right after, we&apos;ll ask a couple of quick questions
+              to personalize your feed.
+            </p>
+
+            <form onSubmit={handleSubmit(handleBasicSubmit)} className="mt-7 space-y-4">
+              <Input
+                label="Full name"
+                placeholder="Shreesti Panda"
+                required
+                error={errors.fullName?.message}
+                {...register('fullName')}
+              />
+
+              <Input
+                label="Email address"
+                type="email"
+                placeholder="you@example.com"
+                required
+                error={errors.email?.message}
+                {...register('email')}
+              />
+
+              <Input
+                label="Password"
+                type="password"
+                placeholder="At least 6 characters"
+                required
+                error={errors.password?.message}
+                {...register('password')}
+              />
+
+              {/* Dropdown as requested */}
+              <Select
+                label="How would you like to join?"
+                required
+                error={errors.mode?.message}
+                {...register('mode')}
+              >
+                {USER_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label} — {m.description}
+                  </option>
+                ))}
+              </Select>
+
+              {/* Subtle optional referral toggle */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#172033] dark:text-slate-200">
-                  How would you like to join? <span className="text-rose-600">*</span>
-                </label>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {USER_MODES.map((m) => {
-                    const active = currentMode === m.value;
-                    return (
-                      <button
-                        key={m.value}
-                        type="button"
-                        onClick={() => setValue('mode', m.value)}
-                        className={`rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                          active
-                            ? 'border-[#4338CA] bg-[#EEF2FF] ring-2 ring-[#4338CA]/15 dark:border-indigo-400 dark:bg-indigo-950/40'
-                            : 'border-[#E5E7EB] hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
-                        }`}
-                      >
-                        <p className="text-sm font-semibold text-[#172033] dark:text-white">
-                          {m.label}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
-                          {m.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="Full Name"
-                  placeholder="e.g. Jordan Lee"
-                  required
-                  error={errors.fullName?.message}
-                  {...register('fullName')}
-                />
-                <Input
-                  label="Email Address"
-                  type="email"
-                  placeholder="jordan@example.com"
-                  required
-                  error={errors.email?.message}
-                  {...register('email')}
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="Password"
-                  type="password"
-                  placeholder="Minimum 6 characters"
-                  required
-                  error={errors.password?.message}
-                  {...register('password')}
-                />
-                <Input
-                  label="Referral Code (optional)"
-                  placeholder="e.g. AISH-E2X8"
-                  error={errors.referralCode?.message}
-                  {...register('referralCode')}
-                />
+                {!showReferralInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowReferralInput(true)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline cursor-pointer dark:text-indigo-400"
+                  >
+                    Have a referral code?
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <Input
+                    label="Referral code (optional)"
+                    placeholder="e.g. AISH-E2X8"
+                    error={errors.referralCode?.message}
+                    {...register('referralCode')}
+                  />
+                )}
               </div>
 
               <div className="pt-2">
@@ -426,117 +441,132 @@ export const SignupPage = () => {
               </div>
             </form>
 
-            <p className="mt-6 border-t border-[#E5E7EB] pt-5 text-center text-sm text-[#64748B] dark:border-slate-800 dark:text-slate-400">
+            <p className="mt-6 text-center text-sm text-[#64748B] dark:text-slate-400">
               Already have an account?{' '}
               <Link
                 to="/login"
                 className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
               >
-                Sign in
+                Log in
               </Link>
             </p>
-          </Card>
+          </div>
         </div>
       </div>
 
-      {/* Blurred Background Onboarding Questionnaire Overlay */}
+      {/* Blurred Background Onboarding Questionnaire Modal */}
       {overlayOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Personalize your SkillSwap profile"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35 p-4 backdrop-blur-md transition-opacity"
+          aria-label="Tell us a little about yourself"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35 p-4 backdrop-blur-md animate-fade-soft"
         >
-          <Card className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white p-6 shadow-2xl sm:p-8 dark:bg-slate-900">
-            {/* Top Step Progress Header */}
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-400">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Step {step} of 4</span>
-                  {step === 1 ? (
-                    <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] text-[#4338CA]">
-                      Required
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-[#F8F9FC] px-2 py-0.5 text-[10px] text-[#64748B]">
-                      Optional
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
+          <div className="animate-modal-pop relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+            {/* Subtle Header Progress */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold text-[#4338CA] tabular-nums dark:text-indigo-400">
+                  {step} / 4
+                </span>
+                <div className="h-1.5 w-36 overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
                   <div
-                    className="h-full rounded-full bg-[#4338CA] transition-all duration-300"
+                    className="h-full rounded-full bg-[#4338CA] transition-all duration-300 ease-out"
                     style={{ width: `${(step / 4) * 100}%` }}
                   />
                 </div>
+                <span className="text-xs text-[#64748B]">
+                  {step === 1 ? 'Required' : 'Optional'}
+                </span>
               </div>
 
               <button
                 type="button"
                 disabled={submittingFinal}
                 onClick={() => setOverlayOpen(false)}
-                aria-label="Close and edit basic account info"
-                className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Go back to account details"
+                className="rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F8F9FC] hover:text-[#172033] dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* STEP 1: Mandatory Background & Experience */}
+            {/* STEP 1: Conversational Role & Level */}
             {step === 1 && (
-              <div className="mt-5 space-y-5">
+              <div key="step-1" className="animate-step-slide mt-6 space-y-5">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#172033] dark:text-white">
-                    {activeMode === 'learner'
-                      ? 'What best describes your current background?'
-                      : 'What is your current role or area of expertise?'}
+                  <h2 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+                    {firstName ? `Nice to meet you, ${firstName}. ` : ''}
+                    {activeMode === 'mentor'
+                      ? 'What do you work on right now?'
+                      : 'What do you currently do?'}
                   </h2>
                   <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-                    Pick the closest option below, or tell us in your own words if yours isn&apos;t
-                    listed.
+                    So mentors and learners immediately get context on your background.
                   </p>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {BACKGROUND_OPTIONS.map((opt) => {
-                    const active = selectedRolePreset === opt && !customRoleMessage.trim();
+                <div className="flex flex-wrap gap-2">
+                  {rolePresets.map((opt) => {
+                    const active = selectedRoleOption === opt && !customRoleOpen;
                     return (
                       <button
                         key={opt}
                         type="button"
                         onClick={() => {
-                          setSelectedRolePreset(opt);
-                          setCustomRoleMessage('');
+                          setSelectedRoleOption(opt);
+                          setCustomRoleOpen(false);
                           setStep1Error('');
                         }}
-                        className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-all cursor-pointer ${
                           active
-                            ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                            : 'border-[#E5E7EB] bg-white text-[#172033] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                            ? 'border-[#4338CA] bg-[#4338CA] text-white shadow-xs'
+                            : 'border-[#E5E7EB] bg-white text-[#172033] hover:border-[#4338CA] hover:bg-[#EEF2FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                         }`}
                       >
-                        <span>{opt}</span>
-                        {active && <Check className="h-4 w-4 shrink-0" />}
+                        {active && <Check className="h-3.5 w-3.5" />}
+                        {opt}
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomRoleOpen(true);
+                      setSelectedRoleOption('');
+                      setStep1Error('');
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-all cursor-pointer ${
+                      customRoleOpen
+                        ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA]'
+                        : 'border-dashed border-[#CBD5E1] bg-[#F8F9FC] text-[#64748B] hover:border-[#4338CA] hover:text-[#4338CA] dark:border-slate-700 dark:bg-slate-800'
+                    }`}
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Something else
+                  </button>
                 </div>
 
-                <Input
-                  label="Not in the options above? Write your role or preference"
-                  placeholder="e.g. B.Tech 3rd Year CSE Student / Freelance Video Editor"
-                  value={customRoleMessage}
-                  onChange={(e) => {
-                    setCustomRoleMessage(e.target.value);
-                    setStep1Error('');
-                  }}
-                />
+                {customRoleOpen && (
+                  <div className="animate-fade-soft">
+                    <Input
+                      label="Tell us in your own words"
+                      placeholder="e.g. 3rd-year B.Tech student building Android apps"
+                      autoFocus
+                      value={customRoleText}
+                      onChange={(e) => {
+                        setCustomRoleText(e.target.value);
+                        setStep1Error('');
+                      }}
+                    />
+                  </div>
+                )}
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 pt-1 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-200">
-                      Experience Level
+                      Experience level
                     </label>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {EXPERIENCE_LEVELS.map((lvl) => (
@@ -546,7 +576,7 @@ export const SignupPage = () => {
                           onClick={() => setExperienceLevel(lvl.value)}
                           className={`rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                             experienceLevel === lvl.value
-                              ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                              ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
                               : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
@@ -556,7 +586,7 @@ export const SignupPage = () => {
                     </div>
                   </div>
                   <Input
-                    label="Years of Experience"
+                    label="Years"
                     type="number"
                     min="0"
                     max="60"
@@ -571,32 +601,32 @@ export const SignupPage = () => {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
+                <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-5 dark:border-slate-800">
                   <Button variant="ghost" onClick={() => setOverlayOpen(false)}>
                     <ArrowLeft className="h-4 w-4" />
-                    Edit Account Info
+                    Back
                   </Button>
-                  <Button onClick={handleStep1Next}>
-                    Next Question
+                  <Button onClick={handleStep1Continue}>
+                    Continue
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* STEP 2: Optional Skills & Custom Topic Preference */}
+            {/* STEP 2: Skills & Custom Preference Message */}
             {step === 2 && (
-              <div className="mt-5 space-y-5">
+              <div key="step-2" className="animate-step-slide mt-6 space-y-5">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#172033] dark:text-white">
+                  <h2 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
                     {activeMode === 'mentor'
-                      ? 'Which skills can you teach or review?'
+                      ? 'Which topics can you mentor on?'
                       : activeMode === 'learner'
-                      ? 'Which skills are you excited to learn?'
-                      : 'Select skills you want to learn or teach'}
+                      ? 'What do you want to learn first?'
+                      : 'Which skills are on your radar?'}
                   </h2>
                   <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-                    Select any topics below, type a custom one, or send a short preference message.
+                    Tap a few topics below. If yours isn&apos;t listed, add it or leave a quick note.
                   </p>
                 </div>
 
@@ -604,32 +634,32 @@ export const SignupPage = () => {
                   <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-1 dark:border-slate-800 dark:bg-slate-800">
                     <button
                       type="button"
-                      onClick={() => setActiveSkillGoalType('learn')}
+                      onClick={() => setActiveSkillType('learn')}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                        activeSkillGoalType === 'learn'
+                        activeSkillType === 'learn'
                           ? 'bg-[#4338CA] text-white'
                           : 'text-[#64748B]'
                       }`}
                     >
-                      Want to Learn ({learnSkills.length})
+                      Learning ({learnSkills.length})
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveSkillGoalType('teach')}
+                      onClick={() => setActiveSkillType('teach')}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                        activeSkillGoalType === 'teach'
+                        activeSkillType === 'teach'
                           ? 'bg-[#4338CA] text-white'
                           : 'text-[#64748B]'
                       }`}
                     >
-                      Can Teach ({teachSkills.length})
+                      Teaching ({teachSkills.length})
                     </button>
                   </div>
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  {SUGGESTED_SKILLS.map((item) => {
-                    const list = activeSkillGoalType === 'teach' ? teachSkills : learnSkills;
+                  {QUICK_SKILLS.map((item) => {
+                    const list = activeSkillType === 'teach' ? teachSkills : learnSkills;
                     const active = list.some(
                       (s) => s.name.toLowerCase() === item.name.toLowerCase()
                     );
@@ -637,29 +667,34 @@ export const SignupPage = () => {
                       <button
                         key={item.name}
                         type="button"
-                        onClick={() => toggleSuggestedSkill(item)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        onClick={() => toggleSkill(item)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all cursor-pointer ${
                           active
-                            ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                            ? 'border-[#4338CA] bg-[#4338CA] text-white shadow-xs'
                             : 'border-[#E5E7EB] bg-white text-[#172033] hover:border-[#4338CA] hover:bg-[#EEF2FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                         }`}
                       >
-                        {active && <Check className="h-3 w-3" />}
+                        {active && <Check className="h-3.5 w-3.5" />}
                         {item.name}
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomSkillBox((p) => !p)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#CBD5E1] bg-[#F8F9FC] px-3.5 py-1.5 text-sm font-medium text-[#64748B] transition-colors hover:border-[#4338CA] hover:text-[#4338CA] dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Other topic
+                  </button>
                 </div>
 
-                {/* Add custom skill if not listed */}
-                <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                  <p className="mb-2 text-xs font-semibold text-[#172033] dark:text-slate-200">
-                    Skill not in the options? Add it manually:
-                  </p>
-                  <div className="grid gap-2.5 sm:grid-cols-12">
+                {showCustomSkillBox && (
+                  <div className="animate-fade-soft grid gap-2.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3.5 dark:border-slate-800 dark:bg-slate-800/50 sm:grid-cols-12">
                     <div className="sm:col-span-5">
                       <Input
-                        placeholder="e.g. Rust, Next.js, Motion Design"
+                        placeholder="e.g. Next.js, Video Editing"
                         value={customSkillName}
                         onChange={(e) => setCustomSkillName(e.target.value)}
                       />
@@ -677,71 +712,70 @@ export const SignupPage = () => {
                       </Select>
                     </div>
                     <div className="sm:col-span-2">
-                      <Button type="button" variant="outline" onClick={addCustomSkill} className="w-full">
-                        <Plus className="h-4 w-4" />
+                      <Button type="button" variant="outline" onClick={handleAddCustomSkill} className="w-full">
                         Add
                       </Button>
                     </div>
                   </div>
+                )}
 
-                  {(learnSkills.length > 0 || teachSkills.length > 0) && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {learnSkills.map((s) => (
-                        <span
-                          key={`learn-${s.name}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1 text-xs font-medium text-[#4338CA]"
+                {(learnSkills.length > 0 || teachSkills.length > 0) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {learnSkills.map((s) => (
+                      <span
+                        key={`learn-${s.name}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-2.5 py-1 text-xs font-medium text-[#4338CA]"
+                      >
+                        Learn: {s.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLearnSkills((prev) => prev.filter((x) => x.name !== s.name))
+                          }
+                          aria-label={`Remove ${s.name}`}
+                          className="hover:text-rose-600 cursor-pointer"
                         >
-                          Learn: {s.name}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLearnSkills((prev) => prev.filter((x) => x.name !== s.name))
-                            }
-                            aria-label={`Remove ${s.name}`}
-                            className="hover:text-rose-600 cursor-pointer"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
-                      {teachSkills.map((s) => (
-                        <span
-                          key={`teach-${s.name}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-xs font-medium text-[#15803D]"
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                    {teachSkills.map((s) => (
+                      <span
+                        key={`teach-${s.name}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF4] px-2.5 py-1 text-xs font-medium text-[#15803D]"
+                      >
+                        Teach: {s.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTeachSkills((prev) => prev.filter((x) => x.name !== s.name))
+                          }
+                          aria-label={`Remove ${s.name}`}
+                          className="hover:text-rose-600 cursor-pointer"
                         >
-                          Teach: {s.name}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setTeachSkills((prev) => prev.filter((x) => x.name !== s.name))
-                            }
-                            aria-label={`Remove ${s.name}`}
-                            className="hover:text-rose-600 cursor-pointer"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <Textarea
-                  label="Or share your topic preference in a message (optional)"
+                  label="Not sure or looking for something specific? Write a quick preference message"
                   rows={2}
-                  placeholder="e.g. I want to build an end-to-end ML project or prepare for frontend interviews..."
+                  placeholder="e.g. Want hands-on backend guidance for my college capstone..."
                   value={skillPreferenceMsg}
                   onChange={(e) => setSkillPreferenceMsg(e.target.value)}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-5 dark:border-slate-800">
                   <Button variant="ghost" onClick={() => setStep(1)}>
                     <ArrowLeft className="h-4 w-4" />
                     Back
                   </Button>
                   <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setStep(3)}>
-                      Skip for now
+                    <Button variant="ghost" onClick={() => setStep(3)}>
+                      Skip
                     </Button>
                     <Button onClick={() => setStep(3)}>
                       Next
@@ -752,22 +786,21 @@ export const SignupPage = () => {
               </div>
             )}
 
-            {/* STEP 3: Optional Weekly Availability & Preference Message */}
+            {/* STEP 3: Weekly Availability */}
             {step === 3 && (
-              <div className="mt-5 space-y-5">
+              <div key="step-3" className="animate-step-slide mt-6 space-y-5">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#172033] dark:text-white">
-                    When are you usually available for sessions?
+                  <h2 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+                    When do you usually have free time?
                   </h2>
                   <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-                    Helps match you with mentors or learners in compatible time windows—or skip if
-                    you prefer flexible scheduling.
+                    So we can highlight mentors or learners with matching schedules.
                   </p>
                 </div>
 
                 <div>
                   <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
-                    Available Days
+                    Preferred days
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {DAYS_OF_WEEK.map((day) => {
@@ -777,13 +810,13 @@ export const SignupPage = () => {
                           key={day}
                           type="button"
                           onClick={() => toggleItem(selectedDays, setSelectedDays, day)}
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
                             active
                               ? 'border-[#4338CA] bg-[#4338CA] text-white'
-                              : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                              : 'border-[#E5E7EB] bg-white text-[#64748B] hover:border-[#4338CA] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
-                          {day}
+                          {SHORT_DAYS[day]}
                         </button>
                       );
                     })}
@@ -792,9 +825,9 @@ export const SignupPage = () => {
 
                 <div>
                   <p className="mb-2 text-xs font-medium text-[#64748B] dark:text-slate-400">
-                    Preferred Time Slots
+                    Time of day
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {TIME_SLOTS.map((slot) => {
                       const active = selectedSlots.includes(slot);
                       return (
@@ -802,13 +835,14 @@ export const SignupPage = () => {
                           key={slot}
                           type="button"
                           onClick={() => toggleItem(selectedSlots, setSelectedSlots, slot)}
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-all cursor-pointer ${
                             active
                               ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
-                              : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                              : 'border-[#E5E7EB] bg-white text-[#172033] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
-                          {slot}
+                          <span>{slot}</span>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0" />}
                         </button>
                       );
                     })}
@@ -816,20 +850,20 @@ export const SignupPage = () => {
                 </div>
 
                 <Input
-                  label="Custom timing preference message (optional)"
-                  placeholder="e.g. Only Sunday mornings IST, or async code reviews preferred"
+                  label="Different schedule? Leave a note"
+                  placeholder="e.g. Flexible after 8 PM IST or weekends only"
                   value={schedulePreferenceMsg}
                   onChange={(e) => setSchedulePreferenceMsg(e.target.value)}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-5 dark:border-slate-800">
                   <Button variant="ghost" onClick={() => setStep(2)}>
                     <ArrowLeft className="h-4 w-4" />
                     Back
                   </Button>
                   <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setStep(4)}>
-                      Skip for now
+                    <Button variant="ghost" onClick={() => setStep(4)}>
+                      Skip
                     </Button>
                     <Button onClick={() => setStep(4)}>
                       Next
@@ -840,55 +874,50 @@ export const SignupPage = () => {
               </div>
             )}
 
-            {/* STEP 4: Optional Goals / Intro Message & Create Account */}
+            {/* STEP 4: Final Quick Goal / Intro */}
             {step === 4 && (
-              <div className="mt-5 space-y-5">
+              <div key="step-4" className="animate-step-slide mt-6 space-y-5">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#172033] dark:text-white">
+                  <h2 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
                     {activeMode === 'mentor'
-                      ? 'How do you like to mentor learners?'
-                      : 'What would you like to achieve on SkillSwap?'}
+                      ? 'One last thing—how do you like mentoring?'
+                      : 'One last thing—what are you hoping to achieve?'}
                   </h2>
                   <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-                    Pick any goal below, write your own message, or skip straight to your dashboard.
+                    Pick what resonates or type a quick note for your profile.
                   </p>
                 </div>
 
-                <div className="grid gap-2.5">
-                  {promptChoices.map((prompt) => {
-                    const active = selectedGoalPrompts.includes(prompt);
+                <div className="flex flex-wrap gap-2">
+                  {goalStarters.map((starter) => {
+                    const active = selectedStarters.includes(starter);
                     return (
                       <button
-                        key={prompt}
+                        key={starter}
                         type="button"
-                        onClick={() => toggleItem(selectedGoalPrompts, setSelectedGoalPrompts, prompt)}
-                        className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-all cursor-pointer ${
+                        onClick={() => toggleItem(selectedStarters, setSelectedStarters, starter)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-all cursor-pointer ${
                           active
-                            ? 'border-[#4338CA] bg-[#EEF2FF] font-medium text-[#4338CA] dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
-                            : 'border-[#E5E7EB] bg-white text-[#172033] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                            ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                            : 'border-[#E5E7EB] bg-white text-[#172033] hover:border-[#4338CA] hover:bg-[#EEF2FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                         }`}
                       >
-                        <span>{prompt}</span>
-                        {active && <Check className="h-4 w-4 shrink-0" />}
+                        {active && <Check className="h-3.5 w-3.5" />}
+                        {starter}
                       </button>
                     );
                   })}
                 </div>
 
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[#172033] dark:text-slate-200">
-                    <MessageSquareText className="h-4 w-4 text-[#4338CA]" />
-                    Tell us your preference or goal in a message (optional)
-                  </label>
-                  <Textarea
-                    rows={3}
-                    placeholder="Share anything specific you want mentors or learners to know about you..."
-                    value={bioPreferenceMsg}
-                    onChange={(e) => setBioPreferenceMsg(e.target.value)}
-                  />
-                </div>
+                <Textarea
+                  label="Your own message or preference (optional)"
+                  rows={3}
+                  placeholder="Write a brief intro about what you're building or looking to learn..."
+                  value={personalMessage}
+                  onChange={(e) => setPersonalMessage(e.target.value)}
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-5 dark:border-slate-800">
                   <Button
                     variant="ghost"
                     disabled={submittingFinal}
@@ -903,20 +932,20 @@ export const SignupPage = () => {
                       disabled={submittingFinal}
                       onClick={() => handleFinalizeSignup({ skipRemaining: true })}
                     >
-                      Skip &amp; Create Account
+                      Skip &amp; finish
                     </Button>
                     <Button
                       loading={submittingFinal}
                       onClick={() => handleFinalizeSignup({ skipRemaining: false })}
                     >
-                      <UserPlus className="h-4 w-4" />
-                      Create SkillSwap Account
+                      Finish setup
+                      <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         </div>
       )}
     </div>
