@@ -144,7 +144,10 @@ export const SignupPage = () => {
   });
   const categories = categoriesData?.categories || [];
 
-  const initialRef = new URLSearchParams(window.location.search).get('ref') || '';
+  const searchParams = new URLSearchParams(window.location.search);
+  const initialRef = searchParams.get('ref') || '';
+  const queryMode = searchParams.get('mode');
+  const initialMode = ['learner', 'mentor', 'both'].includes(queryMode) ? queryMode : 'learner';
 
   const {
     register,
@@ -157,7 +160,7 @@ export const SignupPage = () => {
       fullName: '',
       email: '',
       password: '',
-      mode: 'learner',
+      mode: initialMode,
       referralCode: initialRef,
     },
   });

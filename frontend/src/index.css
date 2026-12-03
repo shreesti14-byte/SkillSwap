@@ -147,13 +147,81 @@
   animation: fadeInSoft 220ms ease-out forwards;
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes dashFlow {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes heroSubtleZoom {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.2s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 5.8s ease-in-out 1.4s infinite;
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 7 7;
+  animation: dashFlow 3.4s linear infinite;
+}
+
+.animate-hero-zoom {
+  animation: heroSubtleZoom 18s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-splash-mark,
   .animate-splash-word,
   .animate-splash-bar,
   .animate-modal-pop,
   .animate-step-slide,
-  .animate-fade-soft {
+  .animate-fade-soft,
+  .animate-marquee,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-dash-flow,
+  .animate-hero-zoom {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
