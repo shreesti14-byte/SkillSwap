@@ -140,18 +140,6 @@ export const LoginPage = () => {
             </div>
           </form>
 
-          <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 text-xs text-[#64748B] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-            <p className="font-semibold text-[#172033] dark:text-slate-100">
-              Demo preview accounts
-            </p>
-            <p className="mt-1 leading-relaxed">
-              Try <code className="font-mono text-[#4338CA] dark:text-indigo-300">learner@skillswap.demo</code>,{' '}
-              <code className="font-mono text-[#4338CA] dark:text-indigo-300">mentor@skillswap.demo</code>, or{' '}
-              <code className="font-mono text-[#4338CA] dark:text-indigo-300">admin@skillswap.demo</code>{' '}
-              (credentials in project README).
-            </p>
-          </div>
-
           <p className="mt-6 text-sm text-[#64748B] dark:text-slate-400">
             New to SkillSwap?{' '}
             <Link to="/signup" className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400">
