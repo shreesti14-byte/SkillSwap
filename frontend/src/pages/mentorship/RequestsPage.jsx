@@ -11,6 +11,7 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 const TABS = [
@@ -119,15 +120,25 @@ export const RequestsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-          Mentorship Requests
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-          Review incoming requests from learners and track pending, accepted, rejected, and
-          cancelled statuses.
-        </p>
-      </div>
+      <PageHeroBanner
+        compact
+        livePulse={counts.incoming > 0}
+        image="/images/hero-mentorship.jpg"
+        imageAlt="Practitioner and learner connecting"
+        eyebrow="Mentorship Inbox"
+        title="Mentorship Requests"
+        subtitle="Review incoming requests from learners and track pending, accepted, rejected, and cancelled statuses."
+        rightContent={
+          <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-center backdrop-blur-md">
+            <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+              {counts.incoming}
+            </p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+              Pending Review
+            </p>
+          </div>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
@@ -74,6 +74,7 @@ export const DashboardLayout = () => {
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
@@ -289,7 +290,7 @@ export const DashboardLayout = () => {
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-6xl">
+          <div key={location.pathname} className="animate-page-enter mx-auto max-w-6xl">
             <Outlet />
           </div>
         </main>

@@ -8,6 +8,8 @@ import { Avatar } from '../../components/common/Avatar';
 import { Badge } from '../../components/common/Badge';
 import { Card } from '../../components/common/Card';
 import { LevelBadge } from '../../components/common/LevelBadge';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
 
 const CATEGORIES = [
@@ -43,39 +45,38 @@ export const LeaderboardPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Community Leaderboard
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Rankings are derived from real lifetime and period contributions—never current wallet
-            balance.
-          </p>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Ranking time period"
-          className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
-        >
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPeriod(p.id)}
-              aria-pressed={period === p.id}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                period === p.id
-                  ? 'bg-[#4338CA] text-white'
-                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        livePulse
+        image="/images/mentors-community.jpg"
+        imageAlt="Practitioners collaborating"
+        eyebrow="Community Rankings"
+        title="Community Leaderboard"
+        subtitle="Rankings are derived from real lifetime and period contributions—never current wallet balance."
+        rightContent={
+          <div
+            role="group"
+            aria-label="Ranking time period"
+            className="inline-flex rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md"
+          >
+            {PERIODS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriod(p.id)}
+                aria-pressed={period === p.id}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                  period === p.id
+                    ? 'bg-white text-[#1C3593] shadow-sm'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {/* Category Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">

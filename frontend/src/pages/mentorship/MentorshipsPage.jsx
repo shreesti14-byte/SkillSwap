@@ -10,6 +10,8 @@ import { Avatar } from '../../components/common/Avatar';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 export const MentorshipsPage = () => {
@@ -25,32 +27,33 @@ export const MentorshipsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            My Mentorships
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Manage active and completed mentorships, milestones, and scheduled sessions.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {['', 'Active', 'Completed', 'Cancelled'].map((status) => (
-            <button
-              key={status || 'all'}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors ${
-                statusFilter === status
-                  ? 'bg-[#4338CA] text-white'
-                  : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              {status || 'All'}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        livePulse
+        image="/images/hero-mentorship.jpg"
+        imageAlt="Mentor and learner working on milestones"
+        eyebrow="Collaboration Workspace"
+        title="My Mentorships"
+        subtitle="Track active 1:1 mentorships, weekly milestones, shared resources, and session progress."
+        rightContent={
+          <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md">
+            {['', 'Active', 'Completed', 'Cancelled'].map((status) => (
+              <button
+                key={status || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                  statusFilter === status
+                    ? 'bg-white text-[#1C3593] shadow-sm'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {status || 'All'}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {isLoading ? (
         <CardSkeleton count={4} />
@@ -70,7 +73,7 @@ export const MentorshipsPage = () => {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {mentorships.map((m) => {
+          {mentorships.map((m, idx) => {
             const isMentor = m.mentor?._id === user?._id;
             const partner = isMentor ? m.learner : m.mentor;
             const avgGoalProgress =
@@ -79,7 +82,8 @@ export const MentorshipsPage = () => {
                 : null;
 
             return (
-              <Card key={m._id} hover className="flex flex-col justify-between p-5">
+              <RevealOnScroll key={m._id} delay={Math.min(idx * 60, 240)}>
+              <Card hover className="flex h-full flex-col justify-between p-5">
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -149,6 +153,7 @@ export const MentorshipsPage = () => {
                   </Link>
                 </div>
               </Card>
+              </RevealOnScroll>
             );
           })}
         </div>

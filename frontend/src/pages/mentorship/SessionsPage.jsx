@@ -36,6 +36,7 @@ import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 const createSessionSchema = z.object({
@@ -398,51 +399,55 @@ export const SessionsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Mentorship Sessions
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400 tabular-nums">
-            Book sessions with SkillSwap Credits ({cost30} cr / 30m, {cost60} cr / 60m). Mentors earn
-            credits upon completion.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              aria-pressed={viewMode === 'list'}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-[#64748B] hover:text-[#172033]'
-              }`}
+      <PageHeroBanner
+        compact
+        livePulse
+        image="/images/skills-workshop.jpg"
+        imageAlt="Collaborative 1:1 coaching session workspace"
+        eyebrow="1:1 Calendar & Calls"
+        title="Mentorship Sessions"
+        subtitle={`Book sessions with SkillSwap Credits (${cost30} cr / 30m, ${cost60} cr / 60m). Mentors earn credits upon completion.`}
+        rightContent={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-pressed={viewMode === 'list'}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                  viewMode === 'list'
+                    ? 'bg-white text-[#1C3593] shadow-sm'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                aria-pressed={viewMode === 'calendar'}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                  viewMode === 'calendar'
+                    ? 'bg-white text-[#1C3593] shadow-sm'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                Calendar
+              </button>
+            </div>
+            <Button
+              onClick={openCreateModal}
+              disabled={activeMentorships.length === 0}
+              className="bg-white text-[#1C3593] hover:bg-indigo-50"
             >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              aria-pressed={viewMode === 'calendar'}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                viewMode === 'calendar'
-                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-[#64748B] hover:text-[#172033]'
-              }`}
-            >
-              <CalendarDays className="h-3.5 w-3.5" />
-              Calendar
-            </button>
+              <Plus className="h-4 w-4" />
+              Schedule Session
+            </Button>
           </div>
-          <Button onClick={openCreateModal} disabled={activeMentorships.length === 0}>
-            <Plus className="h-4 w-4" />
-            Schedule Session
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {viewMode === 'list' && (
         <div className="flex gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">

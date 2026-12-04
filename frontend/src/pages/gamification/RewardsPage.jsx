@@ -28,6 +28,8 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { LevelBadge } from '../../components/common/LevelBadge';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 const ICON_MAP = {
@@ -96,27 +98,32 @@ export const RewardsPage = () => {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Rewards, Levels &amp; Achievements
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Progress through community tiers, unlock achievement badges, and redeem credits for
-            workshops.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link to="/wallet">
-            <Button variant="outline" size="sm" className="tabular-nums">
-              Wallet ({wallet?.balance ?? 0} cr)
-            </Button>
-          </Link>
-          <Link to="/leaderboard">
-            <Button size="sm">Leaderboard</Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/skills-workshop.jpg"
+        imageAlt="Design & skills workshop desk"
+        eyebrow="Milestones & Badges"
+        title="Rewards, Levels & Achievements"
+        subtitle="Progress through community tiers, unlock achievement badges, and redeem credits for guided workshops."
+        rightContent={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/wallet">
+              <Button size="sm" className="bg-white text-[#1C3593] tabular-nums hover:bg-indigo-50">
+                Wallet ({wallet?.balance ?? 0} cr)
+              </Button>
+            </Link>
+            <Link to="/leaderboard">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+              >
+                Leaderboard
+              </Button>
+            </Link>
+          </div>
+        }
+      />
 
       {/* Level Progression Card */}
       <Card className="p-6">

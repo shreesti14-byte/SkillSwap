@@ -31,6 +31,8 @@ import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
@@ -144,23 +146,24 @@ export const ResourcesPage = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Learning Resources
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Share approved guides to earn <strong>+5 SkillSwap Credits</strong>, or unlock curated
-            playbooks.
-          </p>
-        </div>
-        {isAuthenticated && (
-          <Button onClick={() => setModalOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Share Resource (+5 cr)
-          </Button>
-        )}
-      </div>
+      <PageHeroBanner
+        image="/images/resources-library.jpg"
+        imageAlt="Curated books, notebooks, and laptop on sunlit library oak table"
+        eyebrow="Community Library"
+        title="Learning Resources & Playbooks"
+        subtitle="Share helpful guides, notes, and curated study links to earn +5 SkillSwap Credits—or unlock deep-dive mentor playbooks."
+        rightContent={
+          isAuthenticated ? (
+            <Button
+              onClick={() => setModalOpen(true)}
+              className="bg-white text-[#1C3593] shadow-md hover:bg-indigo-50"
+            >
+              <Plus className="h-4 w-4" />
+              Share Resource (+5 cr)
+            </Button>
+          ) : null
+        }
+      />
 
       <Card className="p-4">
         <div className="relative max-w-md">
@@ -189,12 +192,13 @@ export const ResourcesPage = () => {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {resources.map((res) => {
+          {resources.map((res, idx) => {
             const canDelete = isAdmin || res.uploadedBy?._id === user?._id;
             const locked = res.isPremium && !res.isUnlocked;
 
             return (
-              <Card key={res._id} className="flex flex-col justify-between p-5">
+              <RevealOnScroll key={res._id} delay={Math.min(idx * 50, 200)}>
+                <Card hover className="flex h-full flex-col justify-between p-5">
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -288,6 +292,7 @@ export const ResourcesPage = () => {
                   </div>
                 </div>
               </Card>
+              </RevealOnScroll>
             );
           })}
         </div>

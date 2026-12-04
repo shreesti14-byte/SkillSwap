@@ -29,6 +29,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input } from '../../components/common/FormControls';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 import { AdminCreditsTab } from '../../components/admin/AdminCreditsTab';
 
@@ -153,18 +154,15 @@ export const AdminDashboardPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Badge variant="indigo" className="mb-2">
-          Admin Console
-        </Badge>
-        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-          Platform Administration &amp; Moderation
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-          Monitor community growth, manage users and categories, and review reports and reward
-          controls.
-        </p>
-      </div>
+      <PageHeroBanner
+        compact
+        livePulse
+        image="/images/resources-library.jpg"
+        imageAlt="Platform administration workspace"
+        eyebrow="Admin Console"
+        title="Platform Administration & Moderation"
+        subtitle="Monitor community growth, manage users and categories, and review reports and reward controls."
+      />
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">

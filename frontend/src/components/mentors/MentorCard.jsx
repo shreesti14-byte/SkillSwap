@@ -94,11 +94,13 @@ export const MentorCard = memo(
     }
 
     return (
-      <Card hover className="flex flex-col justify-between p-5">
+      <Card hover className="group flex flex-col justify-between p-5">
         <div>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <Avatar src={mentor.profileImage} name={mentor.fullName} size="md" />
+              <div className="rounded-full transition-transform duration-300 group-hover:scale-105">
+                <Avatar src={mentor.profileImage} name={mentor.fullName} size="md" />
+              </div>
               <div className="min-w-0">
                 <Link
                   to={`/profile/${mentor._id}`}

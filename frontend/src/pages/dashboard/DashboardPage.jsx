@@ -40,6 +40,7 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LevelBadge } from '../../components/common/LevelBadge';
+import { AnimatedCounter, RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, Skeleton } from '../../components/common/States';
 import { LearningProgressIllustration } from '../../components/brand/Illustrations';
 
@@ -119,93 +120,110 @@ export const DashboardPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner + Profile Completion */}
+      {/* Editorial Photo Welcome Banner + Profile Completion */}
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="flex flex-col justify-between p-6 lg:col-span-2">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-[24px] bg-[#13256B] p-6 text-white shadow-[0_18px_48px_rgba(19,37,107,0.18)] lg:col-span-2">
+          <img
+            src="/images/hero-mentorship.jpg"
+            alt="Mentorship workspace"
+            className="animate-hero-zoom absolute inset-0 h-full w-full object-cover object-center opacity-35"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-br from-[#0F1B4C]/92 via-[#172768]/84 to-[#1C3593]/70"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div>
-              <Badge variant="indigo" className="mb-2">
+              <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-100 backdrop-blur-md">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 {MODE_LABELS[user?.mode] || 'Member'} Mode
-              </Badge>
-              <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+              </span>
+              <h1 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
                 Welcome back, {user?.fullName?.split(' ')[0]}
               </h1>
-              <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
+              <p className="mt-1.5 max-w-lg text-sm text-indigo-100/90">
                 {user?.headline ||
                   'Track your mentorships, upcoming sessions, and personalized mentor matches.'}
               </p>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
               <Link to="/mentors">
-                <Button size="sm">
+                <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
                   <Compass className="h-4 w-4" />
                   Find Mentors
                 </Button>
               </Link>
               <Link to="/my-skills">
-                <Button variant="outline" size="sm">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                >
                   Manage Skills
                 </Button>
               </Link>
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3 dark:border-slate-800 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Active Mentorships</p>
-              <p className="mt-0.5 text-xl font-bold text-[#172033] tabular-nums dark:text-white">
-                {activeMentorships.length}
+          <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+              <p className="text-[11px] text-indigo-100">Active Mentorships</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
+                <AnimatedCounter value={activeMentorships.length} />
               </p>
             </div>
-            <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3 dark:border-indigo-900 dark:bg-indigo-950/40">
-              <p className="text-xs text-[#4338CA] dark:text-indigo-300">Incoming Pending</p>
-              <p className="mt-0.5 text-xl font-bold text-[#4338CA] tabular-nums dark:text-indigo-200">
-                {pendingIncoming.length}
+            <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-md">
+              <p className="text-[11px] text-indigo-100">Incoming Pending</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
+                <AnimatedCounter value={pendingIncoming.length} />
               </p>
             </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3 dark:border-slate-800 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Upcoming Sessions</p>
-              <p className="mt-0.5 text-xl font-bold text-[#172033] tabular-nums dark:text-white">
-                {upcomingSessions.length}
+            <div className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+              <p className="text-[11px] text-indigo-100">Upcoming Sessions</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
+                <AnimatedCounter value={upcomingSessions.length} />
               </p>
             </div>
-            <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-              <p className="text-xs text-[#15803D] dark:text-emerald-300">Learning Goals</p>
-              <p className="mt-0.5 text-xl font-bold text-[#15803D] tabular-nums dark:text-emerald-200">
-                {goals.length}
+            <div className="rounded-xl border border-emerald-300/30 bg-emerald-500/20 p-3 backdrop-blur-md">
+              <p className="text-[11px] text-emerald-100">Learning Goals</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
+                <AnimatedCounter value={goals.length} />
               </p>
             </div>
           </div>
-        </Card>
+        </div>
 
-        <Card className="flex flex-col justify-between p-6">
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#172033] dark:text-white">
-                Profile Completion
-              </h2>
-              <span className="text-sm font-bold text-[#4338CA] tabular-nums dark:text-indigo-400">
-                {completion}%
-              </span>
+        <RevealOnScroll delay={80} className="flex">
+          <Card className="flex w-full flex-col justify-between p-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[#172033] dark:text-white">
+                  Profile Completion
+                </h2>
+                <span className="text-sm font-bold text-[#4338CA] tabular-nums dark:text-indigo-400">
+                  <AnimatedCounter value={completion} suffix="%" />
+                </span>
+              </div>
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#1C3593] to-[#4338CA] transition-all duration-700"
+                  style={{ width: `${completion}%` }}
+                />
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+                {completion < 100
+                  ? 'Complete your bio, interests, and weekly availability to unlock stronger mentor matches.'
+                  : 'Your profile is 100% complete and ready for curated matches.'}
+              </p>
             </div>
-            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
-              <div
-                className="h-full rounded-full bg-[#4338CA] transition-all duration-500"
-                style={{ width: `${completion}%` }}
-              />
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
-              {completion < 100
-                ? 'Complete your bio, interests, and weekly availability to unlock stronger mentor matches.'
-                : 'Your profile is 100% complete and ready for curated matches.'}
-            </p>
-          </div>
-          <Link to="/my-profile" className="mt-4">
-            <Button variant="outline" size="sm" className="w-full">
-              Update Profile
-            </Button>
-          </Link>
-        </Card>
+            <Link to="/my-profile" className="mt-4">
+              <Button variant="outline" size="sm" className="w-full">
+                Update Profile
+              </Button>
+            </Link>
+          </Card>
+        </RevealOnScroll>
       </div>
 
       {/* Wallet, Level Progression & Quick Actions */}

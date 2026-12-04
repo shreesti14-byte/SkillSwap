@@ -12,6 +12,7 @@ import { Avatar } from '../../components/common/Avatar';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 
 const profileSchema = z.object({
   fullName: z.string().min(2, 'Full name is required').max(100),
@@ -105,22 +106,24 @@ export const MyProfilePage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            My Profile
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Keep your professional background, mentorship mode, and availability up to date.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
-          <span className="text-xs font-medium text-[#64748B]">Profile Completion</span>
-          <span className="text-sm font-bold text-[#4338CA] tabular-nums dark:text-indigo-400">
-            {user?.profileCompletion ?? 0}%
-          </span>
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/login-workspace.jpg"
+        imageAlt="Personal profile workspace"
+        eyebrow="Member Settings"
+        title="My Profile"
+        subtitle="Keep your professional background, mentorship mode, and weekly availability up to date for better matches."
+        rightContent={
+          <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-center backdrop-blur-md">
+            <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+              {user?.profileCompletion ?? 0}%
+            </p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+              Profile Complete
+            </p>
+          </div>
+        }
+      />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card className="p-6">

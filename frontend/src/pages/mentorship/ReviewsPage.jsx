@@ -15,6 +15,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
 
 const reviewSchema = z.object({
@@ -62,22 +63,25 @@ export const ReviewsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Reviews &amp; Feedback
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Rate completed mentorships and view genuine feedback from your community.
-          </p>
-        </div>
-        {pending.length > 0 && (
-          <Button onClick={() => openReviewModal()}>
-            <Star className="h-4 w-4" />
-            Write Review ({pending.length} pending)
-          </Button>
-        )}
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/mentors-community.jpg"
+        imageAlt="Community mentors celebrating feedback"
+        eyebrow="Verified Feedback"
+        title="Reviews & Feedback"
+        subtitle="Rate completed mentorships and view genuine peer reviews earned across finished sessions."
+        rightContent={
+          pending.length > 0 ? (
+            <Button
+              onClick={() => openReviewModal()}
+              className="bg-white text-[#1C3593] hover:bg-indigo-50"
+            >
+              <Star className="h-4 w-4 text-[#D97706]" />
+              Write Review ({pending.length} pending)
+            </Button>
+          ) : null
+        }
+      />
 
       {isLoading ? (
         <CardSkeleton count={3} />

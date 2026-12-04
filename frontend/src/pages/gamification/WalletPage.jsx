@@ -22,6 +22,8 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LevelBadge } from '../../components/common/LevelBadge';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { AnimatedCounter, RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState, Pagination } from '../../components/common/States';
 
 const TX_FILTERS = [
@@ -90,27 +92,33 @@ export const WalletPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            My Wallet
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Track your SkillSwap Credits, mentorship earnings, session bookings, and refunds.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/rewards">
-            <Button variant="outline" size="sm">
-              <Trophy className="h-4 w-4 text-[#D97706]" />
-              Explore Rewards
-            </Button>
-          </Link>
-          <Link to="/leaderboard">
-            <Button size="sm">View Leaderboard</Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/resources-library.jpg"
+        imageAlt="Curated learning workspace"
+        eyebrow="Credits & Economy"
+        title="My Wallet"
+        subtitle="Track your SkillSwap Credits, mentorship earnings, session bookings, and referral bonuses."
+        rightContent={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/rewards">
+              <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+                <Trophy className="h-4 w-4 text-[#D97706]" />
+                Explore Rewards
+              </Button>
+            </Link>
+            <Link to="/leaderboard">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+              >
+                Leaderboard
+              </Button>
+            </Link>
+          </div>
+        }
+      />
 
       {/* Balance Card + Referral */}
       <div className="grid gap-4 lg:grid-cols-3">

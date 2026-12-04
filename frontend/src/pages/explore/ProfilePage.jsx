@@ -175,107 +175,122 @@ export const ProfilePage = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Header Card */}
-      <Card className="p-6 sm:p-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Avatar src={profile.profileImage} name={profile.fullName} size="xl" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-                  {profile.fullName}
-                </h1>
-                <Badge variant="indigo">{MODE_LABELS[profile.mode]}</Badge>
-                <LevelBadge
-                  levelName={profile.levelName || profile.levelInfo?.currentLevel?.name || 'Beginner'}
-                />
-                <Badge variant="neutral" className="capitalize">
-                  {profile.experienceLevel}
-                </Badge>
+      {/* Header Card with Subtle Photo Cover */}
+      <Card className="overflow-hidden">
+        <div className="relative h-28 w-full overflow-hidden bg-[#13256B] sm:h-36">
+          <img
+            src="/images/mentors-community.jpg"
+            alt="Practitioners collaborating together"
+            className="animate-hero-zoom h-full w-full object-cover object-center opacity-45"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0F1B4C]/85 via-[#1C3593]/65 to-[#3730A3]/45"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="p-6 sm:p-8">
+          <div className="-mt-14 mb-4 flex flex-col gap-5 md:flex-row md:items-end md:justify-between sm:-mt-16">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="rounded-full bg-white p-1.5 shadow-lg dark:bg-slate-900 w-fit">
+                <Avatar src={profile.profileImage} name={profile.fullName} size="xl" />
               </div>
-              <p className="mt-1 text-base text-[#172033] dark:text-slate-300">
-                {profile.headline || profile.professionOrEducation}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400">
-                {profile.professionOrEducation && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Briefcase className="h-3.5 w-3.5" />
-                    {profile.professionOrEducation}
-                  </span>
-                )}
-                <span className="tabular-nums">{profile.yearsOfExperience || 0} yrs experience</span>
-                <StarRating rating={profile.averageRating} totalReviews={profile.totalReviews} />
+              <div className="pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
+                    {profile.fullName}
+                  </h1>
+                  <Badge variant="indigo">{MODE_LABELS[profile.mode]}</Badge>
+                  <LevelBadge
+                    levelName={profile.levelName || profile.levelInfo?.currentLevel?.name || 'Beginner'}
+                  />
+                  <Badge variant="neutral" className="capitalize">
+                    {profile.experienceLevel}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-base text-[#172033] dark:text-slate-300">
+                  {profile.headline || profile.professionOrEducation}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400">
+                  {profile.professionOrEducation && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Briefcase className="h-3.5 w-3.5" />
+                      {profile.professionOrEducation}
+                    </span>
+                  )}
+                  <span className="tabular-nums">{profile.yearsOfExperience || 0} yrs experience</span>
+                  <StarRating rating={profile.averageRating} totalReviews={profile.totalReviews} />
+                </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              {isOwnProfile ? (
+                <Link to="/my-profile">
+                  <Button variant="outline">Edit My Profile</Button>
+                </Link>
+              ) : (
+                <>
+                  {canRequestMentorship && (
+                    <Button onClick={handleOpenRequest}>
+                      <Send className="h-4 w-4" />
+                      Send Mentorship Request
+                    </Button>
+                  )}
+                  {isAuthenticated && ['mentor', 'both'].includes(profile.mode) && (
+                    <Button
+                      variant={isSaved ? 'secondary' : 'outline'}
+                      onClick={() => saveMutation.mutate()}
+                      loading={saveMutation.isPending}
+                    >
+                      <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+                      {isSaved ? 'Saved' : 'Save Mentor'}
+                    </Button>
+                  )}
+                  {isAuthenticated && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setReportOpen(true)}
+                      aria-label="Report user"
+                    >
+                      <Flag className="h-4 w-4 text-[#64748B]" />
+                    </Button>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            {isOwnProfile ? (
-              <Link to="/my-profile">
-                <Button variant="outline">Edit My Profile</Button>
-              </Link>
-            ) : (
-              <>
-                {canRequestMentorship && (
-                  <Button onClick={handleOpenRequest}>
-                    <Send className="h-4 w-4" />
-                    Send Mentorship Request
-                  </Button>
-                )}
-                {isAuthenticated && ['mentor', 'both'].includes(profile.mode) && (
-                  <Button
-                    variant={isSaved ? 'secondary' : 'outline'}
-                    onClick={() => saveMutation.mutate()}
-                    loading={saveMutation.isPending}
-                  >
-                    <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-                    {isSaved ? 'Saved' : 'Save Mentor'}
-                  </Button>
-                )}
-                {isAuthenticated && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setReportOpen(true)}
-                    aria-label="Report user"
-                  >
-                    <Flag className="h-4 w-4 text-[#64748B]" />
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        </div>
+          <p className="mt-4 text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
+            {profile.bio || 'No bio added yet.'}
+          </p>
 
-        <p className="mt-6 text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
-          {profile.bio || 'No bio added yet.'}
-        </p>
-
-        {/* Stats Row */}
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-5 dark:border-slate-800 sm:grid-cols-4">
-          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-[#64748B] dark:text-slate-400">Active Mentorships</p>
-            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-              {profile.stats?.activeMentorships ?? 0}
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-[#64748B] dark:text-slate-400">Completed Mentorships</p>
-            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-              {profile.stats?.completedMentorships ?? 0}
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-[#64748B] dark:text-slate-400">Average Rating</p>
-            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-              {profile.averageRating ? `${profile.averageRating.toFixed(1)} / 5` : 'New'}
-            </p>
-          </div>
-          <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-            <p className="text-xs text-[#64748B] dark:text-slate-400">Reviews</p>
-            <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-              {profile.stats?.totalReviews ?? 0}
-            </p>
+          {/* Stats Row */}
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-5 dark:border-slate-800 sm:grid-cols-4">
+            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+              <p className="text-xs text-[#64748B] dark:text-slate-400">Active Mentorships</p>
+              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
+                {profile.stats?.activeMentorships ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+              <p className="text-xs text-[#64748B] dark:text-slate-400">Completed Mentorships</p>
+              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
+                {profile.stats?.completedMentorships ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+              <p className="text-xs text-[#64748B] dark:text-slate-400">Average Rating</p>
+              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
+                {profile.averageRating ? `${profile.averageRating.toFixed(1)} / 5` : 'New'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
+              <p className="text-xs text-[#64748B] dark:text-slate-400">Reviews</p>
+              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
+                {profile.stats?.totalReviews ?? 0}
+              </p>
+            </div>
           </div>
         </div>
       </Card>

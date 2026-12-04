@@ -11,6 +11,8 @@ import { DAYS_OF_WEEK, EXPERIENCE_LEVELS, TIME_SLOTS } from '../../utils/constan
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Select } from '../../components/common/FormControls';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState, Pagination } from '../../components/common/States';
 import { MentorCard } from '../../components/mentors/MentorCard';
 
@@ -154,50 +156,54 @@ export const ExploreMentorsPage = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-400">
-            Mentor Directory
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
-            Explore Mentors
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Find experienced practitioners ready to share practical skills and structured guidance.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      <PageHeroBanner
+        livePulse
+        image="/images/mentors-community.jpg"
+        imageAlt="Practitioners discussing software architecture together"
+        eyebrow="Mentor Directory"
+        title="Explore Practicing Mentors"
+        subtitle="Filter by skill track, proficiency level, weekly slots, and verified peer reviews."
+        avatars={[
+          { src: '/avatars/marcus-chen.jpg', alt: 'Marcus Chen' },
+          { src: '/avatars/priya-nair.jpg', alt: 'Priya Nair' },
+          { src: '/avatars/sofia-alvarez.jpg', alt: 'Sofia Alvarez' },
+          { src: '/avatars/daniel-kim.jpg', alt: 'Daniel Kim' },
+        ]}
+        avatarNote={`${pagination.total ?? mentors.length} mentors available`}
+        rightContent={
+          <div className="inline-flex rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
               aria-pressed={viewMode === 'grid'}
-              className={`rounded-lg p-1.5 cursor-pointer transition-colors ${
+              className={`rounded-xl px-3 py-1.5 cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-semibold ${
                 viewMode === 'grid'
-                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
+                  ? 'bg-white text-[#1C3593] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <LayoutGrid className="h-4 w-4" />
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Grid
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="List view"
               aria-pressed={viewMode === 'list'}
-              className={`rounded-lg p-1.5 cursor-pointer transition-colors ${
+              className={`rounded-xl px-3 py-1.5 cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-semibold ${
                 viewMode === 'list'
-                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-[#64748B] hover:text-[#172033] dark:text-slate-400'
+                  ? 'bg-white text-[#1C3593] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <List className="h-4 w-4" />
+              <List className="h-3.5 w-3.5" />
+              List
             </button>
           </div>
-        </div>
-      </div>
+        }
+        className="mb-6"
+      />
 
       {/* Filter Toolbar */}
       <Card className="mb-6 p-4 sm:p-5">
@@ -401,15 +407,16 @@ export const ExploreMentorsPage = () => {
                 : 'flex flex-col gap-4'
             }
           >
-            {mentors.map((mentor) => (
-              <MentorCard
-                key={mentor._id}
-                mentor={mentor}
-                viewMode={viewMode}
-                isSaved={savedIds.has(mentor._id)}
-                saving={savingMentorId === mentor._id}
-                onToggleSave={handleToggleSave}
-              />
+            {mentors.map((mentor, idx) => (
+              <RevealOnScroll key={mentor._id} delay={Math.min(idx * 45, 240)}>
+                <MentorCard
+                  mentor={mentor}
+                  viewMode={viewMode}
+                  isSaved={savedIds.has(mentor._id)}
+                  saving={savingMentorId === mentor._id}
+                  onToggleSave={handleToggleSave}
+                />
+              </RevealOnScroll>
             ))}
           </div>
 

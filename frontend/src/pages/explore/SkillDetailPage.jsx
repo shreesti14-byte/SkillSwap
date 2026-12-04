@@ -7,8 +7,9 @@ import { Avatar } from '../../components/common/Avatar';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { AnimatedCounter, RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
-import { SkillDomainIcon, SkillDomainVisualBanner } from '../../components/brand/SkillVisuals';
+import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
 export const SkillDetailPage = () => {
   const { slug } = useParams();
@@ -49,41 +50,57 @@ export const SkillDetailPage = () => {
         Back to Explore Skills
       </Link>
 
-      <Card className="mb-8 p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
+      <div className="relative mb-8 overflow-hidden rounded-[24px] bg-[#13256B] p-6 text-white shadow-[0_16px_42px_rgba(19,37,107,0.16)] sm:p-8">
+        <img
+          src="/images/skills-workshop.jpg"
+          alt="Hands working on wireframes and study notebooks"
+          className="animate-hero-zoom absolute inset-0 h-full w-full object-cover object-center opacity-35"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#0F1B4C]/92 via-[#172768]/85 to-[#1C3593]/65"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
-            <SkillDomainIcon categoryName={skill?.category?.name} skillName={skill?.name} size="lg" />
+            <div className="rounded-2xl bg-white/95 p-1 shadow-md">
+              <SkillDomainIcon categoryName={skill?.category?.name} skillName={skill?.name} size="lg" />
+            </div>
             <div>
-              <Badge variant="indigo" className="mb-2">
+              <span className="mb-2 inline-flex rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-100 backdrop-blur-md">
                 {skill?.category?.name || 'Skill Track'}
-              </Badge>
-              <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
+              </span>
+              <h1 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
                 {skill?.name}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm text-[#64748B] dark:text-slate-300">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-indigo-100/90">
                 {skill?.description ||
                   skill?.category?.description ||
                   'Connect with mentors teaching this skill or find peers learning alongside you.'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <SkillDomainVisualBanner categoryName={skill?.category?.name} skillName={skill?.name} />
-            <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-4 py-2.5 text-center dark:border-indigo-900 dark:bg-indigo-950/50">
-              <p className="text-xl font-bold text-[#4338CA] tabular-nums dark:text-indigo-300">
-                {mentors.length}
+
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="rounded-2xl border border-white/20 bg-white/15 px-5 py-3 text-center backdrop-blur-md">
+              <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+                <AnimatedCounter value={mentors.length} />
               </p>
-              <p className="text-xs text-[#4338CA] dark:text-indigo-400">Mentors</p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+                Mentors
+              </p>
             </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] px-4 py-2.5 text-center dark:border-slate-700 dark:bg-slate-800">
-              <p className="text-xl font-bold text-[#172033] tabular-nums dark:text-white">
-                {learners.length}
+            <div className="rounded-2xl border border-white/20 bg-white/10 px-5 py-3 text-center backdrop-blur-md">
+              <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+                <AnimatedCounter value={learners.length} />
               </p>
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Learners</p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+                Learners
+              </p>
             </div>
           </div>
         </div>
-      </Card>
+      </div>
 
       <div className="space-y-8">
         {/* Mentors Teaching This Skill */}

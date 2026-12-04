@@ -7,6 +7,8 @@ import { getErrorMessage } from '../../services/api';
 import { formatDateTime } from '../../utils/constants';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 export const NotificationsPage = () => {
@@ -38,27 +40,28 @@ export const NotificationsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Notifications
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] tabular-nums dark:text-slate-400">
-            Stay updated on requests, sessions, and new reviews ({unreadCount} unread).
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            loading={markAllMutation.isPending}
-            onClick={() => markAllMutation.mutate()}
-          >
-            <CheckCheck className="h-4 w-4" />
-            Mark all as read
-          </Button>
-        )}
-      </div>
+      <PageHeroBanner
+        compact
+        livePulse={unreadCount > 0}
+        image="/images/login-workspace.jpg"
+        imageAlt="Study desk workspace"
+        eyebrow="Activity Feed"
+        title="Notifications"
+        subtitle={`Stay updated on requests, 1:1 sessions, milestone checks, and new reviews (${unreadCount} unread).`}
+        rightContent={
+          unreadCount > 0 ? (
+            <Button
+              size="sm"
+              loading={markAllMutation.isPending}
+              onClick={() => markAllMutation.mutate()}
+              className="bg-white text-[#1C3593] hover:bg-indigo-50"
+            >
+              <CheckCheck className="h-4 w-4" />
+              Mark all as read
+            </Button>
+          ) : null
+        }
+      />
 
       {isLoading ? (
         <CardSkeleton count={3} />

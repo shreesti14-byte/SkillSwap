@@ -5,6 +5,8 @@ import { useToast } from '../../context/ToastContext';
 import { engagementService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
 import { Button } from '../../components/common/Button';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 import { MentorCard } from '../../components/mentors/MentorCard';
 
@@ -30,14 +32,21 @@ export const SavedMentorsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-          Saved Mentors
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-          Mentors you have bookmarked for future learning goals.
-        </p>
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/mentors-community.jpg"
+        imageAlt="Mentors collaborating together"
+        eyebrow="Saved Shortlist"
+        title="Saved Mentors"
+        subtitle="Practitioners you have bookmarked for upcoming learning goals and 1:1 sessions."
+        rightContent={
+          <Link to="/mentors">
+            <Button className="bg-white text-[#1C3593] hover:bg-indigo-50">
+              Browse More Mentors
+            </Button>
+          </Link>
+        }
+      />
 
       {isLoading ? (
         <CardSkeleton count={3} />
@@ -57,14 +66,15 @@ export const SavedMentorsPage = () => {
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {mentors.map((mentor) => (
-            <MentorCard
-              key={mentor._id}
-              mentor={mentor}
-              isSaved
-              saving={removeMutation.isPending}
-              onToggleSave={(id) => removeMutation.mutate(id)}
-            />
+          {mentors.map((mentor, idx) => (
+            <RevealOnScroll key={mentor._id} delay={Math.min(idx * 60, 240)}>
+              <MentorCard
+                mentor={mentor}
+                isSaved
+                saving={removeMutation.isPending}
+                onToggleSave={(id) => removeMutation.mutate(id)}
+              />
+            </RevealOnScroll>
           ))}
         </div>
       )}

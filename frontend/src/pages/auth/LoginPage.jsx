@@ -2,12 +2,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { LogIn } from 'lucide-react';
+import { Check, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../services/api';
 import { Button } from '../../components/common/Button';
-import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/FormControls';
 import { SkillSwapLogo } from '../../components/brand/SkillSwapLogo';
 
@@ -46,19 +45,65 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <SkillSwapLogo size="lg" showWordmark={false} className="mb-3" />
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            Welcome back to SkillSwap
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Learn together. Grow together. Sign in to continue your mentorships.
-          </p>
+    <div className="min-h-[calc(100vh-4rem)] bg-white dark:bg-slate-950">
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
+        {/* Left Editorial Photo Panel */}
+        <div className="hidden lg:col-span-5 lg:block">
+          <div className="relative overflow-hidden rounded-[28px] bg-[#13256B] shadow-[0_20px_50px_rgba(19,37,107,0.16)]">
+            <img
+              src="/images/login-workspace.jpg"
+              alt="Practitioner working in a sunlit minimalist study space"
+              className="animate-hero-zoom aspect-[4/5] w-full object-cover object-center"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#172033]/35 to-transparent"
+              aria-hidden="true"
+            />
+            <div className="absolute inset-x-0 bottom-0 p-7 text-white">
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur-md">
+                <Check className="h-3.5 w-3.5 text-emerald-300" />
+                Live Mentorship Workspaces
+              </div>
+              <p className="font-display text-lg font-semibold leading-snug">
+                Pick up right where you left off—your sessions, milestones, and community credits
+                stay synced in one calm space.
+              </p>
+              <div className="mt-4 flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  <img
+                    src="/avatars/marcus-chen.jpg"
+                    alt="Marcus Chen"
+                    className="h-7 w-7 rounded-full border-2 border-[#172033] object-cover"
+                  />
+                  <img
+                    src="/avatars/priya-nair.jpg"
+                    alt="Priya Nair"
+                    className="h-7 w-7 rounded-full border-2 border-[#172033] object-cover"
+                  />
+                  <img
+                    src="/avatars/sofia-alvarez.jpg"
+                    alt="Sofia Alvarez"
+                    className="h-7 w-7 rounded-full border-2 border-[#172033] object-cover"
+                  />
+                </div>
+                <span className="text-xs text-white/85">Active practitioners waiting inside</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <Card className="p-6 sm:p-8">
+        {/* Right Clean Sign-in Form */}
+        <div className="animate-fade-soft mx-auto w-full max-w-md lg:col-span-7">
+          <div className="mb-7">
+            <SkillSwapLogo size="md" showWordmark={false} className="mb-4" />
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#172033] dark:text-white">
+              Welcome back
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#64748B] dark:text-slate-400">
+              Sign in to manage your 1:1 sessions, track milestones, and connect with mentors.
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {errors.root && (
               <div
@@ -87,30 +132,33 @@ export const LoginPage = () => {
               {...register('password')}
             />
 
-            <Button type="submit" loading={isSubmitting} className="w-full">
-              <LogIn className="h-4 w-4" />
-              Sign in
-            </Button>
+            <div className="pt-1">
+              <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+                <LogIn className="h-4 w-4" />
+                Sign in to SkillSwap
+              </Button>
+            </div>
           </form>
 
-          <div className="mt-6 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3.5 text-xs text-[#64748B] dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+          <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 text-xs text-[#64748B] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <p className="font-semibold text-[#172033] dark:text-slate-100">
-              Testing with demo accounts?
+              Demo preview accounts
             </p>
-            <p className="mt-1">
-              Seeded learner (<code className="font-mono text-[#4338CA] dark:text-indigo-300">learner@skillswap.demo</code>), mentor (
-              <code className="font-mono text-[#4338CA] dark:text-indigo-300">mentor@skillswap.demo</code>), and admin (
-              <code className="font-mono text-[#4338CA] dark:text-indigo-300">admin@skillswap.demo</code>) credentials are in the README.
+            <p className="mt-1 leading-relaxed">
+              Try <code className="font-mono text-[#4338CA] dark:text-indigo-300">learner@skillswap.demo</code>,{' '}
+              <code className="font-mono text-[#4338CA] dark:text-indigo-300">mentor@skillswap.demo</code>, or{' '}
+              <code className="font-mono text-[#4338CA] dark:text-indigo-300">admin@skillswap.demo</code>{' '}
+              (credentials in project README).
             </p>
           </div>
-        </Card>
 
-        <p className="text-center text-sm text-[#64748B] dark:text-slate-400">
-          New to SkillSwap?{' '}
-          <Link to="/signup" className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400">
-            Create an account
-          </Link>
-        </p>
+          <p className="mt-6 text-sm text-[#64748B] dark:text-slate-400">
+            New to SkillSwap?{' '}
+            <Link to="/signup" className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400">
+              Create a free account
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

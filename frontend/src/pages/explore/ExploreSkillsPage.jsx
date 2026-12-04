@@ -6,6 +6,8 @@ import { skillService } from '../../services/skillSwapService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 import { SkillDomainIcon, SkillDomainVisualBanner } from '../../components/brand/SkillVisuals';
 import { getErrorMessage } from '../../services/api';
@@ -35,17 +37,26 @@ export const ExploreSkillsPage = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-400">
-          Skill Catalog
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-bold text-[#172033] dark:text-white sm:text-3xl">
-          Explore Skills &amp; Tracks
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-          Browse skills across programming, design, marketing, communication, and business.
-        </p>
-      </div>
+      <PageHeroBanner
+        image="/images/skills-workshop.jpg"
+        imageAlt="Hands reviewing wireframes and notebooks on an oak desk"
+        eyebrow="Skill Catalog"
+        title="Explore Skills & Tracks"
+        subtitle="Browse hands-on mentorship tracks across engineering, UI/UX design, cloud architecture, data, and communication."
+        rightContent={
+          <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-md">
+            <div className="text-right">
+              <p className="font-display text-2xl font-extrabold tabular-nums text-white">
+                {skills.length}
+              </p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+                Active Tracks
+              </p>
+            </div>
+          </div>
+        }
+        className="mb-6"
+      />
 
       {/* Category Pills & Search */}
       <Card className="mb-6 p-4 sm:p-5">
@@ -108,9 +119,10 @@ export const ExploreSkillsPage = () => {
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {skills.map((skill) => (
-            <Link key={skill.slug} to={`/skills/${skill.slug}`}>
-              <Card hover className="flex h-full flex-col justify-between p-5">
+          {skills.map((skill, idx) => (
+            <RevealOnScroll key={skill.slug} delay={Math.min(idx * 45, 240)}>
+              <Link to={`/skills/${skill.slug}`} className="block h-full">
+                <Card hover className="flex h-full flex-col justify-between p-5">
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -154,6 +166,7 @@ export const ExploreSkillsPage = () => {
                 </div>
               </Card>
             </Link>
+            </RevealOnScroll>
           ))}
         </div>
       )}

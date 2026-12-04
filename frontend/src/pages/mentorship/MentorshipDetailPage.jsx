@@ -224,40 +224,54 @@ export const MentorshipDetailPage = () => {
         Back to My Mentorships
       </Link>
 
-      {/* Header */}
-      <Card className="p-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-          <div className="flex items-start gap-4">
-            <Avatar src={partner?.profileImage} name={partner?.fullName} size="lg" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-xl font-bold text-[#172033] dark:text-white sm:text-2xl">
-                  {mentorship.skillName} Mentorship
-                </h1>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                    STATUS_COLORS[mentorship.status]
-                  }`}
-                >
-                  {mentorship.status}
-                </span>
+      {/* Header with Subtle Photo Cover */}
+      <Card className="overflow-hidden">
+        <div className="relative h-24 w-full overflow-hidden bg-[#13256B] sm:h-28">
+          <img
+            src="/images/skills-workshop.jpg"
+            alt="Mentorship workspace background"
+            className="animate-hero-zoom h-full w-full object-cover object-center opacity-40"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0F1B4C]/90 via-[#1C3593]/65 to-[#3730A3]/45"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="p-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+            <div className="flex items-start gap-4">
+              <div className="-mt-12 rounded-full bg-white p-1 shadow-md dark:bg-slate-900">
+                <Avatar src={partner?.profileImage} name={partner?.fullName} size="lg" />
               </div>
-              <p className="mt-1 text-sm text-[#64748B] tabular-nums dark:text-slate-300">
-                {isMentor ? 'Mentoring' : 'Learning with'}{' '}
-                <Link
-                  to={`/profile/${partner?._id}`}
-                  className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
-                >
-                  {partner?.fullName}
-                </Link>{' '}
-                • Started {formatDate(mentorship.startedAt)}
-              </p>
-              <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
-                <span className="font-medium text-[#172033] dark:text-slate-200">Objective:</span>{' '}
-                {mentorship.learningObjective}
-              </p>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-xl font-bold text-[#172033] dark:text-white sm:text-2xl">
+                    {mentorship.skillName} Mentorship
+                  </h1>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                      STATUS_COLORS[mentorship.status]
+                    }`}
+                  >
+                    {mentorship.status}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-[#64748B] tabular-nums dark:text-slate-300">
+                  {isMentor ? 'Mentoring' : 'Learning with'}{' '}
+                  <Link
+                    to={`/profile/${partner?._id}`}
+                    className="font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
+                  >
+                    {partner?.fullName}
+                  </Link>{' '}
+                  • Started {formatDate(mentorship.startedAt)}
+                </p>
+                <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
+                  <span className="font-medium text-[#172033] dark:text-slate-200">Objective:</span>{' '}
+                  {mentorship.learningObjective}
+                </p>
+              </div>
             </div>
-          </div>
 
           <div className="flex flex-wrap gap-2">
             {mentorship.status === 'Active' && (
@@ -290,6 +304,7 @@ export const MentorshipDetailPage = () => {
                 Leave Mentor Review
               </Button>
             )}
+            </div>
           </div>
         </div>
       </Card>

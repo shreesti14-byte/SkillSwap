@@ -15,6 +15,7 @@ import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
+import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { EmptyState } from '../../components/common/States';
 import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
@@ -196,26 +197,33 @@ export const MySkillsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-            My Skills
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-            Manage the skills you can mentor others on and the skills you want to learn.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => openAddModal('learn')}>
-            <Plus className="h-4 w-4" />
-            Add Skill to Learn
-          </Button>
-          <Button onClick={() => openAddModal('teach')}>
-            <Plus className="h-4 w-4" />
-            Add Skill to Teach
-          </Button>
-        </div>
-      </div>
+      <PageHeroBanner
+        compact
+        image="/images/skills-workshop.jpg"
+        imageAlt="Skill tracks and notes"
+        eyebrow="Skill Portfolio"
+        title="My Skills"
+        subtitle="Manage the skills you can mentor others on and the skills you are actively learning."
+        rightContent={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => openAddModal('learn')}
+              className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+            >
+              <Plus className="h-4 w-4" />
+              Add Skill to Learn
+            </Button>
+            <Button
+              onClick={() => openAddModal('teach')}
+              className="bg-white text-[#1C3593] hover:bg-indigo-50"
+            >
+              <Plus className="h-4 w-4" />
+              Add Skill to Teach
+            </Button>
+          </div>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
