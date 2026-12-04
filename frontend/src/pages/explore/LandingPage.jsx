@@ -554,96 +554,55 @@ export const LandingPage = () => {
               ref={skillsTrackRef}
               className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4"
             >
-              {filteredSkills.map((skill, idx) => {
-                const isFeatured = idx % 4 === 3;
-                return (
-                  <Link
-                    key={skill.slug}
-                    to={`/skills/${skill.slug}`}
-                    className={`group flex w-[290px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:w-[310px] ${
-                      isFeatured
-                        ? 'border-[#1C3593] bg-[#142874] text-white shadow-md'
-                        : 'border-[#E5E7EB] bg-white text-[#172033] dark:border-slate-800 dark:bg-slate-900 dark:text-white'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            isFeatured
-                              ? 'border border-white/25 bg-white/10 text-white'
-                              : 'border border-[#E5E7EB] bg-[#F8F9FC] text-[#64748B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          {skill.category?.name || 'General'}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                            isFeatured
-                              ? 'bg-white/15 text-indigo-100'
-                              : 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/70 dark:text-indigo-300'
-                          }`}
-                        >
-                          {skill.mentorCount} mentor{skill.mentorCount === 1 ? '' : 's'}
-                        </span>
-                      </div>
-
-                      <h3
-                        className={`mt-4 font-display text-lg font-bold leading-snug ${
-                          isFeatured ? 'text-white' : 'text-[#172033] dark:text-white'
-                        }`}
-                      >
-                        {skill.name}
-                      </h3>
-                      <p
-                        className={`mt-2 line-clamp-2 text-xs leading-relaxed ${
-                          isFeatured ? 'text-indigo-100/90' : 'text-[#64748B] dark:text-slate-400'
-                        }`}
-                      >
-                        {skill.sampleDescription ||
-                          'Guided 1:1 sessions, architecture feedback, and milestone coaching.'}
-                      </p>
+              {filteredSkills.map((skill) => (
+                <Link
+                  key={skill.slug}
+                  to={`/skills/${skill.slug}`}
+                  className="group flex w-[290px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 text-[#172033] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:border-[#142874] hover:bg-[#142874] hover:text-white hover:shadow-xl focus-visible:-translate-y-1.5 focus-visible:border-[#142874] focus-visible:bg-[#142874] focus-visible:text-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-[#1C3593] dark:hover:bg-[#142874] sm:w-[310px]"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full border border-[#E5E7EB] bg-[#F8F9FC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B] transition-colors duration-300 group-hover:border-white/25 group-hover:bg-white/10 group-hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {skill.category?.name || 'General'}
+                      </span>
+                      <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4338CA] tabular-nums transition-colors duration-300 group-hover:bg-white/15 group-hover:text-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300">
+                        {skill.mentorCount} mentor{skill.mentorCount === 1 ? '' : 's'}
+                      </span>
                     </div>
 
-                    {/* Visual Cover Band + Action Pill */}
-                    <div className="mt-6">
-                      <div
-                        className={`relative flex items-center justify-between overflow-hidden rounded-xl p-4 transition-colors ${
-                          isFeatured
-                            ? 'bg-white/10'
-                            : 'bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF]/70 to-[#F8F9FC] dark:from-slate-800 dark:to-slate-800/70'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
+                    <h3 className="mt-4 font-display text-lg font-bold leading-snug text-[#172033] transition-colors duration-300 group-hover:text-white dark:text-white">
+                      {skill.name}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#64748B] transition-colors duration-300 group-hover:text-indigo-100/90 dark:text-slate-400">
+                      {skill.sampleDescription ||
+                        'Guided 1:1 sessions, architecture feedback, and milestone coaching.'}
+                    </p>
+                  </div>
+
+                  {/* Visual Cover Band + Action Pill */}
+                  <div className="mt-6">
+                    <div className="relative flex items-center justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#EEF2FF] via-[#E0E7FF]/70 to-[#F8F9FC] p-4 transition-colors duration-300 group-hover:bg-white/10 group-hover:bg-none dark:from-slate-800 dark:to-slate-800/70">
+                      <div className="flex items-center gap-2.5">
+                        <div className="rounded-lg transition-colors duration-300 group-hover:bg-white">
                           <SkillDomainIcon
                             categoryName={skill.category?.name}
                             skillName={skill.name}
                             size="sm"
                           />
-                          <span
-                            className={`text-xs font-semibold ${
-                              isFeatured ? 'text-white' : 'text-[#172033] dark:text-slate-200'
-                            }`}
-                          >
-                            1:1 Mentorship
-                          </span>
                         </div>
-
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-transform duration-300 group-hover:translate-x-0.5 ${
-                            isFeatured
-                              ? 'bg-white text-[#142874]'
-                              : 'bg-[#1C3593] text-white'
-                          }`}
-                        >
-                          Explore
-                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        <span className="text-xs font-semibold text-[#172033] transition-colors duration-300 group-hover:text-white dark:text-slate-200">
+                          1:1 Mentorship
                         </span>
                       </div>
+
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1C3593] px-3 py-1.5 text-xs font-semibold text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-white group-hover:text-[#142874]">
+                        Explore
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
                     </div>
-                  </Link>
-                );
-              })}
+                  </div>
+                </Link>
+              ))}
             </div>
           </RevealOnScroll>
         </div>
