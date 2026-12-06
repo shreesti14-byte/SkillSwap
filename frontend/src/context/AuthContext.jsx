@@ -57,6 +57,16 @@ export const AuthProvider = ({ children }) => {
     [applyAuthData, queryClient]
   );
 
+  const googleLogin = useCallback(
+    async (payload) => {
+      const { data } = await api.post('/auth/google', payload);
+      applyAuthData(data);
+      queryClient.clear();
+      return data;
+    },
+    [applyAuthData, queryClient]
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -82,6 +92,7 @@ export const AuthProvider = ({ children }) => {
     isAdmin: user?.role === 'admin',
     login,
     signup,
+    googleLogin,
     logout,
     refreshAuth,
   };

@@ -58,6 +58,17 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const googleAuthSchema = z
+  .object({
+    credential: z.string().min(10).optional(),
+    accessToken: z.string().min(10).optional(),
+    mode: z.enum(['mentor', 'learner', 'both']).optional().default('learner'),
+    referralCode: z.string().max(40).optional().default(''),
+  })
+  .refine((data) => Boolean(data.credential || data.accessToken), {
+    message: 'Google credential or access token is required',
+  });
+
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
   mode: z.enum(['mentor', 'learner', 'both']).optional(),

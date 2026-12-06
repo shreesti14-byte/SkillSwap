@@ -5,6 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { slugify } from '../utils/slugify.js';
 import { clearAuthCookie, setAuthCookie, signToken } from '../utils/jwt.js';
+import { env } from '../config/env.js';
 import {
   checkAndAwardProfileCompletion,
   checkAndAwardReferral,
@@ -150,6 +151,13 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid email or password.');
   }
 
+  if (user.authProvider === 'google' && !user.password) {
+    throw new ApiError(
+      400,
+      'This account uses Google Sign-In. Please click "Continue with Google".'
+    );
+  }
+
   const isMatch = await user.comparePassword(password);
   if (!isMatch) {
     throw new ApiError(401, 'Invalid email or password.');
@@ -182,6 +190,146 @@ export const getMe = asyncHandler(async (req, res) => {
   const payload = await buildAuthResponse(req.user);
   res.json({
     success: true,
+    ...payload,
+  });
+});
+
+export const getGoogleConfig = asyncHandler(async (_req, res) => {
+  res.json({
+    success: true,
+    configured: Boolean(env.googleClientId),
+    clientId: env.googleClientId || '',
+  });
+});
+
+const verifyGoogleProfile = async ({ credential, accessToken }) => {
+  if (credential) {
+    const tokenRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    if (!tokenRes.ok) {
+      throw new ApiError(401, 'Invalid Google credential token.');
+    }
+    const info = await tokenRes.json();
+    if (info.aud !== env.googleClientId) {
+      throw new ApiError(401, 'Google token audience mismatch.');
+    }
+    if (info.email_verified !== 'true' && info.email_verified !== true) {
+      throw new ApiError(401, 'Google account email is not verified.');
+    }
+    return {
+      googleId: info.sub,
+      email: info.email,
+      fullName: info.name || info.email?.split('@')[0] || 'SkillSwap Member',
+      profileImage: info.picture || '',
+    };
+  }
+
+  const tokenInfoRes = await fetch(
+    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+  );
+  if (!tokenInfoRes.ok) {
+    throw new ApiError(401, 'Invalid or expired Google access token.');
+  }
+  const tokenInfo = await tokenInfoRes.json();
+  if (tokenInfo.aud !== env.googleClientId && tokenInfo.azp !== env.googleClientId) {
+    throw new ApiError(401, 'Google token client ID mismatch.');
+  }
+
+  const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!userInfoRes.ok) {
+    throw new ApiError(401, 'Unable to read Google profile details.');
+  }
+  const profile = await userInfoRes.json();
+  if (!profile.email || !profile.email_verified) {
+    throw new ApiError(401, 'Google account email is not verified.');
+  }
+
+  return {
+    googleId: profile.sub,
+    email: profile.email,
+    fullName: profile.name || profile.email.split('@')[0] || 'SkillSwap Member',
+    profileImage: profile.picture || '',
+  };
+};
+
+export const googleAuth = asyncHandler(async (req, res) => {
+  if (!env.googleClientId) {
+    throw new ApiError(
+      501,
+      'Google Sign-In is not configured on the server yet. Add GOOGLE_CLIENT_ID to your backend environment.'
+    );
+  }
+
+  const { credential, accessToken, mode = 'learner', referralCode = '' } = req.body;
+  const googleProfile = await verifyGoogleProfile({ credential, accessToken });
+  const normalizedEmail = googleProfile.email.toLowerCase();
+
+  let user = await User.findOne({
+    $or: [{ googleId: googleProfile.googleId }, { email: normalizedEmail }],
+  });
+
+  let isNewUser = false;
+
+  if (user) {
+    if (user.status === 'suspended') {
+      throw new ApiError(403, 'Your account has been suspended. Please contact an administrator.');
+    }
+    let changed = false;
+    if (!user.googleId) {
+      user.googleId = googleProfile.googleId;
+      changed = true;
+    }
+    if (!user.profileImage && googleProfile.profileImage) {
+      user.profileImage = googleProfile.profileImage;
+      changed = true;
+    }
+    if (changed) await user.save();
+  } else {
+    isNewUser = true;
+    let referrerId = null;
+    if (referralCode && referralCode.trim()) {
+      const referrer = await User.findOne({
+        referralCode: referralCode.trim().toUpperCase(),
+        status: 'active',
+      }).select('_id');
+      if (referrer) {
+        referrerId = referrer._id;
+      }
+    }
+
+    user = await User.create({
+      fullName: googleProfile.fullName,
+      email: normalizedEmail,
+      authProvider: 'google',
+      googleId: googleProfile.googleId,
+      profileImage: googleProfile.profileImage,
+      mode,
+      isVerified: true,
+      referredBy: referrerId,
+    });
+
+    await getOrCreateWallet(user._id);
+    if (referrerId) {
+      await checkAndAwardReferral(user._id);
+      await evaluateUserAchievements(referrerId);
+    }
+    await evaluateUserAchievements(user._id);
+  }
+
+  const refreshedUser = await User.findById(user._id);
+  const token = signToken({ userId: refreshedUser._id, role: refreshedUser.role });
+  setAuthCookie(res, token);
+
+  const payload = await buildAuthResponse(refreshedUser);
+  res.status(isNewUser ? 201 : 200).json({
+    success: true,
+    isNewUser,
+    message: isNewUser
+      ? 'Welcome to SkillSwap! Your Google account is connected.'
+      : 'Signed in with Google.',
     ...payload,
   });
 });

@@ -22,6 +22,7 @@ import { DAYS_OF_WEEK, EXPERIENCE_LEVELS, TIME_SLOTS, USER_MODES } from '../../u
 import { Button } from '../../components/common/Button';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { SkillSwapLogo } from '../../components/brand/SkillSwapLogo';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 
 const basicAccountSchema = z.object({
   fullName: z.string().min(2, 'Please enter your full name').max(100),
@@ -374,7 +375,23 @@ export const SignupPage = () => {
               to personalize your feed.
             </p>
 
-            <form onSubmit={handleSubmit(handleBasicSubmit)} className="mt-7 space-y-4">
+            <div className="mt-6 space-y-4">
+              <GoogleAuthButton
+                mode={watch('mode') || 'learner'}
+                referralCode={watch('referralCode') || ''}
+                label="Continue with Google"
+              />
+
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-[#E5E7EB] dark:border-slate-800" />
+                <span className="mx-3 shrink-0 text-xs font-medium text-[#64748B]">
+                  or continue with email
+                </span>
+                <div className="flex-grow border-t border-[#E5E7EB] dark:border-slate-800" />
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit(handleBasicSubmit)} className="mt-4 space-y-4">
               <Input
                 label="Full name"
                 placeholder="Shreesti Panda"
@@ -566,18 +583,18 @@ export const SignupPage = () => {
                   </div>
                 )}
 
-                <div className="grid gap-4 pt-1 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
+                <div className="space-y-4 pt-1">
+                  <div>
                     <label className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-200">
                       Experience level
                     </label>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="flex flex-wrap gap-2">
                       {EXPERIENCE_LEVELS.map((lvl) => (
                         <button
                           key={lvl.value}
                           type="button"
                           onClick={() => setExperienceLevel(lvl.value)}
-                          className={`rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                             experienceLevel === lvl.value
                               ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-200'
                               : 'border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -588,14 +605,16 @@ export const SignupPage = () => {
                       ))}
                     </div>
                   </div>
-                  <Input
-                    label="Years"
-                    type="number"
-                    min="0"
-                    max="60"
-                    value={yearsOfExperience}
-                    onChange={(e) => setYearsOfExperience(e.target.value)}
-                  />
+                  <div className="max-w-[160px]">
+                    <Input
+                      label="Years of experience"
+                      type="number"
+                      min="0"
+                      max="60"
+                      value={yearsOfExperience}
+                      onChange={(e) => setYearsOfExperience(e.target.value)}
+                    />
+                  </div>
                 </div>
 
                 {step1Error && (

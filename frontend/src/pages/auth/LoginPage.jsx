@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../services/api';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/FormControls';
 import { SkillSwapLogo } from '../../components/brand/SkillSwapLogo';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -104,7 +105,19 @@ export const LoginPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-4">
+            <GoogleAuthButton redirectTo={from} />
+
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-[#E5E7EB] dark:border-slate-800" />
+              <span className="mx-3 shrink-0 text-xs font-medium text-[#64748B]">
+                or sign in with email
+              </span>
+              <div className="flex-grow border-t border-[#E5E7EB] dark:border-slate-800" />
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
             {errors.root && (
               <div
                 role="alert"
