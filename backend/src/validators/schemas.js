@@ -72,14 +72,74 @@ export const googleAuthSchema = z
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
   mode: z.enum(['mentor', 'learner', 'both']).optional(),
-  profileImage: z.string().max(500).optional(),
+  profileImage: z
+    .string()
+    .max(350000, 'Profile image is too large. Please choose a smaller photo.')
+    .refine(
+      (val) =>
+        !val ||
+        val.startsWith('http://') ||
+        val.startsWith('https://') ||
+        val.startsWith('/') ||
+        /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(val),
+      'Invalid profile image format'
+    )
+    .optional(),
   headline: z.string().max(140).optional(),
+  designation: z.string().max(120).optional(),
+  company: z.string().max(120).optional(),
+  location: z.string().max(120).optional(),
   bio: z.string().max(1200).optional(),
+  teachingApproach: z.string().max(1000).optional(),
   professionOrEducation: z.string().max(150).optional(),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced', 'expert']).optional(),
   yearsOfExperience: z.coerce.number().min(0).max(60).optional(),
   interests: z.array(z.string().max(60)).optional(),
   availability: availabilitySchema,
+  socialLinks: z
+    .object({
+      linkedin: z.string().max(300).optional().default(''),
+      portfolio: z.string().max(300).optional().default(''),
+      github: z.string().max(300).optional().default(''),
+    })
+    .optional(),
+  experiences: z
+    .array(
+      z.object({
+        role: z.string().max(120),
+        company: z.string().max(120),
+        duration: z.string().max(80),
+        description: z.string().max(500).optional().default(''),
+      })
+    )
+    .optional(),
+  education: z
+    .array(
+      z.object({
+        degree: z.string().max(150),
+        institution: z.string().max(150),
+        year: z.string().max(40).optional().default(''),
+      })
+    )
+    .optional(),
+  certifications: z
+    .array(
+      z.object({
+        name: z.string().max(150),
+        issuer: z.string().max(120).optional().default(''),
+        year: z.string().max(40).optional().default(''),
+      })
+    )
+    .optional(),
+  mentorshipInfo: z
+    .object({
+      languages: z.array(z.string().max(50)).optional(),
+      supportedLevels: z.array(z.string().max(40)).optional(),
+      sessionDurations: z.array(z.coerce.number().min(15).max(240)).optional(),
+      deliveryModes: z.array(z.string().max(40)).optional(),
+      responseTime: z.string().max(100).optional(),
+    })
+    .optional(),
 });
 
 export const skillSchema = z.object({
@@ -103,6 +163,13 @@ export const categorySchema = z.object({
 export const createRequestSchema = z.object({
   receiverId: z.string().min(1, 'Mentor ID is required'),
   skillId: z.string().min(1, 'Skill ID is required'),
+  requestType: z.enum(['mentorship', 'skill_exchange']).optional().default('mentorship'),
+  offeredSkillId: z.string().optional().nullable(),
+  offeredSkillName: z.string().max(120).optional().default(''),
+  preferredDate: z.string().max(40).optional().default(''),
+  preferredSlot: z.string().max(80).optional().default(''),
+  durationMinutes: z.coerce.number().min(15).max(240).optional().default(60),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat', '']).optional().default('Online Video'),
   learningObjective: z
     .string()
     .min(10, 'Learning objective must be at least 10 characters')

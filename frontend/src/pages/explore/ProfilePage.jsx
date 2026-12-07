@@ -1,74 +1,85 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
+  ArrowLeft,
+  ArrowLeftRight,
   Award,
-  Bookmark,
   BookOpen,
-  Briefcase,
-  Calendar,
-  Clock,
-  Flag,
+  Compass,
   Layers,
-  Send,
+  Lightbulb,
+  Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { engagementService, requestService, userService } from '../../services/skillSwapService';
+import { engagementService, userService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
-import { formatDate, MODE_LABELS } from '../../utils/constants';
-import { Avatar } from '../../components/common/Avatar';
+import { DEMO_MENTORS } from '../../data/demoMentors';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
-import { Input, Select, Textarea } from '../../components/common/FormControls';
-import { LevelBadge } from '../../components/common/LevelBadge';
-import { Modal } from '../../components/common/Modal';
-import { CardSkeleton, EmptyState, ErrorState, StarRating } from '../../components/common/States';
+import { RevealOnScroll } from '../../components/common/RevealOnScroll';
+import { ErrorState, Skeleton } from '../../components/common/States';
 import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
+import { MentorHeroHeader } from '../../components/profile/MentorHeroHeader';
+import { MentorExperienceTimeline } from '../../components/profile/MentorExperienceTimeline';
+import { MentorAvailabilityBooking } from '../../components/profile/MentorAvailabilityBooking';
+import { MentorReviewsSection } from '../../components/profile/MentorReviewsSection';
+import { MentorRequestModals } from '../../components/profile/MentorRequestModals';
 
-const requestSchema = z.object({
-  skillId: z.string().min(1, 'Please select a skill'),
-  learningObjective: z.string().min(10, 'Describe your goal (at least 10 characters)').max(500),
-  message: z.string().min(10, 'Write a personal intro (at least 10 characters)').max(1000),
-  preferredSchedule: z.string().max(200).optional(),
-});
+const NAV_ANCHORS = [
+  { id: 'about', label: 'About' },
+  { id: 'skills', label: 'Skills & Exchange' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'availability', label: 'Availability' },
+  { id: 'reviews', label: 'Reviews' },
+];
 
-const reportSchema = z.object({
-  reason: z.enum([
-    'spam',
-    'harassment',
-    'inappropriate_content',
-    'misleading_profile',
-    'no_show',
-    'other',
-  ]),
-  description: z.string().min(10, 'Please provide at least 10 characters of context').max(1000),
-});
+const ProfilePageSkeleton = () => (
+  <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <Skeleton className="h-72 w-full rounded-2xl" />
+    <div className="grid gap-6 lg:grid-cols-12">
+      <div className="space-y-6 lg:col-span-8">
+        <Skeleton className="h-44 w-full rounded-2xl" />
+        <Skeleton className="h-56 w-full rounded-2xl" />
+        <Skeleton className="h-52 w-full rounded-2xl" />
+      </div>
+      <div className="lg:col-span-4">
+        <Skeleton className="h-96 w-full rounded-2xl" />
+      </div>
+    </div>
+  </div>
+);
 
 export const ProfilePage = () => {
   const { userId } = useParams();
-  const { user: currentUser, isAuthenticated } = useAuth();
+  const { user: currentUser, skills: viewerSkills = [], isAuthenticated } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const isDemoRoute = userId === 'demo' || userId === 'demo-mentor';
+
   const [requestOpen, setRequestOpen] = useState(false);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [bookingSelection, setBookingSelection] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['user-profile', userId],
     queryFn: () => userService.getUserById(userId),
+    enabled: !isDemoRoute,
   });
 
   const { data: savedData } = useQuery({
     queryKey: ['saved-mentors'],
     queryFn: engagementService.getSavedMentors,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isDemoRoute,
   });
+
+  const profile = isDemoRoute ? DEMO_MENTORS.demo : data?.user;
 
   const isSaved = useMemo(
     () => (savedData?.mentors || []).some((m) => m._id === userId),
@@ -82,523 +93,439 @@ export const ProfilePage = () => {
         : engagementService.saveMentor(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved-mentors'] });
-      toast.success(isSaved ? 'Removed from saved mentors.' : 'Mentor bookmarked!');
+      toast.success(isSaved ? 'Removed from wishlist.' : 'Mentor saved to wishlist!');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  const profile = data?.user;
   const skillsTaught = profile?.skillsTaught || [];
   const skillsWanted = profile?.skillsWanted || [];
-  const reviews = profile?.reviews || [];
-  const isOwnProfile = currentUser?._id === userId;
-  const canRequestMentorship =
-    !isOwnProfile &&
-    profile &&
-    ['mentor', 'both'].includes(profile.mode) &&
-    skillsTaught.length > 0;
+  const viewerTeachSkills = useMemo(
+    () => viewerSkills.filter((s) => s.type === 'teach'),
+    [viewerSkills]
+  );
 
-  const requestForm = useForm({
-    resolver: zodResolver(requestSchema),
-    defaultValues: {
-      skillId: '',
-      learningObjective: '',
-      message: '',
-      preferredSchedule: '',
-    },
-  });
+  const mutualMatchNames = useMemo(() => {
+    const teachSet = new Set(viewerTeachSkills.map((s) => s.name.toLowerCase()));
+    return new Set(
+      skillsWanted
+        .filter((s) => teachSet.has(s.name.toLowerCase()))
+        .map((s) => s.name.toLowerCase())
+    );
+  }, [viewerTeachSkills, skillsWanted]);
 
-  const reportForm = useForm({
-    resolver: zodResolver(reportSchema),
-    defaultValues: {
-      reason: 'inappropriate_content',
-      description: '',
-    },
-  });
+  const isOwnProfile = Boolean(currentUser?._id && currentUser._id === userId);
+  const isMentorMode = Boolean(profile && ['mentor', 'both'].includes(profile.mode));
+  const canRequestMentorship = !isOwnProfile && isMentorMode && skillsTaught.length > 0;
 
-  const sendRequestMutation = useMutation({
-    mutationFn: (values) =>
-      requestService.createRequest({
-        receiverId: userId,
-        ...values,
-      }),
-    onSuccess: () => {
-      toast.success('Mentorship request sent!');
-      queryClient.invalidateQueries({ queryKey: ['requests-sent'] });
-      setRequestOpen(false);
-      requestForm.reset();
-    },
-    onError: (err) => toast.error(getErrorMessage(err)),
-  });
-
-  const reportMutation = useMutation({
-    mutationFn: (values) =>
-      engagementService.createReport({
-        reportedUserId: userId,
-        ...values,
-      }),
-    onSuccess: () => {
-      toast.success('Report submitted for admin review.');
-      setReportOpen(false);
-      reportForm.reset();
-    },
-    onError: (err) => toast.error(getErrorMessage(err)),
-  });
-
-  const handleOpenRequest = () => {
+  const requireAuth = (actionLabel) => {
+    if (profile?.isDemo) return true;
     if (!isAuthenticated) {
-      toast.info('Please log in to send a mentorship request.');
+      toast.info(`Please log in to ${actionLabel}.`);
       navigate('/login');
-      return;
+      return false;
     }
-    if (skillsTaught[0]?._id) {
-      requestForm.setValue('skillId', skillsTaught[0]._id);
-    }
+    return true;
+  };
+
+  const handleOpenMentorshipRequest = (slotConfig = null) => {
+    if (!requireAuth('send a mentorship request')) return;
+    setBookingSelection(slotConfig);
     setRequestOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <CardSkeleton count={3} />
-      </div>
-    );
+  const handleOpenExchangeRequest = () => {
+    if (!requireAuth('send a skill exchange request')) return;
+    setExchangeOpen(true);
+  };
+
+  const handleToggleSave = () => {
+    if (!requireAuth('save mentors to your wishlist')) return;
+    saveMutation.mutate();
+  };
+
+  const handleShareProfile = async () => {
+    const profileUrl = `${window.location.origin}/profile/${userId}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(profileUrl);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = profileUrl;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      toast.success('Mentor profile link copied to clipboard!');
+    } catch {
+      toast.info(`Share link: ${profileUrl}`);
+    }
+  };
+
+  if (!isDemoRoute && isLoading) {
+    return <ProfilePageSkeleton />;
   }
 
-  if (isError || !profile) {
+  if (!isDemoRoute && (isError || !profile)) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12">
-        <ErrorState description={getErrorMessage(error, 'User profile not found.')} onRetry={refetch} />
+        <ErrorState
+          title="Mentor profile unavailable"
+          description={getErrorMessage(error, 'We could not find this mentor profile.')}
+          onRetry={refetch}
+        />
+        <div className="mt-4 flex justify-center gap-3">
+          <Link to="/mentors">
+            <Button variant="outline" size="sm">
+              <Compass className="h-4 w-4" />
+              Browse Mentors
+            </Button>
+          </Link>
+          <Link to="/profile/demo">
+            <Button variant="secondary" size="sm">
+              View Demo Mentor Preview
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Header Card with Subtle Photo Cover */}
-      <Card className="overflow-hidden">
-        <div className="relative h-28 w-full overflow-hidden bg-[#13256B] sm:h-36">
-          <img
-            src="/images/mentors-community.jpg"
-            alt="Practitioners collaborating together"
-            className="animate-hero-zoom h-full w-full object-cover object-center opacity-45"
-          />
-          <div
-            className="absolute inset-0 bg-gradient-to-r from-[#0F1B4C]/85 via-[#1C3593]/65 to-[#3730A3]/45"
-            aria-hidden="true"
-          />
-        </div>
-        <div className="p-6 sm:p-8">
-          <div className="-mt-14 mb-4 flex flex-col gap-5 md:flex-row md:items-end md:justify-between sm:-mt-16">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="rounded-full bg-white p-1.5 shadow-lg dark:bg-slate-900 w-fit">
-                <Avatar src={profile.profileImage} name={profile.fullName} size="xl" />
-              </div>
-              <div className="pb-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-2xl font-bold text-[#172033] dark:text-white">
-                    {profile.fullName}
-                  </h1>
-                  <Badge variant="indigo">{MODE_LABELS[profile.mode]}</Badge>
-                  <LevelBadge
-                    levelName={profile.levelName || profile.levelInfo?.currentLevel?.name || 'Beginner'}
-                  />
-                  <Badge variant="neutral" className="capitalize">
-                    {profile.experienceLevel}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-base text-[#172033] dark:text-slate-300">
-                  {profile.headline || profile.professionOrEducation}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#64748B] dark:text-slate-400">
-                  {profile.professionOrEducation && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5" />
-                      {profile.professionOrEducation}
-                    </span>
-                  )}
-                  <span className="tabular-nums">{profile.yearsOfExperience || 0} yrs experience</span>
-                  <StarRating rating={profile.averageRating} totalReviews={profile.totalReviews} />
-                </div>
-              </div>
-            </div>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/mentors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] transition-colors hover:text-[#4338CA] dark:text-slate-400"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Explore Mentors
+        </Link>
 
-            <div className="flex flex-wrap gap-2.5">
-              {isOwnProfile ? (
-                <Link to="/my-profile">
-                  <Button variant="outline">Edit My Profile</Button>
-                </Link>
-              ) : (
-                <>
-                  {canRequestMentorship && (
-                    <Button onClick={handleOpenRequest}>
-                      <Send className="h-4 w-4" />
-                      Send Mentorship Request
-                    </Button>
-                  )}
-                  {isAuthenticated && ['mentor', 'both'].includes(profile.mode) && (
-                    <Button
-                      variant={isSaved ? 'secondary' : 'outline'}
-                      onClick={() => saveMutation.mutate()}
-                      loading={saveMutation.isPending}
-                    >
-                      <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-                      {isSaved ? 'Saved' : 'Save Mentor'}
-                    </Button>
-                  )}
-                  {isAuthenticated && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setReportOpen(true)}
-                      aria-label="Report user"
-                    >
-                      <Flag className="h-4 w-4 text-[#64748B]" />
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          <p className="mt-4 text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
-            {profile.bio || 'No bio added yet.'}
-          </p>
-
-          {/* Stats Row */}
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-5 dark:border-slate-800 sm:grid-cols-4">
-            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Active Mentorships</p>
-              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-                {profile.stats?.activeMentorships ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Completed Mentorships</p>
-              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-                {profile.stats?.completedMentorships ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Average Rating</p>
-              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-                {profile.averageRating ? `${profile.averageRating.toFixed(1)} / 5` : 'New'}
-              </p>
-            </div>
-            <div className="rounded-xl bg-[#F8F9FC] p-3 dark:bg-slate-800/60">
-              <p className="text-xs text-[#64748B] dark:text-slate-400">Reviews</p>
-              <p className="mt-0.5 text-lg font-bold text-[#172033] tabular-nums dark:text-white">
-                {profile.stats?.totalReviews ?? 0}
-              </p>
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      {/* Skills Offered & Wanted */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="p-6">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-            <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
-            Skills Offered ({skillsTaught.length})
-          </h2>
-          {skillsTaught.length === 0 ? (
-            <p className="text-sm text-[#64748B]">Not currently offering skills to teach.</p>
-          ) : (
-            <div className="space-y-3">
-              {skillsTaught.map((skill) => (
-                <div
-                  key={skill._id}
-                  className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
-                >
-                  <SkillDomainIcon
-                    categoryName={skill.category?.name}
-                    skillName={skill.name}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        to={`/skills/${skill.slug}`}
-                        className="font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
-                      >
-                        {skill.name}
-                      </Link>
-                      <Badge variant="indigo" className="capitalize tabular-nums">
-                        {skill.proficiencyLevel} • {skill.yearsOfExperience}y
-                      </Badge>
-                    </div>
-                    {skill.description && (
-                      <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
-                        {skill.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card className="p-6">
-          <h2 className="mb-4 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-            <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
-            Skills Wanted ({skillsWanted.length})
-          </h2>
-          {skillsWanted.length === 0 ? (
-            <p className="text-sm text-[#64748B]">No learning skills listed yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {skillsWanted.map((skill) => (
-                <div
-                  key={skill._id}
-                  className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
-                >
-                  <SkillDomainIcon
-                    categoryName={skill.category?.name}
-                    skillName={skill.name}
-                    size="sm"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Link
-                        to={`/skills/${skill.slug}`}
-                        className="font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
-                      >
-                        {skill.name}
-                      </Link>
-                      <Badge variant="neutral" className="capitalize">
-                        {skill.proficiencyLevel}
-                      </Badge>
-                    </div>
-                    {skill.description && (
-                      <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
-                        {skill.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+        {/* Smooth Section Jump Pills */}
+        <nav
+          aria-label="Profile sections"
+          className="hidden flex-wrap items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900 md:flex"
+        >
+          {NAV_ANCHORS.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="rounded-lg px-2.5 py-1 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#EEF2FF] hover:text-[#4338CA] dark:text-slate-400 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
       </div>
 
-      {/* Availability & Interests */}
-      <Card className="p-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <Calendar className="h-4.5 w-4.5 text-[#4338CA]" />
-              Weekly Availability
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(profile.availability?.days || []).length > 0 ? (
-                profile.availability.days.map((d) => (
-                  <Badge key={d} variant="indigo">
-                    {d}
-                  </Badge>
-                ))
-              ) : (
-                <span className="text-sm text-[#64748B]">No days specified</span>
-              )}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(profile.availability?.timeSlots || []).map((slot) => (
-                <Badge key={slot} variant="neutral">
-                  <Clock className="h-3 w-3" />
-                  {slot}
-                </Badge>
-              ))}
-            </div>
-            {profile.availability?.notes && (
-              <p className="mt-3 text-xs text-[#64748B] dark:text-slate-400">
-                Note: {profile.availability.notes}
-              </p>
-            )}
-          </div>
+      {/* Mentor Hero Header */}
+      <MentorHeroHeader
+        profile={profile}
+        isOwnProfile={isOwnProfile}
+        isAuthenticated={isAuthenticated}
+        isMentorMode={isMentorMode}
+        canRequestMentorship={canRequestMentorship}
+        isSaved={isSaved}
+        savePending={saveMutation.isPending}
+        onToggleSave={handleToggleSave}
+        onOpenMentorshipRequest={() => handleOpenMentorshipRequest(null)}
+        onOpenExchangeRequest={handleOpenExchangeRequest}
+        onShareProfile={handleShareProfile}
+        onOpenReport={() => setReportOpen(true)}
+      />
 
-          <div>
-            <h2 className="mb-3 font-display text-base font-semibold text-[#172033] dark:text-white">
-              Interests &amp; Topics
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {(profile.interests || []).length > 0 ? (
-                profile.interests.map((interest) => (
-                  <Badge key={interest} variant="neutral">
-                    {interest}
-                  </Badge>
-                ))
-              ) : (
-                <span className="text-sm text-[#64748B]">No interests listed</span>
-              )}
+      {/* Main 2-Column Marketplace Layout */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left / Main Content */}
+        <div className={`space-y-6 ${isMentorMode ? 'lg:col-span-8' : 'lg:col-span-12'}`}>
+          {/* About the Mentor */}
+          <RevealOnScroll>
+            <Card id="about" className="scroll-mt-24 p-6">
+              <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-[#172033] dark:text-white">
+                <UserCheck className="h-5 w-5 text-[#4338CA]" />
+                About {profile.fullName.split(' ')[0]}
+              </h2>
+
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Professional Biography &amp; Background
+                  </h3>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#172033]/85 dark:text-slate-300">
+                    {profile.bio ||
+                      `${profile.fullName} is an active member on SkillSwap sharing practical industry knowledge and collaborating with fellow learners.`}
+                  </p>
+                </div>
+
+                {profile.teachingApproach && (
+                  <div className="rounded-2xl border border-[#C7D2FE]/70 bg-[#EEF2FF]/50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                    <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#4338CA] dark:text-indigo-300">
+                      <Lightbulb className="h-3.5 w-3.5" />
+                      Teaching Approach
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#172033]/85 dark:text-slate-200">
+                      {profile.teachingApproach}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Areas of Expertise &amp; Topics
+                  </h3>
+                  {(profile.interests || []).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {profile.interests.map((interest) => (
+                        <Badge key={interest} variant="neutral" className="px-3 py-1">
+                          {interest}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#64748B]">No specific topics tagged yet.</p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          </RevealOnScroll>
+
+          {/* Skills They Can Teach & Skills They Want to Learn */}
+          <RevealOnScroll delay={40}>
+            <div id="skills" className="scroll-mt-24 space-y-6">
+              {/* Skills They Can Teach */}
+              <Card className="p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172033] dark:text-white">
+                      <Layers className="h-5 w-5 text-[#4338CA]" />
+                      Skills They Can Teach ({skillsTaught.length})
+                    </h2>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
+                      Topics {profile.fullName.split(' ')[0]} mentors learners on with verified proficiency.
+                    </p>
+                  </div>
+                </div>
+
+                {skillsTaught.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    No teaching skills listed yet.
+                  </p>
+                ) : (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    {skillsTaught.map((skill) => (
+                      <div
+                        key={skill._id}
+                        className="group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC]/60 p-4 transition-all hover:border-[#C7D2FE] hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-900"
+                      >
+                        <div>
+                          <div className="flex items-start gap-3">
+                            <SkillDomainIcon
+                              categoryName={skill.category?.name}
+                              skillName={skill.name}
+                              size="sm"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                to={`/skills/${skill.slug}`}
+                                className="block truncate font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
+                              >
+                                {skill.name}
+                              </Link>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                <Badge variant="indigo" className="capitalize tabular-nums">
+                                  {skill.proficiencyLevel}
+                                </Badge>
+                                {skill.yearsOfExperience > 0 && (
+                                  <span className="text-[11px] text-[#64748B] tabular-nums">
+                                    {skill.yearsOfExperience}y exp
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          {skill.description && (
+                            <p className="mt-2.5 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+                              {skill.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              {/* Skills They Want to Learn (Skill Exchange Opportunities) */}
+              <Card className="p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#172033] dark:text-white">
+                      <BookOpen className="h-5 w-5 text-[#15803D]" />
+                      Skills They Want to Learn ({skillsWanted.length})
+                    </h2>
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
+                      Teach any of these skills to unlock a mutual Skill Exchange partnership.
+                    </p>
+                  </div>
+                  {canRequestMentorship && skillsWanted.length > 0 && (
+                    <Button size="sm" variant="secondary" onClick={handleOpenExchangeRequest}>
+                      <ArrowLeftRight className="h-3.5 w-3.5" />
+                      Propose Skill Swap
+                    </Button>
+                  )}
+                </div>
+
+                {skillsWanted.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    {profile.fullName.split(' ')[0]} hasn&apos;t listed learning goals yet—you can still propose a custom skill exchange!
+                  </p>
+                ) : (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    {skillsWanted.map((skill) => {
+                      const isMutual = mutualMatchNames.has(skill.name.toLowerCase());
+                      return (
+                        <div
+                          key={skill._id}
+                          className={`rounded-2xl border p-4 transition-colors ${
+                            isMutual
+                              ? 'border-[#86EFAC] bg-[#F0FDF4]/80 dark:border-emerald-800/70 dark:bg-emerald-950/30'
+                              : 'border-[#E5E7EB] bg-[#F8F9FC]/60 dark:border-slate-800 dark:bg-slate-800/40'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <SkillDomainIcon
+                              categoryName={skill.category?.name}
+                              skillName={skill.name}
+                              size="sm"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <Link
+                                  to={`/skills/${skill.slug}`}
+                                  className="truncate font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
+                                >
+                                  {skill.name}
+                                </Link>
+                                {isMutual && (
+                                  <Badge variant="emerald" className="gap-1">
+                                    <Sparkles className="h-3 w-3" />
+                                    Mutual Match
+                                  </Badge>
+                                )}
+                              </div>
+                              <Badge variant="neutral" className="mt-1 capitalize">
+                                Target: {skill.proficiencyLevel}
+                              </Badge>
+                            </div>
+                          </div>
+                          {skill.description && (
+                            <p className="mt-2.5 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+                              {skill.description}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
             </div>
-          </div>
+          </RevealOnScroll>
+
+          {/* Professional Experience, Education & Mentorship Info */}
+          <RevealOnScroll delay={60}>
+            <MentorExperienceTimeline profile={profile} />
+          </RevealOnScroll>
+
+          {/* Earned Achievement Badges */}
+          {(profile.unlockedAchievements || []).length > 0 && (
+            <RevealOnScroll delay={80}>
+              <Card className="p-6">
+                <h2 className="mb-3 flex items-center gap-2 font-display text-base font-bold text-[#172033] dark:text-white">
+                  <Award className="h-4.5 w-4.5 text-[#D97706]" />
+                  Earned Achievement Badges ({profile.unlockedAchievements.length})
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {profile.unlockedAchievements.map((ach) => (
+                    <Badge key={ach._id} variant="amber" className="px-3 py-1">
+                      <Award className="h-3 w-3" />
+                      {ach.name}
+                    </Badge>
+                  ))}
+                </div>
+              </Card>
+            </RevealOnScroll>
+          )}
+
+          {/* Reviews & Ratings */}
+          <RevealOnScroll delay={100}>
+            <MentorReviewsSection profile={profile} userId={userId} />
+          </RevealOnScroll>
         </div>
-      </Card>
 
-      {/* Unlocked Badges */}
-      {(profile.unlockedAchievements || []).length > 0 && (
-        <Card className="p-6">
-          <h2 className="mb-3 flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-            <Award className="h-4.5 w-4.5 text-[#D97706]" />
-            Earned Achievement Badges ({profile.unlockedAchievements.length})
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {profile.unlockedAchievements.map((ach) => (
-              <Badge key={ach._id} variant="amber" className="px-3 py-1">
-                {ach.name}
-              </Badge>
-            ))}
-          </div>
-        </Card>
-      )}
+        {/* Right Sticky Booking & Exchange Sidebar */}
+        {isMentorMode && (
+          <aside className="lg:col-span-4">
+            <div className="space-y-5 lg:sticky lg:top-24">
+              <MentorAvailabilityBooking
+                profile={profile}
+                isOwnProfile={isOwnProfile}
+                canRequestMentorship={canRequestMentorship}
+                onBookSlot={(slotConfig) => handleOpenMentorshipRequest(slotConfig)}
+              />
 
-      {/* Genuine Reviews */}
-      <Card className="p-6">
-        <h2 className="mb-4 font-display text-base font-semibold text-[#172033] dark:text-white">
-          Verified Mentorship Reviews ({reviews.length})
-        </h2>
-        {reviews.length === 0 ? (
-          <EmptyState
-            illustration="default"
-            title="No reviews yet"
-            description="Reviews appear here once learners complete a mentorship with this member."
-          />
-        ) : (
-          <div className="space-y-4">
-            {reviews.map((review) => (
-              <div
-                key={review._id}
-                className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <Avatar
-                      src={review.learner?.profileImage}
-                      name={review.learner?.fullName}
-                      size="sm"
-                    />
+              {/* Skill Exchange Quick Card */}
+              {canRequestMentorship && (
+                <Card className="border-[#C7D2FE]/80 bg-gradient-to-br from-[#EEF2FF]/70 to-white p-5 dark:border-indigo-900/60 dark:from-indigo-950/40 dark:to-slate-900">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4338CA] text-white">
+                      <ArrowLeftRight className="h-5 w-5" />
+                    </div>
                     <div>
-                      <p className="text-sm font-semibold text-[#172033] dark:text-white">
-                        {review.learner?.fullName}
+                      <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
+                        Skill-for-Skill Exchange
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                        {mutualMatchNames.size > 0
+                          ? `Great news! You have ${mutualMatchNames.size} mutual skill match${
+                              mutualMatchNames.size > 1 ? 'es' : ''
+                            } with ${profile.fullName.split(' ')[0]}.`
+                          : `Offer a skill you know in return for mentorship from ${profile.fullName.split(' ')[0]}.`}
                       </p>
-                      <p className="text-xs text-[#64748B]">{formatDate(review.createdAt)}</p>
                     </div>
                   </div>
-                  <StarRating rating={review.rating} />
-                </div>
-                <p className="mt-3 text-sm text-[#64748B] dark:text-slate-300">{review.comment}</p>
-              </div>
-            ))}
-          </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="mt-4 w-full"
+                    onClick={handleOpenExchangeRequest}
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    Send Skill Exchange Request
+                  </Button>
+                </Card>
+              )}
+            </div>
+          </aside>
         )}
-      </Card>
+      </div>
 
-      {/* Send Mentorship Request Modal */}
-      <Modal
-        isOpen={requestOpen}
-        onClose={() => setRequestOpen(false)}
-        title={`Request Mentorship from ${profile.fullName}`}
-        subtitle="Share a clear learning goal so the mentor understands how to help."
-      >
-        <form
-          onSubmit={requestForm.handleSubmit((vals) => sendRequestMutation.mutate(vals))}
-          className="space-y-4"
-        >
-          <Select
-            label="Skill you want to learn"
-            required
-            error={requestForm.formState.errors.skillId?.message}
-            {...requestForm.register('skillId')}
-          >
-            {skillsTaught.map((skill) => (
-              <option key={skill._id} value={skill._id}>
-                {skill.name} ({skill.proficiencyLevel})
-              </option>
-            ))}
-          </Select>
-
-          <Textarea
-            label="Learning Objective"
-            rows={2}
-            required
-            placeholder="e.g. Build a production-ready React + Express REST app with clean architecture"
-            error={requestForm.formState.errors.learningObjective?.message}
-            {...requestForm.register('learningObjective')}
-          />
-
-          <Textarea
-            label="Personal Message"
-            rows={3}
-            required
-            placeholder="Introduce yourself, your current level, and why you'd like to learn with this mentor..."
-            error={requestForm.formState.errors.message?.message}
-            {...requestForm.register('message')}
-          />
-
-          <Input
-            label="Preferred Schedule (optional)"
-            placeholder="e.g. Wednesday or Saturday evenings"
-            {...requestForm.register('preferredSchedule')}
-          />
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setRequestOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={sendRequestMutation.isPending}>
-              <Send className="h-4 w-4" />
-              Send Request
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Report User Modal */}
-      <Modal
-        isOpen={reportOpen}
-        onClose={() => setReportOpen(false)}
-        title={`Report ${profile.fullName}`}
-        subtitle="Submitted reports are reviewed by platform administrators."
-      >
-        <form
-          onSubmit={reportForm.handleSubmit((vals) => reportMutation.mutate(vals))}
-          className="space-y-4"
-        >
-          <Select
-            label="Reason"
-            required
-            error={reportForm.formState.errors.reason?.message}
-            {...reportForm.register('reason')}
-          >
-            <option value="inappropriate_content">Inappropriate Content</option>
-            <option value="spam">Spam or Solicitation</option>
-            <option value="harassment">Harassment</option>
-            <option value="misleading_profile">Misleading Profile</option>
-            <option value="no_show">Repeated Session No-Show</option>
-            <option value="other">Other</option>
-          </Select>
-
-          <Textarea
-            label="Details"
-            rows={3}
-            required
-            placeholder="Describe what happened..."
-            error={reportForm.formState.errors.description?.message}
-            {...reportForm.register('description')}
-          />
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setReportOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="danger" loading={reportMutation.isPending}>
-              Submit Report
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      {/* Request, Skill Exchange & Report Modals */}
+      <MentorRequestModals
+        profile={profile}
+        userId={userId}
+        viewerTeachSkills={viewerTeachSkills}
+        bookingSelection={bookingSelection}
+        requestOpen={requestOpen}
+        onCloseRequest={() => setRequestOpen(false)}
+        exchangeOpen={exchangeOpen}
+        onCloseExchange={() => setExchangeOpen(false)}
+        reportOpen={reportOpen}
+        onCloseReport={() => setReportOpen(false)}
+      />
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import MentorshipRequest from '../models/MentorshipRequest.js';
 import Mentorship from '../models/Mentorship.js';
+import Session from '../models/Session.js';
 import Skill from '../models/Skill.js';
 import User from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -8,7 +9,20 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { createNotification } from '../services/notificationService.js';
 
 export const createRequest = asyncHandler(async (req, res) => {
-  const { receiverId, skillId, learningObjective, message, preferredSchedule } = req.body;
+  const {
+    receiverId,
+    skillId,
+    requestType = 'mentorship',
+    offeredSkillId,
+    offeredSkillName = '',
+    preferredDate = '',
+    preferredSlot = '',
+    durationMinutes = 60,
+    meetingMode = 'Online Video',
+    learningObjective,
+    message,
+    preferredSchedule,
+  } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(receiverId) || !mongoose.Types.ObjectId.isValid(skillId)) {
     throw new ApiError(400, 'Invalid mentor or skill ID.');
@@ -32,15 +46,38 @@ export const createRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Selected skill is not taught by this mentor.');
   }
 
-  // Prevent duplicate pending request or active mentorship for same skill
+  let resolvedOfferedSkillId = null;
+  let resolvedOfferedSkillName = offeredSkillName?.trim() || '';
+
+  if (requestType === 'skill_exchange') {
+    if (offeredSkillId && mongoose.Types.ObjectId.isValid(offeredSkillId)) {
+      const offeredDoc = await Skill.findById(offeredSkillId);
+      if (!offeredDoc || String(offeredDoc.user) !== String(req.user._id)) {
+        throw new ApiError(400, 'Selected offered skill does not belong to your profile.');
+      }
+      resolvedOfferedSkillId = offeredDoc._id;
+      resolvedOfferedSkillName = offeredDoc.name;
+    }
+    if (!resolvedOfferedSkillName) {
+      throw new ApiError(400, 'Please select or specify a skill you can teach in exchange.');
+    }
+  }
+
+  // Prevent duplicate pending request or active mentorship for same skill & requestType
   const existingPending = await MentorshipRequest.findOne({
     sender: req.user._id,
     receiver: receiverId,
     skill: skillId,
+    requestType,
     status: 'Pending',
   });
   if (existingPending) {
-    throw new ApiError(409, 'You already have a pending request with this mentor for this skill.');
+    throw new ApiError(
+      409,
+      `You already have a pending ${
+        requestType === 'skill_exchange' ? 'skill exchange' : 'mentorship'
+      } request with this mentor for this skill.`
+    );
   }
 
   const existingActive = await Mentorship.findOne({
@@ -49,26 +86,85 @@ export const createRequest = asyncHandler(async (req, res) => {
     skill: skillId,
     status: 'Active',
   });
-  if (existingActive) {
+  if (existingActive && requestType !== 'skill_exchange') {
     throw new ApiError(409, 'You already have an active mentorship with this mentor for this skill.');
   }
+
+  // Prevent double-booking on mentor's selected date & time slot
+  if (preferredDate && preferredSlot) {
+    const conflictingRequest = await MentorshipRequest.findOne({
+      receiver: receiverId,
+      preferredDate,
+      preferredSlot,
+      status: { $in: ['Pending', 'Accepted'] },
+    });
+    if (conflictingRequest) {
+      throw new ApiError(
+        409,
+        'This time slot is already requested or booked. Please select another available slot.'
+      );
+    }
+
+    const dayStart = new Date(`${preferredDate}T00:00:00.000Z`);
+    const dayEnd = new Date(`${preferredDate}T23:59:59.999Z`);
+    if (!Number.isNaN(dayStart.getTime())) {
+      const daySessions = await Session.find({
+        mentor: receiverId,
+        status: { $in: ['Scheduled', 'Rescheduled'] },
+        scheduledDate: { $gte: dayStart, $lte: dayEnd },
+      }).lean();
+
+      const hasSessionConflict = daySessions.some((s) => {
+        const d = new Date(s.scheduledDate);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}` === preferredSlot;
+      });
+
+      if (hasSessionConflict) {
+        throw new ApiError(
+          409,
+          'Mentor already has a scheduled session at this date and time. Please select another slot.'
+        );
+      }
+    }
+  }
+
+  const formattedSchedule =
+    preferredSchedule?.trim() ||
+    (preferredDate && preferredSlot
+      ? `${preferredDate} at ${preferredSlot} • ${durationMinutes} min (${meetingMode})`
+      : '');
 
   const request = await MentorshipRequest.create({
     sender: req.user._id,
     receiver: receiverId,
     skill: skillId,
     skillName: skill.name,
+    requestType,
+    offeredSkill: resolvedOfferedSkillId,
+    offeredSkillName: resolvedOfferedSkillName,
+    preferredDate,
+    preferredSlot,
+    durationMinutes,
+    meetingMode,
     learningObjective,
     message,
-    preferredSchedule,
+    preferredSchedule: formattedSchedule,
   });
 
   await createNotification({
     recipient: receiverId,
     sender: req.user._id,
     type: 'request_received',
-    title: 'New Mentorship Request',
-    message: `${req.user.fullName} requested mentorship in ${skill.name}.`,
+    title:
+      requestType === 'skill_exchange'
+        ? 'New Skill Exchange Request'
+        : 'New Mentorship Request',
+    message:
+      requestType === 'skill_exchange'
+        ? `${req.user.fullName} wants to learn ${skill.name} and teach you ${resolvedOfferedSkillName}.`
+        : `${req.user.fullName} requested mentorship in ${skill.name}.`,
     link: '/requests',
   });
 
@@ -79,7 +175,10 @@ export const createRequest = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Mentorship request sent successfully.',
+    message:
+      requestType === 'skill_exchange'
+        ? 'Skill exchange request sent successfully.'
+        : 'Mentorship request sent successfully.',
     request: populated,
   });
 });

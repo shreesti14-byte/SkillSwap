@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const SIZES = {
   xs: 'h-7 w-7 text-[11px]',
@@ -17,6 +17,10 @@ const getInitials = (name = '') => {
 
 export const Avatar = ({ src, name, size = 'md', className = '' }) => {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   if (src && !imgError) {
     return (

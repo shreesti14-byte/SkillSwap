@@ -100,11 +100,62 @@ const USERS_DATA = [
     role: 'user',
     mode: 'mentor',
     headline: 'Staff Full-Stack Engineer specializing in React & Node.js',
+    designation: 'Staff Software Engineer',
+    company: 'FinScale',
+    location: 'San Francisco, CA (Remote)',
     bio: '10 years building scalable web applications. I love helping developers master React architecture, state management, and clean REST APIs without unnecessary over-engineering.',
+    teachingApproach:
+      'I believe in hands-on code reviews, architecture diagrams over slides, and breaking complex production problems into clear weekly milestones.',
     professionOrEducation: 'Staff Software Engineer at FinScale',
     experienceLevel: 'expert',
     yearsOfExperience: 10,
     interests: ['React', 'Node.js', 'System Design', 'TypeScript', 'Web Performance'],
+    socialLinks: {
+      linkedin: 'https://linkedin.com/in/marcus-chen-dev',
+      portfolio: 'https://marcuschen.dev',
+      github: 'https://github.com/marcuschen',
+    },
+    experiences: [
+      {
+        role: 'Staff Software Engineer',
+        company: 'FinScale',
+        duration: '2022 – Present',
+        description: 'Leading core web platform architecture, React micro-frontends, and high-throughput Node.js API gateways serving 2M+ monthly active users.',
+      },
+      {
+        role: 'Senior Frontend Engineer',
+        company: 'CloudPulse',
+        duration: '2018 – 2022',
+        description: 'Built real-time observability dashboards with React Query, TypeScript, and design system primitives; mentored 8 junior engineers.',
+      },
+      {
+        role: 'Full-Stack Developer',
+        company: 'BrightLabs Studio',
+        duration: '2015 – 2018',
+        description: 'Shipped end-to-end SaaS applications using React, Express, PostgreSQL, and MongoDB.',
+      },
+    ],
+    education: [
+      {
+        degree: 'B.S. in Computer Science',
+        institution: 'University of California, Berkeley',
+        year: '2015',
+      },
+    ],
+    certifications: [
+      {
+        name: 'AWS Certified Solutions Architect – Associate',
+        issuer: 'Amazon Web Services',
+        year: '2023',
+      },
+    ],
+    mentorshipInfo: {
+      languages: ['English', 'Mandarin'],
+      supportedLevels: ['Beginner', 'Intermediate', 'Advanced'],
+      sessionDurations: [30, 45, 60],
+      deliveryModes: ['Online Video', 'Async / Chat'],
+      responseTime: 'Usually responds within 4 hours',
+    },
     availability: {
       days: ['Monday', 'Wednesday', 'Saturday'],
       timeSlots: ['Evening (5pm-9pm)', 'Morning (8am-12pm)'],
@@ -138,11 +189,55 @@ const USERS_DATA = [
     role: 'user',
     mode: 'both',
     headline: 'Principal ML Scientist & AI Product Mentor',
+    designation: 'Principal ML Scientist',
+    company: 'NeuralCore',
+    location: 'Madrid, Spain (Remote)',
     bio: 'PhD in Machine Learning. I mentor engineers on applied NLP, PyTorch, and MLOps while looking to learn executive storytelling and product marketing.',
+    teachingApproach:
+      'Project-driven mentorship combining intuition-first math explanations with reproducible Python notebooks and production evaluation metrics.',
     professionOrEducation: 'Principal ML Scientist at NeuralCore',
     experienceLevel: 'expert',
     yearsOfExperience: 9,
     interests: ['Machine Learning', 'LLM Engineering', 'Python', 'Public Speaking'],
+    socialLinks: {
+      linkedin: 'https://linkedin.com/in/sofia-alvarez-ml',
+      portfolio: 'https://sofiaalvarez.ai',
+    },
+    experiences: [
+      {
+        role: 'Principal ML Scientist',
+        company: 'NeuralCore',
+        duration: '2021 – Present',
+        description: 'Architected enterprise RAG evaluation pipelines and domain-adapted transformer models.',
+      },
+      {
+        role: 'Senior Applied Scientist',
+        company: 'DataSense Europe',
+        duration: '2018 – 2021',
+        description: 'Deployed NLP classification and recommendation engines in Python & PyTorch.',
+      },
+    ],
+    education: [
+      {
+        degree: 'Ph.D. in Machine Learning',
+        institution: 'ETH Zurich',
+        year: '2018',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Deep Learning Specialization',
+        issuer: 'DeepLearning.AI',
+        year: '2021',
+      },
+    ],
+    mentorshipInfo: {
+      languages: ['English', 'Spanish'],
+      supportedLevels: ['Intermediate', 'Advanced'],
+      sessionDurations: [45, 60],
+      deliveryModes: ['Online Video'],
+      responseTime: 'Usually responds within 12 hours',
+    },
     availability: {
       days: ['Tuesday', 'Thursday', 'Sunday'],
       timeSlots: ['Afternoon (12pm-5pm)', 'Evening (5pm-9pm)'],
@@ -157,11 +252,48 @@ const USERS_DATA = [
     role: 'user',
     mode: 'mentor',
     headline: 'Lead Product Designer • Design Systems & Figma',
+    designation: 'Lead Product Designer',
+    company: 'CraftFlow',
+    location: 'London, UK (Hybrid)',
     bio: 'Previously at two YC startups. I guide aspiring designers and frontend engineers through Figma workflows, component libraries, and user research.',
+    teachingApproach:
+      'Portfolio critiques, live Figma auto-layout pairing, and practical usability testing frameworks you can apply immediately.',
     professionOrEducation: 'Lead Product Designer at CraftFlow',
     experienceLevel: 'advanced',
     yearsOfExperience: 7,
     interests: ['Figma', 'Design Systems', 'Accessibility', 'User Research'],
+    socialLinks: {
+      linkedin: 'https://linkedin.com/in/liam-oconnor-ux',
+      portfolio: 'https://liamoconnor.design',
+    },
+    experiences: [
+      {
+        role: 'Lead Product Designer',
+        company: 'CraftFlow',
+        duration: '2022 – Present',
+        description: 'Scaling multi-product design system tokens and leading UX research across core SaaS workflows.',
+      },
+      {
+        role: 'Senior Product Designer',
+        company: 'PulseYC',
+        duration: '2019 – 2022',
+        description: 'Redesigned onboarding and analytics experiences, improving activation by 34%.',
+      },
+    ],
+    education: [
+      {
+        degree: 'B.Des. in Interaction Design',
+        institution: 'University of the Arts London',
+        year: '2017',
+      },
+    ],
+    mentorshipInfo: {
+      languages: ['English'],
+      supportedLevels: ['Beginner', 'Intermediate', 'Advanced'],
+      sessionDurations: [30, 45, 60],
+      deliveryModes: ['Online Video', 'In-Person'],
+      responseTime: 'Usually responds same day',
+    },
     availability: {
       days: ['Tuesday', 'Thursday', 'Saturday'],
       timeSlots: ['Morning (8am-12pm)', 'Evening (5pm-9pm)'],

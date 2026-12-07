@@ -3,6 +3,8 @@ import User from '../models/User.js';
 import Skill from '../models/Skill.js';
 import Review from '../models/Review.js';
 import Mentorship from '../models/Mentorship.js';
+import MentorshipRequest from '../models/MentorshipRequest.js';
+import Session from '../models/Session.js';
 import SkillCategory from '../models/SkillCategory.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -189,21 +191,110 @@ export const getUserById = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Invalid user ID');
   }
 
-  const user = await User.findById(id).select('-password');
+  const isOwnOrAdmin =
+    req.user && (String(req.user._id) === String(id) || req.user.role === 'admin');
+  const selectFields = isOwnOrAdmin ? '-password' : '-password -email -referralCode -referredBy';
+
+  const user = await User.findById(id).select(selectFields);
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
 
-  const [skills, reviews, activeMentorships, completedMentorships, evalResult] = await Promise.all([
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const todayStr = startOfToday.toISOString().slice(0, 10);
+
+  const [
+    skills,
+    reviews,
+    activeMentorships,
+    completedMentorships,
+    totalSessionsCompleted,
+    upcomingSessions,
+    activeRequestSlots,
+    evalResult,
+    completedViewerMentorships,
+  ] = await Promise.all([
     Skill.find({ user: id }).populate('category', 'name slug icon').lean(),
     Review.find({ mentor: id })
       .populate('learner', 'fullName profileImage headline')
+      .populate('mentorship', 'skillName completedAt')
       .sort({ createdAt: -1 })
       .lean(),
     Mentorship.countDocuments({ mentor: id, status: 'Active' }),
     Mentorship.countDocuments({ mentor: id, status: 'Completed' }),
+    Session.countDocuments({ mentor: id, status: 'Completed' }),
+    Session.find({
+      mentor: id,
+      status: { $in: ['Scheduled', 'Rescheduled'] },
+      scheduledDate: { $gte: startOfToday },
+    })
+      .select('scheduledDate durationMinutes')
+      .lean(),
+    MentorshipRequest.find({
+      receiver: id,
+      status: { $in: ['Pending', 'Accepted'] },
+      preferredDate: { $gte: todayStr },
+      preferredSlot: { $ne: '' },
+    })
+      .select('preferredDate preferredSlot durationMinutes')
+      .lean(),
     evaluateUserAchievements(id, { notify: false }),
+    req.user && String(req.user._id) !== String(id)
+      ? Mentorship.find({ mentor: id, learner: req.user._id, status: 'Completed' })
+          .select('_id skillName completedAt')
+          .sort({ completedAt: -1 })
+          .lean()
+      : Promise.resolve([]),
   ]);
+
+  const ratingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  reviews.forEach((r) => {
+    const star = Math.round(Number(r.rating));
+    if (ratingBreakdown[star] !== undefined) {
+      ratingBreakdown[star] += 1;
+    }
+  });
+
+  // Determine if logged-in viewer has an unreviewed completed mentorship with this mentor
+  let eligibleReviewMentorship = null;
+  if (completedViewerMentorships.length > 0) {
+    const existingReviews = await Review.find({
+      mentorship: { $in: completedViewerMentorships.map((m) => m._id) },
+    })
+      .select('mentorship')
+      .lean();
+    const reviewedSet = new Set(existingReviews.map((r) => String(r.mentorship)));
+    eligibleReviewMentorship =
+      completedViewerMentorships.find((m) => !reviewedSet.has(String(m._id))) || null;
+  }
+
+  // Normalize booked slots (date + HH:mm) to prevent double-booking
+  const bookedSlots = [];
+  upcomingSessions.forEach((s) => {
+    const d = new Date(s.scheduledDate);
+    if (!Number.isNaN(d.getTime())) {
+      const dateStr = d.toISOString().slice(0, 10);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      bookedSlots.push({
+        date: dateStr,
+        slot: `${hh}:${mm}`,
+        durationMinutes: s.durationMinutes || 60,
+        source: 'session',
+      });
+    }
+  });
+  activeRequestSlots.forEach((reqSlot) => {
+    if (reqSlot.preferredDate && reqSlot.preferredSlot) {
+      bookedSlots.push({
+        date: reqSlot.preferredDate,
+        slot: reqSlot.preferredSlot,
+        durationMinutes: reqSlot.durationMinutes || 60,
+        source: 'request',
+      });
+    }
+  });
 
   const levelInfo = await computeLevelInfo(user.lifetimeCreditsEarned || 0);
 
@@ -214,11 +305,15 @@ export const getUserById = asyncHandler(async (req, res) => {
       skillsTaught: skills.filter((s) => s.type === 'teach'),
       skillsWanted: skills.filter((s) => s.type === 'learn'),
       reviews,
+      ratingBreakdown,
+      bookedSlots,
+      eligibleReviewMentorship,
       levelInfo,
       unlockedAchievements: evalResult.achievements.filter((a) => a.isUnlocked),
       stats: {
         activeMentorships,
         completedMentorships,
+        totalSessionsCompleted,
         totalReviews: reviews.length,
         averageRating: user.averageRating || 0,
       },
@@ -232,12 +327,21 @@ export const updateProfile = asyncHandler(async (req, res) => {
     'mode',
     'profileImage',
     'headline',
+    'designation',
+    'company',
+    'location',
     'bio',
+    'teachingApproach',
     'professionOrEducation',
     'experienceLevel',
     'yearsOfExperience',
     'interests',
     'availability',
+    'socialLinks',
+    'experiences',
+    'education',
+    'certifications',
+    'mentorshipInfo',
   ];
 
   const updates = {};

@@ -215,6 +215,9 @@ export const RequestsPage = () => {
                           {otherUser?.fullName}
                         </Link>
                         <Badge variant="neutral">{isIncoming ? 'Incoming' : 'Sent'}</Badge>
+                        {req.requestType === 'skill_exchange' && (
+                          <Badge variant="emerald">Skill Exchange</Badge>
+                        )}
                         <Badge variant="indigo">{req.skillName}</Badge>
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
@@ -230,6 +233,11 @@ export const RequestsPage = () => {
                       </p>
 
                       <div className="mt-2 space-y-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3 text-sm dark:border-slate-800 dark:bg-slate-800/60">
+                        {req.requestType === 'skill_exchange' && req.offeredSkillName && (
+                          <p className="text-xs font-semibold text-[#15803D] dark:text-emerald-400">
+                            Offering in exchange: {req.offeredSkillName}
+                          </p>
+                        )}
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                           Learning Objective
                         </p>

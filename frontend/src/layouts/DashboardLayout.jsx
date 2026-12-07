@@ -83,6 +83,18 @@ export const DashboardLayout = () => {
   });
   const unreadCount = notifData?.unreadCount || 0;
 
+  const isMentorOnly = user?.mode === 'mentor';
+
+  const visibleNavGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      if (isMentorOnly && (item.to === '/mentors' || item.to === '/saved-mentors')) {
+        return false;
+      }
+      return true;
+    }),
+  }));
+
   const handleLogout = async () => {
     await logout();
     navigate('/');
@@ -90,7 +102,7 @@ export const DashboardLayout = () => {
 
   const renderNavLinks = (onNavigate) => (
     <div className="space-y-6">
-      {NAV_GROUPS.map((group) => (
+      {visibleNavGroups.map((group) => (
         <div key={group.label}>
           <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500">
             {group.label}
@@ -239,10 +251,10 @@ export const DashboardLayout = () => {
               <Menu className="h-5 w-5" />
             </button>
             <Link
-              to="/mentors"
+              to={isMentorOnly ? '/requests' : '/mentors'}
               className="hidden text-sm font-medium text-[#64748B] hover:text-[#4338CA] dark:text-slate-400 sm:inline-block"
             >
-              Find a Mentor
+              {isMentorOnly ? 'Learner Requests' : 'Find a Mentor'}
             </Link>
           </div>
 

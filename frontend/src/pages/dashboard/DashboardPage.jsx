@@ -7,23 +7,16 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  Clock,
   Coins,
   Compass,
   GitPullRequest,
   Handshake,
   Layers,
-  Target,
+  Star,
   Trophy,
   Wallet,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import {
   engagementService,
@@ -41,11 +34,15 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LevelBadge } from '../../components/common/LevelBadge';
 import { AnimatedCounter, RevealOnScroll } from '../../components/common/RevealOnScroll';
-import { CardSkeleton, EmptyState, Skeleton } from '../../components/common/States';
-import { LearningProgressIllustration } from '../../components/brand/Illustrations';
+import { CardSkeleton, EmptyState, Skeleton, StarRating } from '../../components/common/States';
+import { LearningProgressCard } from '../../components/dashboard/LearningProgressCard';
+import { MentoringImpactCard } from '../../components/dashboard/MentoringImpactCard';
 
 export const DashboardPage = () => {
   const { user, skills } = useAuth();
+  const isMentorOnly = user?.mode === 'mentor';
+  const showLearningSection = !isMentorOnly;
+  const showMentoringSection = user?.mode === 'mentor' || user?.mode === 'both';
 
   const { data: receivedData } = useQuery({
     queryKey: ['requests-received'],
@@ -54,6 +51,7 @@ export const DashboardPage = () => {
   const { data: sentData } = useQuery({
     queryKey: ['requests-sent'],
     queryFn: () => requestService.getSent(),
+    enabled: !isMentorOnly,
   });
   const { data: mentorshipsData } = useQuery({
     queryKey: ['mentorships'],
@@ -66,10 +64,17 @@ export const DashboardPage = () => {
   const { data: goalsData } = useQuery({
     queryKey: ['goals'],
     queryFn: () => engagementService.getGoals(),
+    enabled: showLearningSection,
   });
   const { data: recommendedData, isLoading: recLoading } = useQuery({
     queryKey: ['recommended-mentors'],
     queryFn: () => userService.getRecommendedMentors(3),
+    enabled: showLearningSection,
+  });
+  const { data: reviewsData } = useQuery({
+    queryKey: ['my-reviews'],
+    queryFn: engagementService.getMyReviews,
+    enabled: isMentorOnly,
   });
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
@@ -106,17 +111,18 @@ export const DashboardPage = () => {
         new Date(s.scheduledDate).getTime() >= Date.now() - 3600000
     )
     .slice(0, 4);
+  const completedMentorSessionsCount = sessions.filter(
+    (s) =>
+      s.status === 'Completed' &&
+      String(s.mentor?._id || s.mentor) === String(user?._id)
+  ).length;
 
   const goals = goalsData?.goals || [];
   const recommendedMentors = recommendedData?.mentors || [];
+  const receivedReviews = (reviewsData?.received || []).slice(0, 3);
   const recentNotifications = (notifData?.notifications || []).slice(0, 4);
 
   const completion = user?.profileCompletion ?? 60;
-
-  const progressChartData = goals.slice(0, 5).map((g) => ({
-    name: g.title.length > 16 ? `${g.title.slice(0, 16)}…` : g.title,
-    progress: g.progress || 0,
-  }));
 
   return (
     <div className="space-y-6">
@@ -144,16 +150,27 @@ export const DashboardPage = () => {
               </h1>
               <p className="mt-1.5 max-w-lg text-sm text-indigo-100/90">
                 {user?.headline ||
-                  'Track your mentorships, upcoming sessions, and personalized mentor matches.'}
+                  (isMentorOnly
+                    ? 'Track your active learners, upcoming teaching sessions, and mentoring impact.'
+                    : 'Track your mentorships, upcoming sessions, and personalized mentor matches.')}
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <Link to="/mentors">
-                <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
-                  <Compass className="h-4 w-4" />
-                  Find Mentors
-                </Button>
-              </Link>
+              {isMentorOnly ? (
+                <Link to="/requests">
+                  <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+                    <GitPullRequest className="h-4 w-4" />
+                    Review Requests
+                  </Button>
+                </Link>
+              ) : (
+                <Link to="/mentors">
+                  <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+                    <Compass className="h-4 w-4" />
+                    Find Mentors
+                  </Button>
+                </Link>
+              )}
               <Link to="/my-skills">
                 <Button
                   variant="outline"
@@ -186,9 +203,13 @@ export const DashboardPage = () => {
               </p>
             </div>
             <div className="rounded-xl border border-emerald-300/30 bg-emerald-500/20 p-3 backdrop-blur-md">
-              <p className="text-[11px] text-emerald-100">Learning Goals</p>
+              <p className="text-[11px] text-emerald-100">
+                {isMentorOnly ? 'Sessions Taught' : 'Learning Goals'}
+              </p>
               <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
-                <AnimatedCounter value={goals.length} />
+                <AnimatedCounter
+                  value={isMentorOnly ? completedMentorSessionsCount : goals.length}
+                />
               </p>
             </div>
           </div>
@@ -355,63 +376,132 @@ export const DashboardPage = () => {
 
       {/* Skills Being Learned & Taught */}
       <div className="grid gap-5 md:grid-cols-2">
-        <Card className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
-              Skills I Am Learning ({learnSkills.length})
-            </h2>
-            <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Edit
-            </Link>
-          </div>
-          {learnSkills.length === 0 ? (
-            <p className="text-sm text-[#64748B]">
-              Add skills you want to learn to get tailored mentor matches.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {learnSkills.map((s) => (
-                <Link key={s._id} to={`/skills/${s.slug}`}>
-                  <Badge variant="neutral" className="px-3 py-1">
-                    {s.name} • {s.proficiencyLevel}
-                  </Badge>
+        {isMentorOnly ? (
+          <>
+            <Card className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                  <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
+                  Skills I Teach ({teachSkills.length})
+                </h2>
+                <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
+                  Edit
                 </Link>
-              ))}
-            </div>
-          )}
-        </Card>
+              </div>
+              {teachSkills.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  Add the skills you teach so learners can discover and request mentorship from you.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {teachSkills.map((s) => (
+                    <Link key={s._id} to={`/skills/${s.slug}`}>
+                      <Badge variant="indigo" className="px-3 py-1">
+                        {s.name} • {s.proficiencyLevel}
+                      </Badge>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
 
-        <Card className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
-              Skills I Teach ({teachSkills.length})
-            </h2>
-            <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Edit
-            </Link>
-          </div>
-          {teachSkills.length === 0 ? (
-            <p className="text-sm text-[#64748B]">
-              No teaching skills added yet. Teaching is optional—add skills anytime if you want to
-              mentor.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {teachSkills.map((s) => (
-                <Link key={s._id} to={`/skills/${s.slug}`}>
-                  <Badge variant="indigo" className="px-3 py-1">
-                    {s.name} • {s.proficiencyLevel}
-                  </Badge>
+            <Card className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                  <Clock className="h-4.5 w-4.5 text-[#15803D]" />
+                  Availability &amp; Reputation
+                </h2>
+                <Link to="/my-profile" className="text-xs font-medium text-[#4338CA] hover:underline">
+                  Edit schedule
                 </Link>
-              ))}
-            </div>
-          )}
-        </Card>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="amber" className="px-3 py-1 tabular-nums">
+                  <Star className="h-3 w-3 fill-current" />
+                  {user?.totalReviews > 0
+                    ? `${Number(user.averageRating || 0).toFixed(1)} (${user.totalReviews} reviews)`
+                    : 'No reviews yet'}
+                </Badge>
+                {user?.availability?.days?.length > 0 ? (
+                  user.availability.days.map((day) => (
+                    <Badge key={day} variant="neutral">
+                      {day.slice(0, 3)}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-xs text-[#64748B]">
+                    Set your weekly days and time slots in My Profile for better learner matches.
+                  </span>
+                )}
+              </div>
+              {user?.availability?.timeSlots?.length > 0 && (
+                <p className="mt-2.5 text-xs text-[#64748B] dark:text-slate-400">
+                  Preferred slots: {user.availability.timeSlots.join(' • ')}
+                </p>
+              )}
+            </Card>
+          </>
+        ) : (
+          <>
+            <Card className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                  <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
+                  Skills I Am Learning ({learnSkills.length})
+                </h2>
+                <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
+                  Edit
+                </Link>
+              </div>
+              {learnSkills.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  Add skills you want to learn to get tailored mentor matches.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {learnSkills.map((s) => (
+                    <Link key={s._id} to={`/skills/${s.slug}`}>
+                      <Badge variant="neutral" className="px-3 py-1">
+                        {s.name} • {s.proficiencyLevel}
+                      </Badge>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                  <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
+                  Skills I Teach ({teachSkills.length})
+                </h2>
+                <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
+                  Edit
+                </Link>
+              </div>
+              {teachSkills.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No teaching skills added yet. Teaching is optional—add skills anytime if you want to
+                  mentor.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {teachSkills.map((s) => (
+                    <Link key={s._id} to={`/skills/${s.slug}`}>
+                      <Badge variant="indigo" className="px-3 py-1">
+                        {s.name} • {s.proficiencyLevel}
+                      </Badge>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </>
+        )}
       </div>
 
-      {/* Upcoming Sessions & Learning Progress */}
+      {/* Upcoming Sessions & Role-Aware Progress Analytics */}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
@@ -468,59 +558,37 @@ export const DashboardPage = () => {
           )}
         </Card>
 
-        <Card className="p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <Target className="h-4.5 w-4.5 text-[#15803D]" />
-              Learning Progress
-            </h2>
-            <Link to="/mentorships" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Track goals
-            </Link>
-          </div>
-          {goals.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F8F9FC] px-5 py-8 text-center dark:border-slate-700 dark:bg-slate-800/30">
-              <LearningProgressIllustration className="mb-3" />
-              <h3 className="text-sm font-semibold text-[#172033] dark:text-white">
-                No learning goals yet
-              </h3>
-              <p className="mt-1 max-w-xs text-xs text-[#64748B] dark:text-slate-400">
-                Create milestones inside My Mentorships to visualize your learning progress.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={progressChartData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                    <XAxis type="number" domain={[0, 100]} hide />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      width={120}
-                      tick={{ fontSize: 11, fill: '#64748B' }}
-                    />
-                    <Tooltip formatter={(val) => `${val}%`} />
-                    <Bar dataKey="progress" fill="#4338CA" radius={[0, 6, 6, 0]} barSize={16} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="space-y-2">
-                {goals.slice(0, 2).map((goal) => (
-                  <div key={goal._id} className="flex items-center justify-between text-xs">
-                    <span className="truncate font-medium text-[#172033] dark:text-slate-300">
-                      {goal.title}
-                    </span>
-                    <span className="font-semibold text-[#4338CA] tabular-nums dark:text-indigo-400">
-                      {goal.progress}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </Card>
+        {isMentorOnly ? (
+          <MentoringImpactCard
+            userId={user?._id}
+            averageRating={user?.averageRating}
+            totalReviews={user?.totalReviews}
+            mentorships={mentorships}
+            sessions={sessions}
+            teachSkills={teachSkills}
+            incomingRequests={incomingRequests}
+          />
+        ) : (
+          <LearningProgressCard
+            goals={goals}
+            sessions={sessions}
+            learnSkills={learnSkills}
+            mentorships={mentorships}
+          />
+        )}
       </div>
+
+      {user?.mode === 'both' && showMentoringSection && (
+        <MentoringImpactCard
+          userId={user?._id}
+          averageRating={user?.averageRating}
+          totalReviews={user?.totalReviews}
+          mentorships={mentorships}
+          sessions={sessions}
+          teachSkills={teachSkills}
+          incomingRequests={incomingRequests}
+        />
+      )}
 
       {/* Incoming & Outgoing Requests + Recent Notifications */}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -534,13 +602,17 @@ export const DashboardPage = () => {
               Manage all
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`grid gap-4 ${isMentorOnly ? '' : 'sm:grid-cols-2'}`}>
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Incoming ({incomingRequests.length})
               </p>
               {incomingRequests.length === 0 ? (
-                <p className="text-xs text-[#64748B]">No incoming requests yet.</p>
+                <p className="text-xs text-[#64748B]">
+                  {isMentorOnly
+                    ? 'No learner requests yet. Keep your teaching skills and availability updated to attract learners.'
+                    : 'No incoming requests yet.'}
+                </p>
               ) : (
                 <div className="space-y-2">
                   {incomingRequests.slice(0, 3).map((req) => (
@@ -568,38 +640,40 @@ export const DashboardPage = () => {
               )}
             </div>
 
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                Outgoing ({outgoingRequests.length})
-              </p>
-              {outgoingRequests.length === 0 ? (
-                <p className="text-xs text-[#64748B]">No outgoing requests yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {outgoingRequests.slice(0, 3).map((req) => (
-                    <Link
-                      key={req._id}
-                      to="/requests"
-                      className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-2.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#172033] dark:text-white">
-                          {req.receiver?.fullName}
-                        </p>
-                        <p className="truncate text-[11px] text-[#64748B]">{req.skillName}</p>
-                      </div>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                          STATUS_COLORS[req.status]
-                        }`}
+            {!isMentorOnly && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                  Outgoing ({outgoingRequests.length})
+                </p>
+                {outgoingRequests.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">No outgoing requests yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {outgoingRequests.slice(0, 3).map((req) => (
+                      <Link
+                        key={req._id}
+                        to="/requests"
+                        className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-2.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
                       >
-                        {req.status}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#172033] dark:text-white">
+                            {req.receiver?.fullName}
+                          </p>
+                          <p className="truncate text-[11px] text-[#64748B]">{req.skillName}</p>
+                        </div>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                            STATUS_COLORS[req.status]
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </Card>
 
@@ -638,70 +712,131 @@ export const DashboardPage = () => {
         </Card>
       </div>
 
-      {/* Recommended Mentors (Smart Rule-Based Matching) */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[#172033] dark:text-white">
-              <Handshake className="h-5 w-5 text-[#4338CA]" />
-              Recommended Mentors for You
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">
-              Matched transparently using your learning skills, proficiency level, shared interests,
-              and availability.
-            </p>
+      {isMentorOnly ? (
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[#172033] dark:text-white">
+                <Award className="h-5 w-5 text-[#D97706]" />
+                Recent Learner Reviews
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Feedback from learners you have mentored across completed sessions.
+              </p>
+            </div>
+            <Link to="/reviews">
+              <Button variant="outline" size="sm">
+                View All Reviews
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
           </div>
-          <Link to="/mentors">
-            <Button variant="outline" size="sm">
-              Explore All
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-        </div>
 
-        {recLoading ? (
-          <CardSkeleton count={3} />
-        ) : recommendedMentors.length === 0 ? (
-          <Skeleton className="h-24 w-full" />
-        ) : (
-          <div className="grid gap-5 md:grid-cols-3">
-            {recommendedMentors.map((mentor) => (
-              <Card key={mentor._id} hover className="flex flex-col justify-between p-5">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <Avatar src={mentor.profileImage} name={mentor.fullName} size="md" />
-                    <div className="min-w-0">
-                      <Link
-                        to={`/profile/${mentor._id}`}
-                        className="block truncate font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
-                      >
-                        {mentor.fullName}
-                      </Link>
-                      <p className="truncate text-xs text-[#64748B]">{mentor.headline}</p>
+          {receivedReviews.length === 0 ? (
+            <Card className="p-6">
+              <EmptyState
+                title="No learner reviews yet"
+                description="Once you complete a mentorship, learners can leave ratings and feedback that boost your profile visibility."
+                action={
+                  <Link to="/resources">
+                    <Button size="sm" variant="outline">
+                      Share a Resource to Earn Credits
+                    </Button>
+                  </Link>
+                }
+              />
+            </Card>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-3">
+              {receivedReviews.map((rev) => (
+                <Card key={rev._id} className="p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar src={rev.learner?.profileImage} name={rev.learner?.fullName} size="sm" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#172033] dark:text-white">
+                          {rev.learner?.fullName}
+                        </p>
+                        <p className="truncate text-xs text-[#64748B]">
+                          {rev.mentorship?.skillName || 'Mentorship'}
+                        </p>
+                      </div>
+                    </div>
+                    <StarRating rating={rev.rating} size="sm" />
+                  </div>
+                  <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                    {rev.comment}
+                  </p>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[#172033] dark:text-white">
+                <Handshake className="h-5 w-5 text-[#4338CA]" />
+                Recommended Mentors for You
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                Matched transparently using your learning skills, proficiency level, shared interests,
+                and availability.
+              </p>
+            </div>
+            <Link to="/mentors">
+              <Button variant="outline" size="sm">
+                Explore All
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+
+          {recLoading ? (
+            <CardSkeleton count={3} />
+          ) : recommendedMentors.length === 0 ? (
+            <Skeleton className="h-24 w-full" />
+          ) : (
+            <div className="grid gap-5 md:grid-cols-3">
+              {recommendedMentors.map((mentor) => (
+                <Card key={mentor._id} hover className="flex flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <Avatar src={mentor.profileImage} name={mentor.fullName} size="md" />
+                      <div className="min-w-0">
+                        <Link
+                          to={`/profile/${mentor._id}`}
+                          className="block truncate font-semibold text-[#172033] hover:text-[#4338CA] dark:text-white"
+                        >
+                          {mentor.fullName}
+                        </Link>
+                        <p className="truncate text-xs text-[#64748B]">{mentor.headline}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-2.5 text-xs text-[#4338CA] dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{mentor.matchExplanation}</span>
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {(mentor.skillsTaught || []).slice(0, 3).map((s) => (
+                        <Badge key={s._id} variant="indigo">
+                          {s.name}
+                        </Badge>
+                      ))}
                     </div>
                   </div>
-                  <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-2.5 text-xs text-[#4338CA] dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>{mentor.matchExplanation}</span>
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(mentor.skillsTaught || []).slice(0, 3).map((s) => (
-                      <Badge key={s._id} variant="indigo">
-                        {s.name}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                <Link to={`/profile/${mentor._id}`} className="mt-4 block">
-                  <Button size="sm" variant="outline" className="w-full">
-                    View Profile
-                  </Button>
-                </Link>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+                  <Link to={`/profile/${mentor._id}`} className="mt-4 block">
+                    <Button size="sm" variant="outline" className="w-full">
+                      View Profile
+                    </Button>
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

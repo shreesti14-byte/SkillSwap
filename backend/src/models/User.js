@@ -89,11 +89,87 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 140,
     },
+    designation: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 120,
+    },
+    company: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 120,
+    },
+    location: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 120,
+    },
     bio: {
       type: String,
       default: '',
       trim: true,
       maxlength: 1200,
+    },
+    teachingApproach: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 1000,
+    },
+    socialLinks: {
+      linkedin: { type: String, default: '', trim: true, maxlength: 300 },
+      portfolio: { type: String, default: '', trim: true, maxlength: 300 },
+      github: { type: String, default: '', trim: true, maxlength: 300 },
+    },
+    experiences: {
+      type: [
+        new mongoose.Schema(
+          {
+            role: { type: String, trim: true, maxlength: 120 },
+            company: { type: String, trim: true, maxlength: 120 },
+            duration: { type: String, trim: true, maxlength: 80 },
+            description: { type: String, default: '', trim: true, maxlength: 500 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    education: {
+      type: [
+        new mongoose.Schema(
+          {
+            degree: { type: String, trim: true, maxlength: 150 },
+            institution: { type: String, trim: true, maxlength: 150 },
+            year: { type: String, trim: true, maxlength: 40 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    certifications: {
+      type: [
+        new mongoose.Schema(
+          {
+            name: { type: String, trim: true, maxlength: 150 },
+            issuer: { type: String, trim: true, maxlength: 120 },
+            year: { type: String, trim: true, maxlength: 40 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    mentorshipInfo: {
+      languages: { type: [String], default: ['English'] },
+      supportedLevels: { type: [String], default: ['Beginner', 'Intermediate', 'Advanced'] },
+      sessionDurations: { type: [Number], default: [30, 45, 60] },
+      deliveryModes: { type: [String], default: ['Online Video'] },
+      responseTime: { type: String, default: 'Usually responds within 24 hours', trim: true, maxlength: 100 },
     },
     professionOrEducation: {
       type: String,

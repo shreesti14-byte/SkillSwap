@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Save } from 'lucide-react';
+import { Camera, Save } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { userService } from '../../services/skillSwapService';
@@ -13,11 +13,11 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { ProfilePhotoModal } from '../../components/profile/ProfilePhotoModal';
 
 const profileSchema = z.object({
   fullName: z.string().min(2, 'Full name is required').max(100),
   mode: z.enum(['mentor', 'learner', 'both']),
-  profileImage: z.string().max(500).optional(),
   headline: z.string().max(140).optional(),
   professionOrEducation: z.string().max(150).optional(),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced', 'expert']),
@@ -34,6 +34,8 @@ export const MyProfilePage = () => {
 
   const [days, setDays] = useState(user?.availability?.days || []);
   const [timeSlots, setTimeSlots] = useState(user?.availability?.timeSlots || []);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [photoSaving, setPhotoSaving] = useState(false);
 
   const {
     register,
@@ -51,7 +53,6 @@ export const MyProfilePage = () => {
       reset({
         fullName: user.fullName || '',
         mode: user.mode || 'learner',
-        profileImage: user.profileImage || '',
         headline: user.headline || '',
         professionOrEducation: user.professionOrEducation || '',
         experienceLevel: user.experienceLevel || 'beginner',
@@ -67,10 +68,23 @@ export const MyProfilePage = () => {
   }, [user, reset]);
 
   const currentMode = watch('mode');
-  const previewImage = watch('profileImage');
 
   const toggleArr = (arr, setArr, val) => {
     setArr(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
+  };
+
+  const handleSavePhoto = async (dataUrl) => {
+    setPhotoSaving(true);
+    try {
+      await userService.updateProfile({ profileImage: dataUrl });
+      await refreshAuth();
+      toast.success(dataUrl ? 'Profile picture updated!' : 'Profile picture removed.');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+      throw error;
+    } finally {
+      setPhotoSaving(false);
+    }
   };
 
   const onSubmit = async (values) => {
@@ -83,7 +97,6 @@ export const MyProfilePage = () => {
       const res = await userService.updateProfile({
         fullName: values.fullName,
         mode: values.mode,
-        profileImage: values.profileImage || '',
         headline: values.headline || '',
         professionOrEducation: values.professionOrEducation || '',
         experienceLevel: values.experienceLevel,
@@ -127,13 +140,36 @@ export const MyProfilePage = () => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card className="p-6">
-          <div className="mb-6 flex items-center gap-4">
-            <Avatar src={previewImage || user?.profileImage} name={user?.fullName} size="xl" />
+          <div className="mb-6 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setPhotoModalOpen(true)}
+              aria-label="Update profile picture"
+              className="group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA] focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <Avatar
+                src={user?.profileImage}
+                name={user?.fullName}
+                size="xl"
+                className="transition-opacity group-hover:opacity-80"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#4338CA] text-white shadow-md transition-transform group-hover:scale-105 dark:border-slate-900">
+                <Camera className="h-3.5 w-3.5" />
+              </span>
+            </button>
             <div>
               <h2 className="text-base font-semibold text-[#172033] dark:text-white">
                 {user?.fullName}
               </h2>
               <p className="text-xs text-[#64748B]">{user?.email}</p>
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(true)}
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#4338CA] hover:underline cursor-pointer dark:text-indigo-400"
+              >
+                <Camera className="h-3 w-3" />
+                Change photo (Camera or Library)
+              </button>
             </div>
           </div>
 
@@ -168,23 +204,19 @@ export const MyProfilePage = () => {
               {...register('fullName')}
             />
             <Input
-              label="Profile Image URL"
-              placeholder="https://..."
-              error={errors.profileImage?.message}
-              {...register('profileImage')}
-            />
-            <Input
-              label="Professional Headline"
-              placeholder="e.g. Staff Backend Engineer mentoring Go & APIs"
-              error={errors.headline?.message}
-              {...register('headline')}
-            />
-            <Input
               label="Education or Profession"
               placeholder="e.g. Senior Product Designer at Acme"
               error={errors.professionOrEducation?.message}
               {...register('professionOrEducation')}
             />
+            <div className="sm:col-span-2">
+              <Input
+                label="Professional Headline"
+                placeholder="e.g. Staff Backend Engineer mentoring Go & APIs"
+                error={errors.headline?.message}
+                {...register('headline')}
+              />
+            </div>
             <Select label="Experience Level" {...register('experienceLevel')}>
               {EXPERIENCE_LEVELS.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -279,6 +311,15 @@ export const MyProfilePage = () => {
           </Button>
         </div>
       </form>
+
+      <ProfilePhotoModal
+        isOpen={photoModalOpen}
+        onClose={() => setPhotoModalOpen(false)}
+        currentImage={user?.profileImage}
+        userName={user?.fullName}
+        isUploading={photoSaving}
+        onSavePhoto={handleSavePhoto}
+      />
     </div>
   );
 };
