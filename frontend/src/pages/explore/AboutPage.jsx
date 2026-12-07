@@ -158,20 +158,19 @@ export const AboutPage = () => {
           subtitle="SkillSwap is a community mentorship and skill-exchange platform built to replace noisy feeds and rigid 1:1 barter with structured 1:1 guidance, shared milestones, and fair community credits."
           rightContent={
             <div className="flex flex-wrap gap-2.5">
-              <Link to="/mentors">
-                <Button className="bg-white text-[#1C3593] hover:bg-indigo-50 dark:bg-white dark:text-[#1C3593] dark:hover:bg-indigo-50">
-                  <Compass className="h-4 w-4" />
-                  Explore Mentors
-                </Button>
+              <Link
+                to="/mentors"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#1C3593] shadow-xs transition-all duration-150 hover:bg-indigo-50 active:scale-[0.99]"
+              >
+                <Compass className="h-4 w-4" />
+                Explore Mentors
               </Link>
-              <Link to="/faqs">
-                <Button
-                  variant="outline"
-                  className="border-white/30 bg-white/10 text-white hover:bg-white/20 dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
-                >
-                  Read FAQs
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                to="/faqs"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-150 hover:bg-white/20 active:scale-[0.99]"
+              >
+                Read FAQs
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           }

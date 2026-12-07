@@ -109,14 +109,12 @@ export const FaqsPage = () => {
           title="Frequently Asked Questions"
           subtitle="Everything you need to know about joining SkillSwap, earning and spending community credits, booking 1:1 sessions, and tracking milestones."
           rightContent={
-            <Link to="/about">
-              <Button
-                variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20 dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
-              >
-                About SkillSwap
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              to="/about"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-150 hover:bg-white/20 active:scale-[0.99]"
+            >
+              About SkillSwap
+              <ArrowRight className="h-4 w-4" />
             </Link>
           }
         />
