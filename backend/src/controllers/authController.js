@@ -4,7 +4,13 @@ import SkillCategory from '../models/SkillCategory.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { slugify } from '../utils/slugify.js';
-import { clearAuthCookie, setAuthCookie, signToken } from '../utils/jwt.js';
+import {
+  clearAuthCookie,
+  setAuthCookie,
+  signPendingGoogleToken,
+  signToken,
+  verifyPendingGoogleToken,
+} from '../utils/jwt.js';
 import { env } from '../config/env.js';
 import {
   checkAndAwardProfileCompletion,
@@ -263,8 +269,32 @@ export const googleAuth = asyncHandler(async (req, res) => {
     );
   }
 
-  const { credential, accessToken, mode = 'learner', referralCode = '' } = req.body;
-  const googleProfile = await verifyGoogleProfile({ credential, accessToken });
+  const {
+    credential,
+    accessToken,
+    pendingGoogleToken,
+    confirmRole = false,
+    mode = 'learner',
+    referralCode = '',
+  } = req.body;
+
+  let googleProfile;
+  if (pendingGoogleToken) {
+    try {
+      const decoded = verifyPendingGoogleToken(pendingGoogleToken);
+      googleProfile = {
+        googleId: decoded.googleId,
+        email: decoded.email,
+        fullName: decoded.fullName,
+        profileImage: decoded.profileImage || '',
+      };
+    } catch {
+      throw new ApiError(401, 'Google session expired. Please click "Continue with Google" again.');
+    }
+  } else {
+    googleProfile = await verifyGoogleProfile({ credential, accessToken });
+  }
+
   const normalizedEmail = googleProfile.email.toLowerCase();
 
   let user = await User.findOne({
@@ -288,6 +318,25 @@ export const googleAuth = asyncHandler(async (req, res) => {
     }
     if (changed) await user.save();
   } else {
+    if (!confirmRole && !pendingGoogleToken) {
+      const onboardingToken = signPendingGoogleToken({
+        googleId: googleProfile.googleId,
+        email: normalizedEmail,
+        fullName: googleProfile.fullName,
+        profileImage: googleProfile.profileImage || '',
+      });
+      return res.json({
+        success: true,
+        needsRoleSelection: true,
+        pendingGoogleToken: onboardingToken,
+        profile: {
+          fullName: googleProfile.fullName,
+          email: normalizedEmail,
+          profileImage: googleProfile.profileImage || '',
+        },
+      });
+    }
+
     isNewUser = true;
     let referrerId = null;
     if (referralCode && referralCode.trim()) {

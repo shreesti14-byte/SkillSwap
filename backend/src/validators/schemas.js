@@ -62,11 +62,13 @@ export const googleAuthSchema = z
   .object({
     credential: z.string().min(10).optional(),
     accessToken: z.string().min(10).optional(),
+    pendingGoogleToken: z.string().min(10).optional(),
+    confirmRole: z.boolean().optional().default(false),
     mode: z.enum(['mentor', 'learner', 'both']).optional().default('learner'),
     referralCode: z.string().max(40).optional().default(''),
   })
-  .refine((data) => Boolean(data.credential || data.accessToken), {
-    message: 'Google credential or access token is required',
+  .refine((data) => Boolean(data.credential || data.accessToken || data.pendingGoogleToken), {
+    message: 'Google credential, access token, or pending token is required',
   });
 
 export const updateProfileSchema = z.object({

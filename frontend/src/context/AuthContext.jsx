@@ -60,8 +60,10 @@ export const AuthProvider = ({ children }) => {
   const googleLogin = useCallback(
     async (payload) => {
       const { data } = await api.post('/auth/google', payload);
-      applyAuthData(data);
-      queryClient.clear();
+      if (data?.user && !data?.needsRoleSelection) {
+        applyAuthData(data);
+        queryClient.clear();
+      }
       return data;
     },
     [applyAuthData, queryClient]

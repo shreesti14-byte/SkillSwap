@@ -13,6 +13,20 @@ export const verifyToken = (token) => {
   return jwt.verify(token, env.jwtSecret);
 };
 
+export const signPendingGoogleToken = (payload) => {
+  return jwt.sign({ ...payload, purpose: 'google_onboarding' }, env.jwtSecret, {
+    expiresIn: '10m',
+  });
+};
+
+export const verifyPendingGoogleToken = (token) => {
+  const decoded = jwt.verify(token, env.jwtSecret);
+  if (decoded?.purpose !== 'google_onboarding') {
+    throw new Error('Invalid pending Google token');
+  }
+  return decoded;
+};
+
 export const setAuthCookie = (res, token) => {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
