@@ -30,8 +30,13 @@ export const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/resources" className="hover:text-[#4338CA] dark:hover:text-indigo-400">
-                  Learning Resources
+                <Link to="/about" className="hover:text-[#4338CA] dark:hover:text-indigo-400">
+                  About SkillSwap
+                </Link>
+              </li>
+              <li>
+                <Link to="/faqs" className="hover:text-[#4338CA] dark:hover:text-indigo-400">
+                  FAQs
                 </Link>
               </li>
             </ul>

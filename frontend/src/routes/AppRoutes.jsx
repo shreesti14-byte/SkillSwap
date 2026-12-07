@@ -8,6 +8,8 @@ import { ExploreMentorsPage } from '../pages/explore/ExploreMentorsPage';
 import { ExploreSkillsPage } from '../pages/explore/ExploreSkillsPage';
 import { SkillDetailPage } from '../pages/explore/SkillDetailPage';
 import { ProfilePage } from '../pages/explore/ProfilePage';
+import { AboutPage } from '../pages/explore/AboutPage';
+import { FaqsPage } from '../pages/explore/FaqsPage';
 import { NotFoundPage } from '../pages/explore/NotFoundPage';
 
 import { LoginPage } from '../pages/auth/LoginPage';
@@ -42,7 +44,8 @@ export const AppRoutes = () => {
         <Route path="/skills" element={<ExploreSkillsPage />} />
         <Route path="/skills/:slug" element={<SkillDetailPage />} />
         <Route path="/profile/:userId" element={<ProfilePage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/faqs" element={<FaqsPage />} />
 
         <Route element={<GuestOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
@@ -61,6 +64,7 @@ export const AppRoutes = () => {
           <Route path="/mentorships/:id" element={<MentorshipDetailPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/saved-mentors" element={<SavedMentorsPage />} />
+          <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/wallet" element={<WalletPage />} />

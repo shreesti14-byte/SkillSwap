@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   Bell,
-  FolderOpen,
   Handshake,
+  HelpCircle,
+  Info,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -46,7 +47,7 @@ export const Navbar = () => {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+    `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
       isActive
         ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/70 dark:text-indigo-300'
         : 'text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
@@ -67,8 +68,11 @@ export const Navbar = () => {
           <NavLink to="/skills" className={navLinkClass}>
             Explore Skills
           </NavLink>
-          <NavLink to="/resources" className={navLinkClass}>
-            Resources
+          <NavLink to="/about" className={navLinkClass}>
+            About
+          </NavLink>
+          <NavLink to="/faqs" className={navLinkClass}>
+            FAQs
           </NavLink>
           {isAuthenticated && (
             <>
@@ -193,12 +197,20 @@ export const Navbar = () => {
               Explore Skills
             </Link>
             <Link
-              to="/resources"
+              to="/about"
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
             >
-              <FolderOpen className="h-4 w-4 text-[#64748B]" />
-              Resources
+              <Info className="h-4 w-4 text-[#64748B]" />
+              About
+            </Link>
+            <Link
+              to="/faqs"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+            >
+              <HelpCircle className="h-4 w-4 text-[#64748B]" />
+              FAQs
             </Link>
             {isAuthenticated ? (
               <>
