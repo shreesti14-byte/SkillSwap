@@ -16,19 +16,36 @@ const loadGoogleIdentityScript = () =>
 
     const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.google), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Failed to load Google Sign-In')), {
-        once: true,
-      });
-      return;
+      if (existing.dataset.loaded === 'true' && window.google?.accounts?.oauth2) {
+        resolve(window.google);
+        return;
+      }
+      if (existing.dataset.error === 'true') {
+        existing.remove();
+      } else {
+        existing.addEventListener('load', () => resolve(window.google), { once: true });
+        existing.addEventListener(
+          'error',
+          () => reject(new Error('Failed to load Google Sign-In')),
+          { once: true }
+        );
+        return;
+      }
     }
 
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
-    script.onload = () => resolve(window.google);
-    script.onerror = () => reject(new Error('Failed to load Google Identity Services script'));
+    script.onload = () => {
+      script.dataset.loaded = 'true';
+      resolve(window.google);
+    };
+    script.onerror = () => {
+      script.dataset.error = 'true';
+      script.remove();
+      reject(new Error('Failed to load Google Identity Services script'));
+    };
     document.head.appendChild(script);
   });
 
@@ -43,22 +60,26 @@ export const GoogleAuthButton = ({
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
-  const { data: configData } = useQuery({
+  const { data: configData, refetch: refetchConfig } = useQuery({
     queryKey: ['google-auth-config'],
     queryFn: async () => {
       const { data } = await api.get('/auth/google/config');
       return data;
     },
     staleTime: 300000,
-    retry: false,
+    retry: 1,
   });
 
-  const clientId = ENV_CLIENT_ID || configData?.clientId || '';
-
   const handleGoogleClick = async () => {
+    let clientId = ENV_CLIENT_ID || configData?.clientId || '';
+    if (!clientId) {
+      const latest = await refetchConfig();
+      clientId = ENV_CLIENT_ID || latest.data?.clientId || '';
+    }
+
     if (!clientId) {
       toast.info(
-        'Google Sign-In requires GOOGLE_CLIENT_ID to be set on your backend & Vercel environment.'
+        'Google Sign-In requires GOOGLE_CLIENT_ID to be set in Vercel Environment Variables.'
       );
       return;
     }
@@ -96,8 +117,11 @@ export const GoogleAuthButton = ({
             setLoading(false);
           }
         },
-        error_callback: () => {
+        error_callback: (err) => {
           setLoading(false);
+          if (err?.type === 'popup_failed_to_open') {
+            toast.error('Popup was blocked by your browser. Please allow popups and try again.');
+          }
         },
       });
 
