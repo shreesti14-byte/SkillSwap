@@ -155,8 +155,9 @@ export const ResourcesPage = () => {
         rightContent={
           isAuthenticated ? (
             <Button
+              variant="hero"
               onClick={() => setModalOpen(true)}
-              className="bg-white text-[#1C3593] shadow-md hover:bg-indigo-50"
+              className="shadow-md"
             >
               <Plus className="h-4 w-4" />
               Share Resource (+5 cr)

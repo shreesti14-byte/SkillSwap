@@ -312,6 +312,7 @@ export const ProfilePage = () => {
           <RevealOnScroll delay={40}>
             <div id="skills" className="scroll-mt-24 space-y-6">
               {/* Skills They Can Teach */}
+              {['mentor', 'both'].includes(profile.mode) && (
               <Card className="p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -373,8 +374,10 @@ export const ProfilePage = () => {
                   </div>
                 )}
               </Card>
+              )}
 
               {/* Skills They Want to Learn (Skill Exchange Opportunities) */}
+              {['learner', 'both'].includes(profile.mode) && (
               <Card className="p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -448,6 +451,7 @@ export const ProfilePage = () => {
                   </div>
                 )}
               </Card>
+              )}
             </div>
           </RevealOnScroll>
 

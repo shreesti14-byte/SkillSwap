@@ -51,10 +51,10 @@ export const NotificationsPage = () => {
         rightContent={
           unreadCount > 0 ? (
             <Button
+              variant="hero"
               size="sm"
               loading={markAllMutation.isPending}
               onClick={() => markAllMutation.mutate()}
-              className="bg-white text-[#1C3593] hover:bg-indigo-50"
             >
               <CheckCheck className="h-4 w-4" />
               Mark all as read

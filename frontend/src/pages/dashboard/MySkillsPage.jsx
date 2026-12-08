@@ -29,9 +29,14 @@ const skillFormSchema = z.object({
 });
 
 export const MySkillsPage = () => {
-  const { skills, refreshAuth } = useAuth();
+  const { user, skills, refreshAuth } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
+
+  const mode = user?.mode || 'learner';
+  const canTeach = mode === 'mentor' || mode === 'both';
+  const canLearn = mode === 'learner' || mode === 'both';
+  const defaultSkillType = canTeach && !canLearn ? 'teach' : 'learn';
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState(null);
@@ -52,7 +57,7 @@ export const MySkillsPage = () => {
     resolver: zodResolver(skillFormSchema),
     defaultValues: {
       name: '',
-      type: 'teach',
+      type: defaultSkillType,
       category: '',
       proficiencyLevel: 'intermediate',
       yearsOfExperience: 1,
@@ -87,14 +92,15 @@ export const MySkillsPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  const openAddModal = (defaultType = 'teach') => {
+  const openAddModal = (requestedType) => {
+    const type = requestedType || defaultSkillType;
     setEditingSkill(null);
     reset({
       name: '',
-      type: defaultType,
+      type,
       category: categories[0]?._id || '',
-      proficiencyLevel: defaultType === 'teach' ? 'advanced' : 'beginner',
-      yearsOfExperience: defaultType === 'teach' ? 2 : 0,
+      proficiencyLevel: type === 'teach' ? 'advanced' : 'beginner',
+      yearsOfExperience: type === 'teach' ? 2 : 0,
       description: '',
     });
     setModalOpen(true);
@@ -203,44 +209,57 @@ export const MySkillsPage = () => {
         imageAlt="Skill tracks and notes"
         eyebrow="Skill Portfolio"
         title="My Skills"
-        subtitle="Manage the skills you can mentor others on and the skills you are actively learning."
+        subtitle={
+          mode === 'both'
+            ? 'Manage the skills you can mentor others on and the skills you are actively learning.'
+            : canTeach
+            ? 'Manage the skills you teach and mentor learners on.'
+            : 'Manage the skills you are actively learning to receive tailored mentor matches.'
+        }
         rightContent={
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => openAddModal('learn')}
-              className="border-white/30 bg-white/10 text-white hover:bg-white/20"
-            >
-              <Plus className="h-4 w-4" />
-              Add Skill to Learn
-            </Button>
-            <Button
-              onClick={() => openAddModal('teach')}
-              className="bg-white text-[#1C3593] hover:bg-indigo-50"
-            >
-              <Plus className="h-4 w-4" />
-              Add Skill to Teach
-            </Button>
+            {canLearn && (
+              <Button
+                variant={canTeach ? 'outline' : 'hero'}
+                onClick={() => openAddModal('learn')}
+                className={
+                  canTeach ? 'border-white/30 bg-white/10 text-white hover:bg-white/20' : ''
+                }
+              >
+                <Plus className="h-4 w-4" />
+                Add Skill to Learn
+              </Button>
+            )}
+            {canTeach && (
+              <Button variant="hero" onClick={() => openAddModal('teach')}>
+                <Plus className="h-4 w-4" />
+                Add Skill to Teach
+              </Button>
+            )}
           </div>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-            <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
-            Skills I Can Teach ({teachSkills.length})
-          </h2>
-          {renderSkillList(teachSkills, 'teach')}
-        </section>
+      <div className={mode === 'both' ? 'grid gap-6 lg:grid-cols-2' : 'grid gap-6'}>
+        {canTeach && (
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
+              Skills I Can Teach ({teachSkills.length})
+            </h2>
+            {renderSkillList(teachSkills, 'teach')}
+          </section>
+        )}
 
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-            <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
-            Skills I Want to Learn ({learnSkills.length})
-          </h2>
-          {renderSkillList(learnSkills, 'learn')}
-        </section>
+        {canLearn && (
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <BookOpen className="h-4.5 w-4.5 text-[#4338CA]" />
+              Skills I Want to Learn ({learnSkills.length})
+            </h2>
+            {renderSkillList(learnSkills, 'learn')}
+          </section>
+        )}
       </div>
 
       <Modal
@@ -261,8 +280,12 @@ export const MySkillsPage = () => {
               {...register('name')}
             />
             <Select label="Skill Type" required {...register('type')}>
-              <option value="teach">I Can Teach This</option>
-              <option value="learn">I Want to Learn This</option>
+              {(canTeach || editingSkill?.type === 'teach') && (
+                <option value="teach">I Can Teach This</option>
+              )}
+              {(canLearn || editingSkill?.type === 'learn') && (
+                <option value="learn">I Want to Learn This</option>
+              )}
             </Select>
             <Select
               label="Category"

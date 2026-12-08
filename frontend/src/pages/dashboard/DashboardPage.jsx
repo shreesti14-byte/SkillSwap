@@ -482,33 +482,68 @@ export const DashboardPage = () => {
               )}
             </Card>
 
-            <Card className="p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-                  <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
-                  Skills I Teach ({teachSkills.length})
-                </h2>
-                <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
-                  Edit
-                </Link>
-              </div>
-              {teachSkills.length === 0 ? (
-                <p className="text-sm text-[#64748B]">
-                  No teaching skills added yet. Teaching is optional—add skills anytime if you want to
-                  mentor.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {teachSkills.map((s) => (
-                    <Link key={s._id} to={`/skills/${s.slug}`}>
-                      <Badge variant="indigo" className="px-3 py-1">
-                        {s.name} • {s.proficiencyLevel}
-                      </Badge>
-                    </Link>
-                  ))}
+            {user?.mode === 'both' ? (
+              <Card className="p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                    <Layers className="h-4.5 w-4.5 text-[#4338CA]" />
+                    Skills I Teach ({teachSkills.length})
+                  </h2>
+                  <Link to="/my-skills" className="text-xs font-medium text-[#4338CA] hover:underline">
+                    Edit
+                  </Link>
                 </div>
-              )}
-            </Card>
+                {teachSkills.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    Add the skills you teach so learners can discover and request mentorship from you.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {teachSkills.map((s) => (
+                      <Link key={s._id} to={`/skills/${s.slug}`}>
+                        <Badge variant="indigo" className="px-3 py-1">
+                          {s.name} • {s.proficiencyLevel}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            ) : (
+              <Card className="p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                    <Clock className="h-4.5 w-4.5 text-[#15803D]" />
+                    Learning Preferences &amp; Availability
+                  </h2>
+                  <Link
+                    to="/my-profile"
+                    className="text-xs font-medium text-[#4338CA] hover:underline"
+                  >
+                    Edit schedule
+                  </Link>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {user?.availability?.days?.length > 0 ? (
+                    user.availability.days.map((day) => (
+                      <Badge key={day} variant="neutral">
+                        {day.slice(0, 3)}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-xs text-[#64748B]">
+                      Set your preferred weekly days and time slots in My Profile for better mentor
+                      matches.
+                    </span>
+                  )}
+                </div>
+                {user?.availability?.timeSlots?.length > 0 && (
+                  <p className="mt-2.5 text-xs text-[#64748B] dark:text-slate-400">
+                    Preferred slots: {user.availability.timeSlots.join(' • ')}
+                  </p>
+                )}
+              </Card>
+            )}
           </>
         )}
       </div>
