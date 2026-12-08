@@ -504,14 +504,14 @@ export const MentoringImpactCard = ({
             <div className="flex shrink-0 gap-2">
               <Link to="/requests">
                 <Button size="sm" variant="outline">
-                  <Calendar className="h-3.5 w-3.5" />
+                  <Handshake className="h-3.5 w-3.5" />
                   Requests
                 </Button>
               </Link>
-              <Link to="/resources">
+              <Link to="/sessions?new=1">
                 <Button size="sm">
-                  <Award className="h-3.5 w-3.5" />
-                  Share Resource
+                  <Calendar className="h-3.5 w-3.5" />
+                  Add Session
                 </Button>
               </Link>
             </div>

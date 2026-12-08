@@ -203,28 +203,40 @@ export const createRequestSchema = z.object({
   preferredSchedule: z.string().max(200).optional().default(''),
 });
 
-export const createSessionSchema = z.object({
-  mentorshipId: z.string().min(1, 'Mentorship ID is required'),
-  title: z.string().min(3, 'Title must be at least 3 characters').max(140),
-  agenda: z.string().max(1000).optional().default(''),
-  scheduledDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
-    message: 'Invalid date/time format',
-  }),
-  durationMinutes: z.coerce.number().min(15).max(240).default(60),
-  meetingLink: z.string().max(500).optional().default(''),
-  meetingDetails: z.string().max(500).optional().default(''),
-});
+export const createSessionSchema = z
+  .object({
+    mentorshipId: z.string().optional().default(''),
+    learnerId: z.string().optional().default(''),
+    isOpenSlot: z.boolean().optional().default(false),
+    skillName: z.string().max(120).optional().default(''),
+    title: z.string().min(3, 'Title must be at least 3 characters').max(140),
+    agenda: z.string().max(1000).optional().default(''),
+    scheduledDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
+      message: 'Invalid date/time format',
+    }),
+    durationMinutes: z.coerce.number().min(15).max(240).default(60),
+    meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).optional().default('Online Video'),
+    meetingLink: z.string().max(500).optional().default(''),
+    meetingDetails: z.string().max(500).optional().default(''),
+  })
+  .refine((data) => Boolean(data.mentorshipId || data.learnerId || data.isOpenSlot), {
+    message: 'Select an active mentorship, a learner, or publish as an open session slot',
+  });
 
 export const updateSessionSchema = z.object({
   title: z.string().min(3).max(140).optional(),
+  skillName: z.string().max(120).optional(),
   agenda: z.string().max(1000).optional(),
   scheduledDate: z
     .string()
     .refine((val) => !Number.isNaN(Date.parse(val)), { message: 'Invalid date/time format' })
     .optional(),
   durationMinutes: z.coerce.number().min(15).max(240).optional(),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).optional(),
   meetingLink: z.string().max(500).optional(),
   meetingDetails: z.string().max(500).optional(),
+  rescheduleReason: z.string().max(300).optional(),
+  cancellationReason: z.string().max(300).optional(),
   status: z.enum(['Scheduled', 'Completed', 'Cancelled', 'Rescheduled']).optional(),
 });
 

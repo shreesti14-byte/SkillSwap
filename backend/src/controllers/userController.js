@@ -229,7 +229,7 @@ export const getUserById = asyncHandler(async (req, res) => {
       status: { $in: ['Scheduled', 'Rescheduled'] },
       scheduledDate: { $gte: startOfToday },
     })
-      .select('scheduledDate durationMinutes')
+      .select('title skillName agenda scheduledDate durationMinutes meetingMode creditCost isOpenSlot learner')
       .lean(),
     MentorshipRequest.find({
       receiver: id,
@@ -298,6 +298,8 @@ export const getUserById = asyncHandler(async (req, res) => {
 
   const levelInfo = await computeLevelInfo(user.lifetimeCreditsEarned || 0);
 
+  const openSessions = upcomingSessions.filter((s) => s.isOpenSlot && !s.learner);
+
   res.json({
     success: true,
     user: {
@@ -307,6 +309,7 @@ export const getUserById = asyncHandler(async (req, res) => {
       reviews,
       ratingBreakdown,
       bookedSlots,
+      openSessions,
       eligibleReviewMentorship,
       levelInfo,
       unlockedAchievements: evalResult.achievements.filter((a) => a.isUnlocked),

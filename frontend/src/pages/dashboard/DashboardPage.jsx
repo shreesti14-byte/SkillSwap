@@ -157,12 +157,24 @@ export const DashboardPage = () => {
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               {isMentorOnly ? (
-                <Link to="/requests">
-                  <Button variant="hero" size="sm">
-                    <GitPullRequest className="h-4 w-4" />
-                    Review Requests
-                  </Button>
-                </Link>
+                <>
+                  <Link to="/sessions?new=1">
+                    <Button variant="hero" size="sm">
+                      <Calendar className="h-4 w-4" />
+                      Add Session
+                    </Button>
+                  </Link>
+                  <Link to="/requests">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                    >
+                      <GitPullRequest className="h-4 w-4" />
+                      Requests
+                    </Button>
+                  </Link>
+                </>
               ) : (
                 <Link to="/mentors">
                   <Button variant="hero" size="sm">
@@ -509,19 +521,31 @@ export const DashboardPage = () => {
               <Calendar className="h-4.5 w-4.5 text-[#4338CA]" />
               Upcoming Sessions
             </h2>
-            <Link to="/sessions" className="text-xs font-medium text-[#4338CA] hover:underline">
-              View all
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                to="/sessions?new=1"
+                className="text-xs font-semibold text-[#4338CA] hover:underline"
+              >
+                + Add session
+              </Link>
+              <Link to="/sessions" className="text-xs font-medium text-[#64748B] hover:text-[#4338CA]">
+                Manage all
+              </Link>
+            </div>
           </div>
           {upcomingSessions.length === 0 ? (
             <EmptyState
               illustration="calendar"
               title="No upcoming sessions"
-              description="Schedule a session inside any active mentorship."
+              description={
+                isMentorOnly || user?.mode === 'both'
+                  ? 'Add a 1:1 session with a learner or publish an open session slot.'
+                  : 'Schedule a session inside any active mentorship.'
+              }
               action={
-                <Link to="/sessions">
-                  <Button variant="outline" size="sm">
-                    Go to Sessions
+                <Link to="/sessions?new=1">
+                  <Button size="sm">
+                    Add / Schedule Session
                   </Button>
                 </Link>
               }
@@ -532,16 +556,20 @@ export const DashboardPage = () => {
                 const partner =
                   session.mentor?._id === user?._id ? session.learner : session.mentor;
                 return (
-                  <div
+                  <Link
                     key={session._id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3 dark:border-slate-800"
+                    to="/sessions"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#172033] dark:text-white">
                         {session.title}
                       </p>
                       <p className="text-xs text-[#64748B] tabular-nums dark:text-slate-400">
-                        With {partner?.fullName} • {formatDateTime(session.scheduledDate)}
+                        {session.isOpenSlot && !session.learner
+                          ? 'Open Session Slot'
+                          : `With ${partner?.fullName || 'Member'}`}{' '}
+                        • {formatDateTime(session.scheduledDate)}
                       </p>
                     </div>
                     <span
@@ -551,7 +579,7 @@ export const DashboardPage = () => {
                     >
                       {session.status}
                     </span>
-                  </div>
+                  </Link>
                 );
               })}
             </div>

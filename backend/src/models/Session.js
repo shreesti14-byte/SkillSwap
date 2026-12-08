@@ -5,7 +5,7 @@ const sessionSchema = new mongoose.Schema(
     mentorship: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Mentorship',
-      required: true,
+      default: null,
     },
     mentor: {
       type: mongoose.Schema.Types.ObjectId,
@@ -15,7 +15,22 @@ const sessionSchema = new mongoose.Schema(
     learner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      default: null,
+    },
+    isOpenSlot: {
+      type: Boolean,
+      default: false,
+    },
+    skillName: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 120,
+    },
+    meetingMode: {
+      type: String,
+      enum: ['Online Video', 'In-Person', 'Async / Chat'],
+      default: 'Online Video',
     },
     scheduledBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -59,6 +74,18 @@ const sessionSchema = new mongoose.Schema(
       type: String,
       enum: ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'],
       default: 'Scheduled',
+    },
+    rescheduleReason: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 300,
+    },
+    cancellationReason: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 300,
     },
     creditCost: {
       type: Number,

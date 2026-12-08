@@ -42,10 +42,12 @@ export const mentorshipService = {
 export const sessionService = {
   getAll: async (params) => (await api.get('/sessions', { params })).data,
   create: async (payload) => (await api.post('/sessions', payload)).data,
+  claim: async (id) => (await api.post(`/sessions/${id}/claim`)).data,
   confirmBooking: async (id) => (await api.patch(`/sessions/${id}/confirm-booking`)).data,
   submitFeedback: async (id, payload) => (await api.post(`/sessions/${id}/feedback`, payload)).data,
   update: async (id, payload) => (await api.put(`/sessions/${id}`, payload)).data,
-  cancel: async (id) => (await api.delete(`/sessions/${id}`)).data,
+  cancel: async (id, cancellationReason = '') =>
+    (await api.delete(`/sessions/${id}`, { data: { cancellationReason } })).data,
 };
 
 export const walletService = {

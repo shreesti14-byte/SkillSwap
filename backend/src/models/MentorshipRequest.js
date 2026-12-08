@@ -15,7 +15,7 @@ const mentorshipRequestSchema = new mongoose.Schema(
     skill: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Skill',
-      required: true,
+      default: null,
     },
     skillName: {
       type: String,

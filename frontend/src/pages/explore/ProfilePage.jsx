@@ -6,16 +6,20 @@ import {
   ArrowLeftRight,
   Award,
   BookOpen,
+  Calendar,
+  Clock,
   Compass,
   Layers,
   Lightbulb,
+  Plus,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { engagementService, userService } from '../../services/skillSwapService';
+import { engagementService, sessionService, userService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
+import { formatDateTime } from '../../utils/constants';
 import { DEMO_MENTORS } from '../../data/demoMentors';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -94,6 +98,18 @@ export const ProfilePage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved-mentors'] });
       toast.success(isSaved ? 'Removed from wishlist.' : 'Mentor saved to wishlist!');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const claimSessionMutation = useMutation({
+    mutationFn: (sessionId) => sessionService.claim(sessionId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['user-profile', userId] });
+      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
+      toast.success(res.message || 'Session booked!');
+      navigate('/sessions');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -476,6 +492,76 @@ export const ProfilePage = () => {
                 canRequestMentorship={canRequestMentorship}
                 onBookSlot={(slotConfig) => handleOpenMentorshipRequest(slotConfig)}
               />
+
+              {/* Own Mentor Session Management Quick Card */}
+              {isOwnProfile && (
+                <Card className="border-[#C7D2FE]/80 bg-gradient-to-br from-[#EEF2FF]/70 to-white p-5 dark:border-indigo-900/60 dark:from-indigo-950/40 dark:to-slate-900">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4338CA] text-white">
+                      <Calendar className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
+                        Mentor Session Manager
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                        Add open session slots, invite learners, or reschedule and cancel upcoming
+                        calls.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Link to="/sessions?new=1">
+                      <Button size="sm" className="w-full">
+                        <Plus className="h-3.5 w-3.5" />
+                        Add / Schedule Session
+                      </Button>
+                    </Link>
+                    <Link to="/sessions">
+                      <Button variant="outline" size="sm" className="w-full">
+                        Manage All Sessions
+                      </Button>
+                    </Link>
+                  </div>
+                </Card>
+              )}
+
+              {/* Public Open Session Slots Published by This Mentor */}
+              {!isOwnProfile && (profile.openSessions || []).length > 0 && (
+                <Card className="p-5">
+                  <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#172033] dark:text-white">
+                    <Calendar className="h-4 w-4 text-[#4338CA]" />
+                    Upcoming Open Sessions ({profile.openSessions.length})
+                  </h3>
+                  <div className="mt-3 space-y-2.5">
+                    {profile.openSessions.slice(0, 3).map((s) => (
+                      <div
+                        key={s._id}
+                        className="rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
+                      >
+                        <p className="font-semibold text-[#172033] dark:text-white">{s.title}</p>
+                        <p className="mt-0.5 text-[#64748B] tabular-nums dark:text-slate-400">
+                          <Clock className="mr-1 inline h-3 w-3" />
+                          {formatDateTime(s.scheduledDate)} ({s.durationMinutes} min •{' '}
+                          {s.creditCost} cr)
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="mt-2.5 w-full"
+                          loading={claimSessionMutation.isPending}
+                          onClick={() => {
+                            if (!requireAuth('book this session')) return;
+                            claimSessionMutation.mutate(s._id);
+                          }}
+                        >
+                          Book Session ({s.creditCost} cr)
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
 
               {/* Skill Exchange Quick Card */}
               {canRequestMentorship && (

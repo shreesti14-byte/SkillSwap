@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  claimOpenSession,
   confirmSessionBooking,
   createSession,
   deleteSession,
@@ -21,6 +22,7 @@ router.use(protect);
 
 router.post('/', validate(createSessionSchema), createSession);
 router.get('/', getSessions);
+router.post('/:id/claim', claimOpenSession);
 router.patch('/:id/confirm-booking', confirmSessionBooking);
 router.post('/:id/feedback', validate(sessionFeedbackSchema), submitSessionFeedback);
 router.put('/:id', validate(updateSessionSchema), updateSession);

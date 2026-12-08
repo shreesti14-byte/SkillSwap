@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,20 +12,29 @@ import {
   ChevronRight,
   Clock,
   Coins,
+  Copy,
+  Edit3,
   ExternalLink,
   List,
   MessageSquarePlus,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+  Video,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
   mentorshipService,
+  requestService,
   rewardsService,
   sessionService,
+  userService,
 } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
 import { formatDateTime, STATUS_COLORS } from '../../utils/constants';
@@ -40,18 +49,28 @@ import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
 const createSessionSchema = z.object({
-  mentorshipId: z.string().min(1, 'Select an active mentorship'),
-  title: z.string().min(3, 'Title is required').max(140),
+  mentorshipId: z.string().optional().default(''),
+  learnerId: z.string().optional().default(''),
+  skillName: z.string().max(120).optional().default(''),
+  title: z.string().min(3, 'Title is required (min 3 characters)').max(140),
   scheduledDate: z.string().min(1, 'Date and time required'),
   durationMinutes: z.coerce.number().min(15).max(240),
-  meetingLink: z.string().max(500).optional(),
-  agenda: z.string().max(1000).optional(),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).default('Online Video'),
+  meetingLink: z.string().max(500).optional().default(''),
+  meetingDetails: z.string().max(500).optional().default(''),
+  agenda: z.string().max(1000).optional().default(''),
 });
 
 const rescheduleSchema = z.object({
+  title: z.string().min(3, 'Title must be at least 3 characters').max(140),
+  skillName: z.string().max(120).optional().default(''),
   scheduledDate: z.string().min(1, 'New date and time required'),
-  meetingLink: z.string().max(500).optional(),
-  agenda: z.string().max(1000).optional(),
+  durationMinutes: z.coerce.number().min(15).max(240),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).default('Online Video'),
+  meetingLink: z.string().max(500).optional().default(''),
+  meetingDetails: z.string().max(500).optional().default(''),
+  agenda: z.string().max(1000).optional().default(''),
+  rescheduleReason: z.string().max(300).optional().default(''),
 });
 
 const feedbackSchema = z.object({
@@ -68,13 +87,51 @@ const toDateKey = (date) => {
   ).padStart(2, '0')}`;
 };
 
+const toLocalInputValue = (date) => {
+  const dt = new Date(date);
+  return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+const getPresetDateTime = (preset) => {
+  const now = new Date();
+  const target = new Date(now);
+  if (preset === 'tomorrow-evening') {
+    target.setDate(now.getDate() + 1);
+    target.setHours(18, 0, 0, 0);
+  } else if (preset === 'weekend-morning') {
+    const day = now.getDay();
+    const daysUntilSat = (6 - day + 7) % 7 || 7;
+    target.setDate(now.getDate() + daysUntilSat);
+    target.setHours(11, 0, 0, 0);
+  } else {
+    target.setHours(now.getHours() + 2, 0, 0, 0);
+  }
+  return toLocalInputValue(target);
+};
+
+const generateJitsiUrl = (title = 'mentorship') => {
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 20) || 'session';
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `https://meet.jit.si/skillswap-${slug}-${rand}`;
+};
+
 export const SessionsPage = () => {
-  const { user, wallet, refreshAuth } = useAuth();
+  const { user, wallet, skills = [], refreshAuth } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const isMentorCapable = ['mentor', 'both'].includes(user?.mode) || user?.role === 'admin';
+  const teachSkills = useMemo(() => skills.filter((s) => s.type === 'teach'), [skills]);
 
   const [tab, setTab] = useState('upcoming');
   const [viewMode, setViewMode] = useState('list');
+  const [searchTerm, setSearchTerm] = useState('');
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -82,10 +139,12 @@ export const SessionsPage = () => {
   const [selectedDayKey, setSelectedDayKey] = useState(() => toDateKey(new Date()));
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [scheduleMode, setScheduleMode] = useState('mentorship'); // 'mentorship' | 'learner' | 'open_slot'
   const [confirmBookingTarget, setConfirmBookingTarget] = useState(null);
   const [feedbackTarget, setFeedbackTarget] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['sessions'],
@@ -97,12 +156,35 @@ export const SessionsPage = () => {
     queryFn: () => mentorshipService.getAll({ status: 'Active' }),
   });
 
+  const { data: receivedRequestsData } = useQuery({
+    queryKey: ['requests-received', 'Pending'],
+    queryFn: () => requestService.getReceived('Pending'),
+    enabled: isMentorCapable,
+  });
+
+  const { data: learnersData } = useQuery({
+    queryKey: ['learners-directory-for-sessions'],
+    queryFn: () => userService.getUsers({ limit: 50 }),
+    enabled: isMentorCapable,
+  });
+
   const { data: rewardsData } = useQuery({
     queryKey: ['rewards-overview'],
     queryFn: rewardsService.getOverview,
   });
 
   const activeMentorships = mentorshipsData?.mentorships || [];
+  const pendingRequests = (receivedRequestsData?.requests || []).filter(
+    (r) => r.status === 'Pending'
+  );
+  const availableLearners = useMemo(
+    () =>
+      (learnersData?.users || []).filter(
+        (u) => String(u._id) !== String(user?._id) && ['learner', 'both'].includes(u.mode)
+      ),
+    [learnersData, user?._id]
+  );
+
   const spendingRules = rewardsData?.spendingRules || [];
   const cost30 =
     spendingRules.find((r) => r.activity === 'BOOK_30_MIN_SESSION')?.creditAmount ?? 20;
@@ -113,6 +195,7 @@ export const SessionsPage = () => {
     await refreshAuth();
     queryClient.invalidateQueries({ queryKey: ['sessions'] });
     queryClient.invalidateQueries({ queryKey: ['mentorships'] });
+    queryClient.invalidateQueries({ queryKey: ['requests-received'] });
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
     queryClient.invalidateQueries({ queryKey: ['wallet'] });
     queryClient.invalidateQueries({ queryKey: ['wallet-transactions'] });
@@ -123,18 +206,25 @@ export const SessionsPage = () => {
     resolver: zodResolver(createSessionSchema),
     defaultValues: {
       mentorshipId: '',
+      learnerId: '',
+      skillName: '',
       title: '',
       scheduledDate: '',
       durationMinutes: 60,
+      meetingMode: 'Online Video',
       meetingLink: '',
+      meetingDetails: '',
       agenda: '',
     },
   });
 
   const selectedMentorshipId = createForm.watch('mentorshipId');
   const selectedDuration = createForm.watch('durationMinutes');
+  const selectedMeetingMode = createForm.watch('meetingMode');
+  const selectedTitle = createForm.watch('title');
   const selectedMentorship = activeMentorships.find((m) => m._id === selectedMentorshipId);
-  const isBookingAsLearner = selectedMentorship?.learner?._id === user?._id;
+  const isBookingAsLearner =
+    scheduleMode === 'mentorship' && selectedMentorship?.learner?._id === user?._id;
   const estimatedCost = Number(selectedDuration) <= 30 ? cost30 : cost60;
   const currentBalance = wallet?.balance ?? 0;
   const remainingBalance = currentBalance - estimatedCost;
@@ -149,8 +239,102 @@ export const SessionsPage = () => {
     defaultValues: { rating: 5, comment: '' },
   });
 
+  const openCreateModal = (presetDateKey = '') => {
+    const defaultMode =
+      activeMentorships.length > 0
+        ? 'mentorship'
+        : isMentorCapable
+        ? availableLearners.length > 0
+          ? 'learner'
+          : 'open_slot'
+        : 'mentorship';
+    setScheduleMode(defaultMode);
+
+    let initialDate = getPresetDateTime('tomorrow-evening');
+    if (presetDateKey) {
+      initialDate = `${presetDateKey}T18:00`;
+    }
+
+    createForm.reset({
+      mentorshipId: activeMentorships[0]?._id || '',
+      learnerId: availableLearners[0]?._id || '',
+      skillName: teachSkills[0]?.name || activeMentorships[0]?.skillName || '',
+      title: '',
+      scheduledDate: initialDate,
+      durationMinutes: 60,
+      meetingMode: 'Online Video',
+      meetingLink: generateJitsiUrl('mentorship'),
+      meetingDetails: '',
+      agenda: '',
+    });
+    setCreateOpen(true);
+  };
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      openCreateModal();
+      const next = new URLSearchParams(searchParams);
+      next.delete('new');
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const acceptAndScheduleMutation = useMutation({
+    mutationFn: (requestId) => requestService.accept(requestId),
+    onSuccess: async (res) => {
+      await invalidate();
+      toast.success('Request accepted! Now schedule your first session.');
+      const newMentorship = res.mentorship;
+      if (newMentorship?._id) {
+        setScheduleMode('mentorship');
+        createForm.reset({
+          mentorshipId: newMentorship._id,
+          learnerId: '',
+          skillName: newMentorship.skillName || '',
+          title: `${newMentorship.skillName || 'Mentorship'} Kickoff Session`,
+          scheduledDate: getPresetDateTime('tomorrow-evening'),
+          durationMinutes: 60,
+          meetingMode: 'Online Video',
+          meetingLink: generateJitsiUrl(newMentorship.skillName || 'session'),
+          meetingDetails: '',
+          agenda: '',
+        });
+        setCreateOpen(true);
+      }
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const createMutation = useMutation({
-    mutationFn: (vals) => sessionService.create(vals),
+    mutationFn: (vals) => {
+      const payload = {
+        title: vals.title,
+        scheduledDate: vals.scheduledDate,
+        durationMinutes: Number(vals.durationMinutes),
+        meetingMode: vals.meetingMode,
+        meetingLink: vals.meetingLink || '',
+        meetingDetails: vals.meetingDetails || '',
+        agenda: vals.agenda || '',
+        skillName: vals.skillName || '',
+      };
+
+      if (scheduleMode === 'mentorship') {
+        if (!vals.mentorshipId) {
+          throw new Error('Please select an active mentorship.');
+        }
+        payload.mentorshipId = vals.mentorshipId;
+      } else if (scheduleMode === 'learner') {
+        if (!vals.learnerId) {
+          throw new Error('Please select a learner to invite.');
+        }
+        payload.learnerId = vals.learnerId;
+      } else {
+        payload.isOpenSlot = true;
+      }
+
+      return sessionService.create(payload);
+    },
     onSuccess: async (res) => {
       await invalidate();
       toast.success(res.message || 'Session scheduled!');
@@ -181,11 +365,12 @@ export const SessionsPage = () => {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (id) => sessionService.cancel(id),
+    mutationFn: ({ id, reason }) => sessionService.cancel(id, reason),
     onSuccess: async (res) => {
       await invalidate();
       toast.info(res.message || 'Session cancelled.');
       setCancelTarget(null);
+      setCancelReason('');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -202,15 +387,48 @@ export const SessionsPage = () => {
   });
 
   const sessions = data?.sessions || [];
+
+  const counts = useMemo(
+    () => ({
+      upcoming: sessions.filter((s) => ['Scheduled', 'Rescheduled'].includes(s.status)).length,
+      openSlots: sessions.filter(
+        (s) => s.isOpenSlot && !s.learner && ['Scheduled', 'Rescheduled'].includes(s.status)
+      ).length,
+      completed: sessions.filter((s) => s.status === 'Completed').length,
+      cancelled: sessions.filter((s) => s.status === 'Cancelled').length,
+    }),
+    [sessions]
+  );
+
   const filteredSessions = useMemo(() => {
-    if (tab === 'upcoming') {
-      return sessions.filter((s) => ['Scheduled', 'Rescheduled'].includes(s.status));
-    }
-    if (tab === 'completed') {
-      return sessions.filter((s) => s.status === 'Completed');
-    }
-    return sessions.filter((s) => s.status === 'Cancelled');
-  }, [sessions, tab]);
+    const q = searchTerm.trim().toLowerCase();
+    return sessions.filter((s) => {
+      const matchesTab =
+        tab === 'upcoming'
+          ? ['Scheduled', 'Rescheduled'].includes(s.status)
+          : tab === 'open'
+          ? s.isOpenSlot && !s.learner && ['Scheduled', 'Rescheduled'].includes(s.status)
+          : tab === 'completed'
+          ? s.status === 'Completed'
+          : s.status === 'Cancelled';
+
+      if (!matchesTab) return false;
+      if (!q) return true;
+
+      const skillLabel = s.mentorship?.skillName || s.skillName || '';
+      const partnerName =
+        String(s.mentor?._id) === String(user?._id)
+          ? s.learner?.fullName || 'Open Slot'
+          : s.mentor?.fullName || '';
+
+      return (
+        s.title?.toLowerCase().includes(q) ||
+        skillLabel.toLowerCase().includes(q) ||
+        partnerName.toLowerCase().includes(q) ||
+        (s.agenda || '').toLowerCase().includes(q)
+      );
+    });
+  }, [sessions, tab, searchTerm, user?._id]);
 
   const sessionsByDay = useMemo(() => {
     const map = new Map();
@@ -242,27 +460,34 @@ export const SessionsPage = () => {
 
   const selectedDaySessions = sessionsByDay.get(selectedDayKey) || [];
 
-  const openCreateModal = () => {
-    if (activeMentorships[0]?._id) {
-      createForm.setValue('mentorshipId', activeMentorships[0]._id);
-    }
-    setCreateOpen(true);
-  };
-
   const openReschedule = (session) => {
-    const dt = new Date(session.scheduledDate);
-    const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16);
     rescheduleForm.reset({
-      scheduledDate: localIso,
+      title: session.title || '',
+      skillName: session.skillName || session.mentorship?.skillName || '',
+      scheduledDate: toLocalInputValue(session.scheduledDate),
+      durationMinutes: session.durationMinutes || 60,
+      meetingMode: session.meetingMode || 'Online Video',
       meetingLink: session.meetingLink || '',
+      meetingDetails: session.meetingDetails || '',
       agenda: session.agenda || '',
+      rescheduleReason: '',
     });
     setRescheduleTarget(session);
   };
 
+  const handleCopyMeetingLink = async (link) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success('Meeting link copied!');
+    } catch {
+      toast.info(link);
+    }
+  };
+
   const getPaymentBadge = (session) => {
+    if (session.isOpenSlot && !session.learner) {
+      return <Badge variant="indigo">Open Slot ({session.creditCost} cr)</Badge>;
+    }
     if (session.paymentStatus === 'pending_confirmation') {
       return <Badge variant="amber">Confirmation Needed ({session.creditCost} cr)</Badge>;
     }
@@ -278,25 +503,110 @@ export const SessionsPage = () => {
     return null;
   };
 
-  const renderSessionCard = (session) => {
-    const isMentor = session.mentor?._id === user?._id;
-    const isLearner = session.learner?._id === user?._id;
-    const partner = isMentor ? session.learner : session.mentor;
+  const renderSessionActions = (session, compact = false) => {
+    const isMentor = String(session.mentor?._id || session.mentor) === String(user?._id);
+    const isLearner = String(session.learner?._id || session.learner) === String(user?._id);
     const isEditable = ['Scheduled', 'Rescheduled'].includes(session.status);
     const needsConfirmation =
       isLearner && session.paymentStatus === 'pending_confirmation' && isEditable;
     const canSubmitFeedback =
       isLearner && session.status === 'Completed' && !session.learnerFeedback?.submittedAt;
+    const canComplete =
+      isEditable &&
+      !(session.paymentStatus === 'pending_confirmation' && session.creditCost > 0 && session.learner);
+
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {needsConfirmation && (
+          <Button size="sm" onClick={() => setConfirmBookingTarget(session)}>
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Confirm &amp; Pay ({session.creditCost} cr)
+          </Button>
+        )}
+
+        {canSubmitFeedback && (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              feedbackForm.reset({ rating: 5, comment: '' });
+              setFeedbackTarget(session);
+            }}
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            Submit Feedback (+5 cr)
+          </Button>
+        )}
+
+        {isEditable && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => openReschedule(session)}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              {compact ? 'Edit' : 'Reschedule / Edit'}
+            </Button>
+            {(isMentor || isLearner) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!canComplete || updateMutation.isPending}
+                title={
+                  !canComplete
+                    ? 'Learner must confirm & pay credits before completing'
+                    : 'Mark session completed'
+                }
+                onClick={() =>
+                  updateMutation.mutate({
+                    id: session._id,
+                    payload: { status: 'Completed' },
+                  })
+                }
+              >
+                <Check className="h-3.5 w-3.5" />
+                Complete
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Cancel session"
+              title="Cancel session"
+              onClick={() => {
+                setCancelReason('');
+                setCancelTarget(session);
+              }}
+              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40"
+            >
+              <X className="h-4 w-4" />
+              {!compact && <span>Cancel</span>}
+            </Button>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const renderSessionCard = (session) => {
+    const isMentor = String(session.mentor?._id || session.mentor) === String(user?._id);
+    const isOpenUnbooked = session.isOpenSlot && !session.learner;
+    const partner = isMentor ? session.learner : session.mentor;
+    const skillLabel = session.mentorship?.skillName || session.skillName || 'Mentorship';
 
     return (
       <Card key={session._id} className="p-5">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex items-start gap-3.5">
-            <Avatar src={partner?.profileImage} name={partner?.fullName} size="md" />
-            <div>
+            {isOpenUnbooked ? (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300">
+                <Users className="h-5 w-5" />
+              </div>
+            ) : (
+              <Avatar src={partner?.profileImage} name={partner?.fullName} size="md" />
+            )}
+
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-semibold text-[#172033] dark:text-white">{session.title}</h2>
-                <Badge variant="indigo">{session.mentorship?.skillName || 'Mentorship'}</Badge>
+                <Badge variant="indigo">{skillLabel}</Badge>
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                     STATUS_COLORS[session.status]
@@ -306,31 +616,80 @@ export const SessionsPage = () => {
                 </span>
                 {getPaymentBadge(session)}
               </div>
-              <p className="mt-1 text-xs text-[#64748B] tabular-nums">
-                With{' '}
-                <Link
-                  to={`/profile/${partner?._id}`}
-                  className="font-medium text-[#4338CA] hover:underline"
-                >
-                  {partner?.fullName}
-                </Link>{' '}
-                • <Clock className="inline h-3 w-3" /> {formatDateTime(session.scheduledDate)} (
-                {session.durationMinutes} min)
+
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] tabular-nums dark:text-slate-400">
+                {isOpenUnbooked ? (
+                  <span className="font-medium text-[#4338CA] dark:text-indigo-300">
+                    Open Mentorship Slot — visible on your Mentor Profile
+                  </span>
+                ) : (
+                  <span>
+                    {isMentor ? 'Learner:' : 'Mentor:'}{' '}
+                    <Link
+                      to={`/profile/${partner?._id}`}
+                      className="font-medium text-[#4338CA] hover:underline dark:text-indigo-400"
+                    >
+                      {partner?.fullName}
+                    </Link>
+                  </span>
+                )}
+                <span>•</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {formatDateTime(session.scheduledDate)} ({session.durationMinutes} min)
+                </span>
+                {session.meetingMode && (
+                  <>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Video className="h-3 w-3" />
+                      {session.meetingMode}
+                    </span>
+                  </>
+                )}
               </p>
+
               {session.agenda && (
                 <p className="mt-2 text-sm text-[#64748B] dark:text-slate-300">{session.agenda}</p>
               )}
-              {session.meetingLink && (
-                <a
-                  href={session.meetingLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
-                >
-                  Join Meeting Link
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+              {session.meetingDetails && (
+                <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+                  Note: {session.meetingDetails}
+                </p>
               )}
+              {session.rescheduleReason && session.status === 'Rescheduled' && (
+                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  Reschedule note: {session.rescheduleReason}
+                </p>
+              )}
+              {session.cancellationReason && session.status === 'Cancelled' && (
+                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                  Cancellation reason: {session.cancellationReason}
+                </p>
+              )}
+
+              {session.meetingLink && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <a
+                    href={session.meetingLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF2FF] px-2.5 py-1 text-xs font-semibold text-[#4338CA] transition-colors hover:bg-[#E0E7FF] dark:bg-indigo-950/60 dark:text-indigo-300"
+                  >
+                    Join Meeting
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyMeetingLink(session.meetingLink)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E5E7EB] px-2.5 py-1 text-xs font-medium text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copy Link
+                  </button>
+                </div>
+              )}
+
               {session.learnerFeedback?.submittedAt && (
                 <p className="mt-2 text-xs font-medium text-[#15803D] dark:text-emerald-400">
                   Learner feedback submitted ({session.learnerFeedback.rating}/5 stars)
@@ -339,59 +698,7 @@ export const SessionsPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {needsConfirmation && (
-              <Button size="sm" onClick={() => setConfirmBookingTarget(session)}>
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Confirm &amp; Pay ({session.creditCost} cr)
-              </Button>
-            )}
-
-            {canSubmitFeedback && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  feedbackForm.reset({ rating: 5, comment: '' });
-                  setFeedbackTarget(session);
-                }}
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" />
-                Submit Feedback (+5 cr)
-              </Button>
-            )}
-
-            {isEditable && (
-              <>
-                <Button size="sm" variant="outline" onClick={() => openReschedule(session)}>
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Reschedule
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={session.paymentStatus === 'pending_confirmation' && session.creditCost > 0}
-                  onClick={() =>
-                    updateMutation.mutate({
-                      id: session._id,
-                      payload: { status: 'Completed' },
-                    })
-                  }
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  Complete
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Cancel session"
-                  onClick={() => setCancelTarget(session)}
-                >
-                  <X className="h-4 w-4 text-rose-600" />
-                </Button>
-              </>
-            )}
-          </div>
+          {renderSessionActions(session)}
         </div>
       </Card>
     );
@@ -399,6 +706,7 @@ export const SessionsPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Fixed Hero Banner */}
       <PageHeroBanner
         compact
         livePulse
@@ -406,15 +714,15 @@ export const SessionsPage = () => {
         imageAlt="Collaborative 1:1 coaching session workspace"
         eyebrow="1:1 Calendar & Calls"
         title="Mentorship Sessions"
-        subtitle={`Book sessions with SkillSwap Credits (${cost30} cr / 30m, ${cost60} cr / 60m). Mentors earn credits upon completion.`}
+        subtitle={`Schedule, reschedule, or manage 1:1 sessions (${cost30} cr / 30m, ${cost60} cr / 60m). Mentors earn credits upon completion.`}
         rightContent={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
                 aria-pressed={viewMode === 'list'}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                   viewMode === 'list'
                     ? 'bg-white text-[#1C3593] shadow-sm'
                     : 'text-white/85 hover:bg-white/10 hover:text-white'
@@ -427,7 +735,7 @@ export const SessionsPage = () => {
                 type="button"
                 onClick={() => setViewMode('calendar')}
                 aria-pressed={viewMode === 'calendar'}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                   viewMode === 'calendar'
                     ? 'bg-white text-[#1C3593] shadow-sm'
                     : 'text-white/85 hover:bg-white/10 hover:text-white'
@@ -437,11 +745,7 @@ export const SessionsPage = () => {
                 Calendar
               </button>
             </div>
-            <Button
-              onClick={openCreateModal}
-              disabled={activeMentorships.length === 0}
-              className="bg-white text-[#1C3593] hover:bg-indigo-50"
-            >
+            <Button variant="hero" onClick={() => openCreateModal()}>
               <Plus className="h-4 w-4" />
               Schedule Session
             </Button>
@@ -449,29 +753,87 @@ export const SessionsPage = () => {
         }
       />
 
-      {viewMode === 'list' && (
-        <div className="flex gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">
-          {[
-            { id: 'upcoming', label: 'Upcoming' },
-            { id: 'completed', label: 'Completed' },
-            { id: 'cancelled', label: 'Cancelled' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer transition-colors ${
-                tab === t.id
-                  ? 'bg-[#4338CA] text-white'
-                  : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* Pending Requests Quick Accept Banner for Mentors */}
+      {isMentorCapable && pendingRequests.length > 0 && (
+        <Card className="border-[#C7D2FE] bg-[#EEF2FF]/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold text-[#172033] dark:text-white">
+                {pendingRequests.length} learner request
+                {pendingRequests.length === 1 ? '' : 's'} waiting for your response
+              </p>
+              <p className="text-xs text-[#64748B] dark:text-slate-300">
+                Latest: <span className="font-medium">{pendingRequests[0]?.sender?.fullName}</span>{' '}
+                for <span className="font-medium">{pendingRequests[0]?.skillName}</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                loading={acceptAndScheduleMutation.isPending}
+                onClick={() => acceptAndScheduleMutation.mutate(pendingRequests[0]._id)}
+              >
+                <Check className="h-3.5 w-3.5" />
+                Accept &amp; Schedule
+              </Button>
+              <Link to="/requests">
+                <Button size="sm" variant="outline">
+                  View All Requests
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
       )}
 
+      {/* Filter Bar + Tabs */}
+      <div className="flex flex-col justify-between gap-3 border-b border-[#E5E7EB] pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
+        {viewMode === 'list' ? (
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'upcoming', label: `Upcoming (${counts.upcoming})` },
+              ...(isMentorCapable
+                ? [{ id: 'open', label: `Open Slots (${counts.openSlots})` }]
+                : []),
+              { id: 'completed', label: `Completed (${counts.completed})` },
+              { id: 'cancelled', label: `Cancelled (${counts.cancelled})` },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  tab === t.id
+                    ? 'bg-[#4338CA] text-white'
+                    : 'border border-[#E5E7EB] bg-white text-[#64748B] hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+            Click any date to inspect, reschedule, or add a session.
+          </p>
+        )}
+
+        {viewMode === 'list' && (
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search title, skill, partner..."
+              aria-label="Search sessions"
+              className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-white pl-9 pr-3 text-xs text-[#172033] placeholder-[#64748B] focus:border-[#4338CA] focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Main Content */}
       {isLoading ? (
         <CardSkeleton count={3} />
       ) : isError ? (
@@ -528,7 +890,7 @@ export const SessionsPage = () => {
                     key={cell.key}
                     type="button"
                     onClick={() => setSelectedDayKey(cell.key)}
-                    className={`flex h-16 flex-col items-start justify-between rounded-xl border p-2 text-left transition-colors cursor-pointer ${
+                    className={`flex h-16 cursor-pointer flex-col items-start justify-between rounded-xl border p-2 text-left transition-colors ${
                       selectedDayKey === cell.key
                         ? 'border-[#4338CA] bg-[#EEF2FF] dark:border-indigo-500 dark:bg-indigo-950/60'
                         : 'border-[#E5E7EB] bg-white hover:bg-[#F8F9FC] dark:border-slate-800 dark:bg-slate-900'
@@ -549,22 +911,31 @@ export const SessionsPage = () => {
           </Card>
 
           <Card className="p-5">
-            <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
-              Sessions on {selectedDayKey}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
+                Sessions on {selectedDayKey}
+              </h3>
+              <Button size="sm" variant="outline" onClick={() => openCreateModal(selectedDayKey)}>
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </Button>
+            </div>
             {selectedDaySessions.length === 0 ? (
-              <p className="mt-3 text-xs text-[#64748B]">
-                No sessions scheduled on this date. Select a highlighted date or schedule a session.
+              <p className="mt-4 text-xs text-[#64748B]">
+                No sessions scheduled on this date. Click <strong>Add</strong> above to schedule
+                one for {selectedDayKey}.
               </p>
             ) : (
-              <div className="mt-3 space-y-3">
+              <div className="mt-4 space-y-3">
                 {selectedDaySessions.map((s) => (
                   <div
                     key={s._id}
-                    className="rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
+                    className="space-y-2.5 rounded-xl border border-[#E5E7EB] p-3 text-xs dark:border-slate-800"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#172033] dark:text-white">{s.title}</span>
+                      <span className="font-semibold text-[#172033] dark:text-white">
+                        {s.title}
+                      </span>
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                           STATUS_COLORS[s.status]
@@ -573,9 +944,10 @@ export const SessionsPage = () => {
                         {s.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-[#64748B] tabular-nums">
+                    <p className="text-[#64748B] tabular-nums">
                       {formatDateTime(s.scheduledDate)} ({s.durationMinutes}m)
                     </p>
+                    {renderSessionActions(s, true)}
                   </div>
                 ))}
               </div>
@@ -586,122 +958,279 @@ export const SessionsPage = () => {
         <EmptyState
           icon={Calendar}
           illustration="calendar"
-          title={`No ${tab} sessions`}
+          title={`No ${tab === 'open' ? 'open slot' : tab} sessions`}
           description={
-            activeMentorships.length === 0
-              ? 'Accept or start a mentorship first to schedule sessions.'
-              : 'Schedule a new session to collaborate with your mentor or learner.'
+            isMentorCapable
+              ? 'Schedule a 1:1 session with a learner, accept a pending request, or publish an open mentorship slot.'
+              : activeMentorships.length === 0
+              ? 'Request a mentor first or explore mentors with open session slots.'
+              : 'Schedule a new session to collaborate with your mentor.'
+          }
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {(isMentorCapable || activeMentorships.length > 0) && (
+                <Button onClick={() => openCreateModal()}>
+                  <Plus className="h-4 w-4" />
+                  Schedule Session
+                </Button>
+              )}
+              {!isMentorCapable && activeMentorships.length === 0 && (
+                <Link to="/mentors">
+                  <Button>Explore Mentors</Button>
+                </Link>
+              )}
+            </div>
           }
         />
       ) : (
         <div className="space-y-4">{filteredSessions.map(renderSessionCard)}</div>
       )}
 
-      {/* Schedule Session Modal */}
+      {/* Professional Schedule Session Modal */}
       <Modal
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Schedule & Confirm Mentorship Session"
+        title="Schedule Mentorship Session"
+        subtitle="Set up a 1:1 call, generate a meeting link, or publish an open session slot."
+        size="lg"
       >
         <form
           onSubmit={createForm.handleSubmit((vals) => createMutation.mutate(vals))}
           className="space-y-4"
         >
-          <Select
-            label="Active Mentorship"
-            required
-            error={createForm.formState.errors.mentorshipId?.message}
-            {...createForm.register('mentorshipId')}
-          >
-            <option value="">Select mentorship...</option>
-            {activeMentorships.map((m) => {
-              const partner = m.mentor?._id === user?._id ? m.learner : m.mentor;
-              return (
-                <option key={m._id} value={m._id}>
-                  {m.skillName} — {partner?.fullName} ({m.mentor?._id === user?._id ? 'Mentoring' : 'Learning'})
-                </option>
-              );
-            })}
-          </Select>
+          {/* Mode Selector Tabs */}
+          {isMentorCapable && (
+            <div className="grid gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-1.5 dark:border-slate-800 dark:bg-slate-800/60 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setScheduleMode('mentorship')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                  scheduleMode === 'mentorship'
+                    ? 'bg-[#4338CA] text-white shadow-xs'
+                    : 'text-[#64748B] hover:text-[#172033] dark:text-slate-300'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Active Mentorship ({activeMentorships.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduleMode('learner')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                  scheduleMode === 'learner'
+                    ? 'bg-[#4338CA] text-white shadow-xs'
+                    : 'text-[#64748B] hover:text-[#172033] dark:text-slate-300'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Invite Learner
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduleMode('open_slot')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                  scheduleMode === 'open_slot'
+                    ? 'bg-[#4338CA] text-white shadow-xs'
+                    : 'text-[#64748B] hover:text-[#172033] dark:text-slate-300'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Open Session Slot
+              </button>
+            </div>
+          )}
+
+          {scheduleMode === 'mentorship' && (
+            <>
+              {activeMentorships.length === 0 ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  {isMentorCapable
+                    ? 'You have no active mentorships yet. Switch to "Invite Learner" or "Open Session Slot" above to add a session right away!'
+                    : 'You do not have an active mentorship yet. Send a mentorship request to a mentor first.'}
+                </div>
+              ) : (
+                <Select
+                  label="Active Mentorship"
+                  required
+                  error={createForm.formState.errors.mentorshipId?.message}
+                  {...createForm.register('mentorshipId')}
+                >
+                  <option value="">Select mentorship...</option>
+                  {activeMentorships.map((m) => {
+                    const partner = m.mentor?._id === user?._id ? m.learner : m.mentor;
+                    return (
+                      <option key={m._id} value={m._id}>
+                        {m.skillName} — {partner?.fullName} (
+                        {m.mentor?._id === user?._id ? 'Mentoring' : 'Learning'})
+                      </option>
+                    );
+                  })}
+                </Select>
+              )}
+            </>
+          )}
+
+          {scheduleMode === 'learner' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Select Learner"
+                required
+                {...createForm.register('learnerId')}
+              >
+                <option value="">Choose a learner...</option>
+                {availableLearners.map((l) => (
+                  <option key={l._id} value={l._id}>
+                    {l.fullName} {l.headline ? `— ${l.headline.slice(0, 32)}` : ''}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                label="Skill / Topic"
+                placeholder="e.g. React, System Design"
+                {...createForm.register('skillName')}
+              />
+            </div>
+          )}
+
+          {scheduleMode === 'open_slot' && (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF]/70 p-3 text-xs text-[#1E3A8A] dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
+                Open Session Slots appear directly on your public Mentor Profile so any learner can
+                book this time slot with credits.
+              </div>
+              <Input
+                label="Skill / Topic"
+                placeholder="e.g. Data / AI Engineering, Mock Interview"
+                {...createForm.register('skillName')}
+              />
+            </div>
+          )}
 
           <Input
             label="Session Title"
             required
-            placeholder="e.g. Portfolio Walkthrough"
+            placeholder="e.g. Architecture Review & Code Walkthrough"
             error={createForm.formState.errors.title?.message}
             {...createForm.register('title')}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Date & Time"
-              type="datetime-local"
-              required
-              error={createForm.formState.errors.scheduledDate?.message}
-              {...createForm.register('scheduledDate')}
-            />
+            <div>
+              <Input
+                label="Date & Time"
+                type="datetime-local"
+                required
+                error={createForm.formState.errors.scheduledDate?.message}
+                {...createForm.register('scheduledDate')}
+              />
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    createForm.setValue('scheduledDate', getPresetDateTime('tomorrow-evening'))
+                  }
+                  className="cursor-pointer rounded-md border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-medium text-[#64748B] hover:border-[#4338CA] hover:text-[#4338CA] dark:border-slate-700"
+                >
+                  Tomorrow 6 PM
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    createForm.setValue('scheduledDate', getPresetDateTime('weekend-morning'))
+                  }
+                  className="cursor-pointer rounded-md border border-[#E5E7EB] px-2 py-0.5 text-[11px] font-medium text-[#64748B] hover:border-[#4338CA] hover:text-[#4338CA] dark:border-slate-700"
+                >
+                  Saturday 11 AM
+                </button>
+              </div>
+            </div>
+
             <Select label="Duration" {...createForm.register('durationMinutes')}>
               <option value="30">30 minutes ({cost30} credits)</option>
+              <option value="45">45 minutes ({cost60} credits)</option>
               <option value="60">60 minutes ({cost60} credits)</option>
+              <option value="90">90 minutes ({cost60} credits)</option>
             </Select>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="Meeting Mode" {...createForm.register('meetingMode')}>
+              <option value="Online Video">Online Video</option>
+              <option value="In-Person">In-Person</option>
+              <option value="Async / Chat">Async / Chat</option>
+            </Select>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-sm font-medium text-[#172033] dark:text-slate-200">
+                  Meeting Link
+                </label>
+                {selectedMeetingMode === 'Online Video' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      createForm.setValue('meetingLink', generateJitsiUrl(selectedTitle))
+                    }
+                    className="cursor-pointer text-[11px] font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
+                  >
+                    Generate Jitsi Link
+                  </button>
+                )}
+              </div>
+              <Input
+                placeholder="https://meet.jit.si/..."
+                {...createForm.register('meetingLink')}
+              />
+            </div>
+          </div>
+
           <Input
-            label="Meeting Link"
-            placeholder="https://meet.jit.si/..."
-            {...createForm.register('meetingLink')}
+            label="Meeting Notes / Location (optional)"
+            placeholder="e.g. Share GitHub repo before the call"
+            {...createForm.register('meetingDetails')}
           />
 
-          <Textarea label="Agenda" rows={2} {...createForm.register('agenda')} />
+          <Textarea
+            label="Session Agenda"
+            rows={2}
+            placeholder="Outline what you will cover during this session..."
+            {...createForm.register('agenda')}
+          />
 
-          {selectedMentorship && (
+          {(selectedMentorship || scheduleMode !== 'mentorship') && (
             <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
               <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
                 <span className="flex items-center gap-1.5">
                   <Coins className="h-4 w-4 text-[#4338CA]" />
-                  Booking Cost Breakdown
+                  Credit Summary
                 </span>
-                <span>{selectedMentorship.skillName}</span>
+                <span>{selectedDuration} min ({estimatedCost} credits)</span>
               </div>
-              <div className="mt-2 space-y-1 text-[#64748B] tabular-nums dark:text-slate-300">
-                <div className="flex justify-between">
-                  <span>Mentor:</span>
-                  <span className="font-medium text-[#172033] dark:text-white">
-                    {selectedMentorship.mentor?.fullName}
-                  </span>
+              {isBookingAsLearner ? (
+                <div className="mt-2 space-y-1 text-[#64748B] tabular-nums dark:text-slate-300">
+                  <div className="flex justify-between">
+                    <span>Available Balance:</span>
+                    <span className="font-semibold text-[#172033] dark:text-white">
+                      {currentBalance} credits
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#C7D2FE] pt-1 font-bold dark:border-indigo-800">
+                    <span>Remaining After Booking:</span>
+                    <span className={insufficientBalance ? 'text-rose-600' : 'text-[#15803D]'}>
+                      {remainingBalance} credits
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>Session Duration &amp; Cost:</span>
-                  <span className="font-semibold text-[#172033] dark:text-white">
-                    {selectedDuration} min ({estimatedCost} credits)
-                  </span>
-                </div>
-                {isBookingAsLearner ? (
-                  <>
-                    <div className="flex justify-between">
-                      <span>Your Available Balance:</span>
-                      <span className="font-semibold text-[#172033] dark:text-white">
-                        {currentBalance} credits
-                      </span>
-                    </div>
-                    <div className="flex justify-between border-t border-[#C7D2FE] pt-1 font-bold dark:border-indigo-800">
-                      <span>Remaining After Booking:</span>
-                      <span className={insufficientBalance ? 'text-rose-600' : 'text-[#15803D]'}>
-                        {remainingBalance} credits
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <p className="pt-1 text-[#4338CA] dark:text-indigo-300">
-                    The learner will confirm this booking and escrow {estimatedCost} credits before
-                    the session. You receive +{estimatedCost} credits upon completion.
-                  </p>
-                )}
-              </div>
+              ) : (
+                <p className="mt-1.5 text-[#4338CA] dark:text-indigo-300">
+                  {scheduleMode === 'open_slot'
+                    ? `A learner booking this slot will escrow ${estimatedCost} credits. You earn credits when completed.`
+                    : `The learner will confirm & escrow ${estimatedCost} credits. You earn credits upon completion.`}
+                </p>
+              )}
               {insufficientBalance && (
                 <p className="mt-2 font-semibold text-rose-600">
-                  Insufficient credits. Earn more by sharing resources, completing your profile, or
-                  mentoring.
+                  Insufficient credits. Earn more by sharing resources or mentoring.
                 </p>
               )}
             </div>
@@ -714,14 +1243,23 @@ export const SessionsPage = () => {
             <Button
               type="submit"
               loading={createMutation.isPending}
-              disabled={insufficientBalance}
+              disabled={
+                insufficientBalance ||
+                (scheduleMode === 'mentorship' && activeMentorships.length === 0) ||
+                (scheduleMode === 'learner' && availableLearners.length === 0)
+              }
             >
-              {isBookingAsLearner ? `Confirm & Pay ${estimatedCost} Credits` : 'Schedule Session'}
+              {isBookingAsLearner
+                ? `Confirm & Pay ${estimatedCost} Credits`
+                : scheduleMode === 'open_slot'
+                ? 'Publish Open Session'
+                : 'Schedule Session'}
             </Button>
           </div>
         </form>
       </Modal>
 
+      {/* Learner Booking Confirmation */}
       <ConfirmDialog
         isOpen={Boolean(confirmBookingTarget)}
         onClose={() => setConfirmBookingTarget(null)}
@@ -737,6 +1275,7 @@ export const SessionsPage = () => {
         confirmLabel={`Pay ${confirmBookingTarget?.creditCost || 0} Credits`}
       />
 
+      {/* Feedback Modal */}
       <Modal
         isOpen={Boolean(feedbackTarget)}
         onClose={() => setFeedbackTarget(null)}
@@ -774,49 +1313,150 @@ export const SessionsPage = () => {
         </form>
       </Modal>
 
+      {/* Professional Edit & Reschedule Modal */}
       <Modal
         isOpen={Boolean(rescheduleTarget)}
         onClose={() => setRescheduleTarget(null)}
-        title={`Reschedule: ${rescheduleTarget?.title}`}
+        title={`Edit / Reschedule: ${rescheduleTarget?.title}`}
+        size="lg"
       >
         <form
           onSubmit={rescheduleForm.handleSubmit((vals) =>
             updateMutation.mutate({
               id: rescheduleTarget._id,
-              payload: { ...vals, status: 'Rescheduled' },
+              payload: {
+                title: vals.title,
+                skillName: vals.skillName,
+                scheduledDate: vals.scheduledDate,
+                durationMinutes: Number(vals.durationMinutes),
+                meetingMode: vals.meetingMode,
+                meetingLink: vals.meetingLink,
+                meetingDetails: vals.meetingDetails,
+                agenda: vals.agenda,
+                rescheduleReason: vals.rescheduleReason,
+                status: 'Rescheduled',
+              },
             })
           )}
           className="space-y-4"
         >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Session Title"
+              required
+              error={rescheduleForm.formState.errors.title?.message}
+              {...rescheduleForm.register('title')}
+            />
+            <Input
+              label="Skill / Topic"
+              {...rescheduleForm.register('skillName')}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="New Date & Time"
+              type="datetime-local"
+              required
+              error={rescheduleForm.formState.errors.scheduledDate?.message}
+              {...rescheduleForm.register('scheduledDate')}
+            />
+            <Select
+              label="Duration"
+              disabled={
+                rescheduleTarget?.paymentStatus === 'paid' && !rescheduleTarget?.isOpenSlot
+              }
+              {...rescheduleForm.register('durationMinutes')}
+            >
+              <option value="30">30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+            </Select>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="Meeting Mode" {...rescheduleForm.register('meetingMode')}>
+              <option value="Online Video">Online Video</option>
+              <option value="In-Person">In-Person</option>
+              <option value="Async / Chat">Async / Chat</option>
+            </Select>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-sm font-medium text-[#172033] dark:text-slate-200">
+                  Meeting Link
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    rescheduleForm.setValue(
+                      'meetingLink',
+                      generateJitsiUrl(rescheduleForm.getValues('title'))
+                    )
+                  }
+                  className="cursor-pointer text-[11px] font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
+                >
+                  Generate New Link
+                </button>
+              </div>
+              <Input {...rescheduleForm.register('meetingLink')} />
+            </div>
+          </div>
+
+          <Input label="Meeting Notes" {...rescheduleForm.register('meetingDetails')} />
+          <Textarea label="Agenda" rows={2} {...rescheduleForm.register('agenda')} />
           <Input
-            label="New Date & Time"
-            type="datetime-local"
-            required
-            error={rescheduleForm.formState.errors.scheduledDate?.message}
-            {...rescheduleForm.register('scheduledDate')}
+            label="Reschedule Note / Reason (optional)"
+            placeholder="e.g. Moving by 1 hour to accommodate time zone"
+            {...rescheduleForm.register('rescheduleReason')}
           />
-          <Input label="Meeting Link" {...rescheduleForm.register('meetingLink')} />
-          <Textarea label="Agenda" rows={3} {...rescheduleForm.register('agenda')} />
+
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRescheduleTarget(null)}>
               Cancel
             </Button>
             <Button type="submit" loading={updateMutation.isPending}>
-              Save Reschedule
+              <Edit3 className="h-4 w-4" />
+              Save &amp; Reschedule
             </Button>
           </div>
         </form>
       </Modal>
 
-      <ConfirmDialog
+      {/* Cancel Session Modal with Optional Reason */}
+      <Modal
         isOpen={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}
-        onConfirm={() => cancelMutation.mutate(cancelTarget._id)}
-        loading={cancelMutation.isPending}
-        title="Cancel this session?"
-        description={`Cancel "${cancelTarget?.title}"? Refund policy: 100% credit refund if cancelled by mentor or with 24+ hours notice; 50% refund if learner cancels within 24 hours.`}
-        confirmLabel="Cancel Session"
-      />
+        title={`Cancel "${cancelTarget?.title}"?`}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#64748B] dark:text-slate-300">
+            Refund policy: 100% credit refund if cancelled by the mentor or with 24+ hours notice;
+            50% refund if a learner cancels within 24 hours.
+          </p>
+          <Textarea
+            label="Cancellation Reason (optional)"
+            rows={2}
+            placeholder="Let your partner know why you are cancelling..."
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setCancelTarget(null)}>
+              Keep Session
+            </Button>
+            <Button
+              variant="danger"
+              loading={cancelMutation.isPending}
+              onClick={() =>
+                cancelMutation.mutate({ id: cancelTarget._id, reason: cancelReason })
+              }
+            >
+              Confirm Cancellation
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
