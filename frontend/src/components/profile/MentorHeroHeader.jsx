@@ -109,7 +109,7 @@ export const MentorHeroHeader = ({
 
       <div className="px-5 pb-6 sm:px-8 sm:pb-8">
         {/* Avatar + Identity + Primary Actions */}
-        <div className="-mt-14 flex flex-col gap-5 lg:-mt-16 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative z-10 -mt-14 flex flex-col gap-5 lg:-mt-16 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
             <div className="relative w-fit shrink-0 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-700">
               <Avatar
@@ -127,7 +127,7 @@ export const MentorHeroHeader = ({
               )}
             </div>
 
-            <div className="space-y-1.5 pb-1">
+            <div className="space-y-1.5 pb-1 sm:pt-16 lg:pt-20">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#172033] dark:text-white sm:text-3xl">
                   {profile.fullName}

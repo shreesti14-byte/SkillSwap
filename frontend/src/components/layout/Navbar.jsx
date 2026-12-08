@@ -116,7 +116,7 @@ export const Navbar = () => {
             <>
               <Link
                 to="/wallet"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
               >
                 <Wallet className="h-3.5 w-3.5" />
                 <span>{wallet?.balance ?? 0} cr</span>

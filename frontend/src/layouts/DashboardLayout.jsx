@@ -290,7 +290,7 @@ export const DashboardLayout = () => {
             </Link>
 
             <Link
-              to={`/profile/${user?._id}`}
+              to="/my-profile"
               className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-900"
             >
               <Avatar src={user?.profileImage} name={user?.fullName} size="xs" />
