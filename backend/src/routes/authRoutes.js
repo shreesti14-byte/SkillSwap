@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
+  directResetPassword,
   forgotPassword,
   getForgotPasswordConfig,
   getGoogleConfig,
@@ -15,6 +16,7 @@ import {
 import { protect } from '../middleware/authMiddleware.js';
 import { validate } from '../middleware/validateMiddleware.js';
 import {
+  directResetPasswordSchema,
   forgotPasswordSchema,
   googleAuthSchema,
   googleResetPasswordSchema,
@@ -40,6 +42,12 @@ router.post('/google', validate(googleAuthSchema), googleAuth);
 router.get('/forgot-password/config', getForgotPasswordConfig);
 router.post('/forgot-password', passwordResetLimiter, validate(forgotPasswordSchema), forgotPassword);
 router.post('/reset-password', passwordResetLimiter, validate(resetPasswordSchema), resetPassword);
+router.post(
+  '/reset-password/direct',
+  passwordResetLimiter,
+  validate(directResetPasswordSchema),
+  directResetPassword
+);
 router.post(
   '/reset-password/google',
   passwordResetLimiter,

@@ -89,6 +89,11 @@ export const googleResetPasswordSchema = z.object({
   newPassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
 });
 
+export const directResetPasswordSchema = z.object({
+  email: z.string().email('Please provide a valid email address'),
+  newPassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
+});
+
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
   mode: z.enum(['mentor', 'learner', 'both']).optional(),

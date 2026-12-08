@@ -528,3 +528,31 @@ export const resetPasswordWithGoogle = asyncHandler(async (req, res) => {
     message: 'Password updated! You can now sign in with your email and new password.',
   });
 });
+
+export const directResetPassword = asyncHandler(async (req, res) => {
+  if (isEmailConfigured()) {
+    throw new ApiError(400, 'Please verify using the 6-digit code sent to your email.');
+  }
+
+  const { email, newPassword } = req.body;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await User.findOne({ email: normalizedEmail }).select('+password');
+  if (!user) {
+    throw new ApiError(404, 'No account found with this email address.');
+  }
+  if (user.status === 'suspended') {
+    throw new ApiError(403, 'Your account has been suspended. Please contact an administrator.');
+  }
+
+  user.password = newPassword;
+  user.resetPasswordOtpHash = '';
+  user.resetPasswordExpires = null;
+  user.resetPasswordAttempts = 0;
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Password reset successfully! You can now sign in with your new password.',
+  });
+});
