@@ -11,6 +11,8 @@ const VARIANTS = {
     'text-[#64748B] hover:bg-[#EEF2FF]/70 hover:text-[#172033] active:bg-[#EEF2FF] focus-visible:ring-[#4338CA] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 focus-visible:ring-rose-500 shadow-xs',
+  hero:
+    'bg-white text-[#1C3593] hover:bg-indigo-50 active:bg-indigo-100 focus-visible:ring-white shadow-xs',
 };
 
 const SIZES = {

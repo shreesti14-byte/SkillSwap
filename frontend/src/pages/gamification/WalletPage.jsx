@@ -102,7 +102,7 @@ export const WalletPage = () => {
         rightContent={
           <div className="flex flex-wrap gap-2">
             <Link to="/rewards">
-              <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+              <Button variant="hero" size="sm">
                 <Trophy className="h-4 w-4 text-[#D97706]" />
                 Explore Rewards
               </Button>

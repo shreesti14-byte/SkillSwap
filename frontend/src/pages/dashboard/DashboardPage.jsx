@@ -158,14 +158,14 @@ export const DashboardPage = () => {
             <div className="flex shrink-0 flex-wrap gap-2">
               {isMentorOnly ? (
                 <Link to="/requests">
-                  <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+                  <Button variant="hero" size="sm">
                     <GitPullRequest className="h-4 w-4" />
                     Review Requests
                   </Button>
                 </Link>
               ) : (
                 <Link to="/mentors">
-                  <Button size="sm" className="bg-white text-[#1C3593] hover:bg-indigo-50">
+                  <Button variant="hero" size="sm">
                     <Compass className="h-4 w-4" />
                     Find Mentors
                   </Button>

@@ -41,7 +41,7 @@ export const SavedMentorsPage = () => {
         subtitle="Practitioners you have bookmarked for upcoming learning goals and 1:1 sessions."
         rightContent={
           <Link to="/mentors">
-            <Button className="bg-white text-[#1C3593] hover:bg-indigo-50">
+            <Button variant="hero">
               Browse More Mentors
             </Button>
           </Link>
