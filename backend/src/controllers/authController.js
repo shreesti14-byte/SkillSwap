@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import User from '../models/User.js';
 import Skill from '../models/Skill.js';
 import SkillCategory from '../models/SkillCategory.js';
@@ -19,6 +20,7 @@ import {
   getOrCreateWallet,
 } from '../services/creditService.js';
 import { evaluateUserAchievements } from '../services/achievementService.js';
+import { isEmailConfigured, sendPasswordResetOtp } from '../services/emailService.js';
 
 const buildAuthResponse = async (userDoc) => {
   const [skills, wallet] = await Promise.all([
@@ -380,5 +382,149 @@ export const googleAuth = asyncHandler(async (req, res) => {
       ? 'Welcome to SkillSwap! Your Google account is connected.'
       : 'Signed in with Google.',
     ...payload,
+  });
+});
+
+const hashResetOtp = (otp) =>
+  crypto.createHash('sha256').update(String(otp).trim()).digest('hex');
+
+export const getForgotPasswordConfig = asyncHandler(async (_req, res) => {
+  res.json({
+    success: true,
+    emailConfigured: isEmailConfigured(),
+    googleConfigured: Boolean(env.googleClientId),
+  });
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  if (env.isProduction && !isEmailConfigured()) {
+    throw new ApiError(
+      503,
+      'Email reset service is not configured on the server yet. Add SMTP_USER & SMTP_PASS (or RESEND_API_KEY) in Vercel Environment Variables, or use "Verify with Google" below.'
+    );
+  }
+
+  const normalizedEmail = req.body.email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (user && user.status !== 'suspended') {
+    const otp = String(crypto.randomInt(100000, 1000000));
+    user.resetPasswordOtpHash = hashResetOtp(otp);
+    user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    user.resetPasswordAttempts = 0;
+    await user.save();
+
+    try {
+      await sendPasswordResetOtp({
+        to: user.email,
+        fullName: user.fullName,
+        otp,
+      });
+    } catch (err) {
+      user.resetPasswordOtpHash = '';
+      user.resetPasswordExpires = null;
+      user.resetPasswordAttempts = 0;
+      await user.save();
+      throw new ApiError(502, `Could not send reset email: ${err.message}`);
+    }
+  }
+
+  res.json({
+    success: true,
+    message: 'If an account exists for that email, a 6-digit verification code has been sent.',
+  });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await User.findOne({ email: normalizedEmail }).select(
+    '+password +resetPasswordOtpHash +resetPasswordExpires +resetPasswordAttempts'
+  );
+
+  if (!user || !user.resetPasswordOtpHash || !user.resetPasswordExpires) {
+    throw new ApiError(400, 'Invalid or expired verification code.');
+  }
+
+  if (user.status === 'suspended') {
+    throw new ApiError(403, 'Your account has been suspended. Please contact an administrator.');
+  }
+
+  if (user.resetPasswordExpires.getTime() < Date.now()) {
+    user.resetPasswordOtpHash = '';
+    user.resetPasswordExpires = null;
+    user.resetPasswordAttempts = 0;
+    await user.save();
+    throw new ApiError(400, 'Verification code has expired. Please request a new code.');
+  }
+
+  if ((user.resetPasswordAttempts || 0) >= 5) {
+    user.resetPasswordOtpHash = '';
+    user.resetPasswordExpires = null;
+    user.resetPasswordAttempts = 0;
+    await user.save();
+    throw new ApiError(429, 'Too many incorrect attempts. Please request a new code.');
+  }
+
+  const candidateBuf = Buffer.from(hashResetOtp(otp), 'hex');
+  const storedBuf = Buffer.from(user.resetPasswordOtpHash, 'hex');
+  const isMatch =
+    candidateBuf.length === storedBuf.length && crypto.timingSafeEqual(candidateBuf, storedBuf);
+
+  if (!isMatch) {
+    user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
+    await user.save();
+    throw new ApiError(400, 'Invalid verification code. Please check and try again.');
+  }
+
+  user.password = newPassword;
+  user.resetPasswordOtpHash = '';
+  user.resetPasswordExpires = null;
+  user.resetPasswordAttempts = 0;
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Password updated successfully! You can now sign in with your new password.',
+  });
+});
+
+export const resetPasswordWithGoogle = asyncHandler(async (req, res) => {
+  if (!env.googleClientId) {
+    throw new ApiError(
+      501,
+      'Google verification is not configured on the server yet. Add GOOGLE_CLIENT_ID to your backend environment.'
+    );
+  }
+
+  const { accessToken, newPassword } = req.body;
+  const googleProfile = await verifyGoogleProfile({ accessToken });
+  const normalizedEmail = googleProfile.email.toLowerCase();
+
+  const user = await User.findOne({
+    $or: [{ googleId: googleProfile.googleId }, { email: normalizedEmail }],
+  }).select('+password');
+
+  if (!user) {
+    throw new ApiError(404, 'No SkillSwap account found for this Google email.');
+  }
+
+  if (user.status === 'suspended') {
+    throw new ApiError(403, 'Your account has been suspended. Please contact an administrator.');
+  }
+
+  if (!user.googleId) {
+    user.googleId = googleProfile.googleId;
+  }
+  user.password = newPassword;
+  user.resetPasswordOtpHash = '';
+  user.resetPasswordExpires = null;
+  user.resetPasswordAttempts = 0;
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Password updated! You can now sign in with your email and new password.',
   });
 });

@@ -11,7 +11,7 @@ import { Button } from '../common/Button';
 
 const ENV_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
-const loadGoogleIdentityScript = () =>
+export const loadGoogleIdentityScript = () =>
   new Promise((resolve, reject) => {
     if (window.google?.accounts?.oauth2) {
       resolve(window.google);

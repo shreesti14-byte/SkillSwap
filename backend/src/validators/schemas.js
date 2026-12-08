@@ -71,6 +71,24 @@ export const googleAuthSchema = z
     message: 'Google credential, access token, or pending token is required',
   });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('Please provide a valid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  email: z.string().email('Please provide a valid email address'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+  newPassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
+});
+
+export const googleResetPasswordSchema = z.object({
+  accessToken: z.string().min(10, 'Google verification token is required'),
+  newPassword: z.string().min(6, 'Password must be at least 6 characters').max(100),
+});
+
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
   mode: z.enum(['mentor', 'learner', 'both']).optional(),

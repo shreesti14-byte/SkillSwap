@@ -136,14 +136,30 @@ export const LoginPage = () => {
               {...register('email')}
             />
 
-            <Input
-              label="Password"
-              type="password"
-              placeholder="Enter your password"
-              required
-              error={errors.password?.message}
-              {...register('password')}
-            />
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label
+                  htmlFor="login-password"
+                  className="block text-sm font-medium text-[#172033] dark:text-slate-200"
+                >
+                  Password <span className="text-rose-500">*</span>
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-[#4338CA] hover:underline dark:text-indigo-400"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+              <Input
+                id="login-password"
+                type="password"
+                placeholder="Enter your password"
+                required
+                error={errors.password?.message}
+                {...register('password')}
+              />
+            </div>
 
             <div className="pt-1">
               <Button type="submit" size="lg" loading={isSubmitting} className="w-full">

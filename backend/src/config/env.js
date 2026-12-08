@@ -23,4 +23,10 @@ export const env = {
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   cookieSecure: process.env.COOKIE_SECURE === 'true' || isProduction,
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  emailFrom: (process.env.EMAIL_FROM || process.env.SMTP_USER || '').trim(),
+  smtpHost: (process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
+  smtpPort: Number(process.env.SMTP_PORT) || 465,
+  smtpUser: (process.env.SMTP_USER || '').trim(),
+  smtpPass: (process.env.SMTP_PASS || '').trim(),
 };

@@ -14,6 +14,7 @@ import { NotFoundPage } from '../pages/explore/NotFoundPage';
 
 import { LoginPage } from '../pages/auth/LoginPage';
 import { SignupPage } from '../pages/auth/SignupPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { MyProfilePage } from '../pages/dashboard/MyProfilePage';
@@ -50,6 +51,7 @@ export const AppRoutes = () => {
         <Route element={<GuestOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
       </Route>
 
