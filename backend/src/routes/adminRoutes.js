@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import {
   adjustUserCredits,
+  adminCreateUser,
+  adminResolveMentorship,
+  adminResolveSession,
+  adminUpdateUserMode,
   createWorkshop,
+  getAdminActivity,
   getAdminDashboard,
   getAdminTransactions,
   getAdminUsers,
@@ -18,10 +23,13 @@ import { protect, requireAdmin } from '../middleware/authMiddleware.js';
 import { validate } from '../middleware/validateMiddleware.js';
 import {
   adminAchievementsSchema,
+  adminCreateUserSchema,
   adminCreditAdjustSchema,
   adminLevelConfigsSchema,
   adminReportUpdateSchema,
+  adminResolveWorkSchema,
   adminRewardRulesSchema,
+  adminUpdateUserModeSchema,
   adminUserStatusSchema,
   createWorkshopSchema,
 } from '../validators/schemas.js';
@@ -32,7 +40,12 @@ router.use(protect, requireAdmin);
 
 router.get('/dashboard', getAdminDashboard);
 router.get('/users', getAdminUsers);
+router.post('/users', validate(adminCreateUserSchema), adminCreateUser);
 router.patch('/users/:id/status', validate(adminUserStatusSchema), updateUserStatus);
+router.patch('/users/:id/mode', validate(adminUpdateUserModeSchema), adminUpdateUserMode);
+router.get('/activity', getAdminActivity);
+router.patch('/mentorships/:id/status', validate(adminResolveWorkSchema), adminResolveMentorship);
+router.patch('/sessions/:id/status', validate(adminResolveWorkSchema), adminResolveSession);
 router.get('/reports', getReports);
 router.patch('/reports/:id', validate(adminReportUpdateSchema), updateReportStatus);
 router.delete('/content/:type/:id', removeInappropriateContent);

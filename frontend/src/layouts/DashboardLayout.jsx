@@ -69,6 +69,18 @@ const NAV_GROUPS = [
   },
 ];
 
+const ADMIN_NAV_GROUPS = [
+  {
+    label: 'Administration',
+    items: [
+      { to: '/admin', label: 'Admin Control Center', icon: ShieldCheck },
+      { to: '/mentors', label: 'Explore Mentors', icon: Compass },
+      { to: '/skills', label: 'Explore Skills', icon: BookOpen },
+      { to: '/my-profile', label: 'My Profile', icon: UserCheck },
+    ],
+  },
+];
+
 export const DashboardLayout = () => {
   const { user, wallet, isAdmin, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -85,15 +97,17 @@ export const DashboardLayout = () => {
 
   const isMentorOnly = user?.mode === 'mentor';
 
-  const visibleNavGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => {
-      if (isMentorOnly && (item.to === '/mentors' || item.to === '/saved-mentors')) {
-        return false;
-      }
-      return true;
-    }),
-  }));
+  const visibleNavGroups = isAdmin
+    ? ADMIN_NAV_GROUPS
+    : NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => {
+          if (isMentorOnly && (item.to === '/mentors' || item.to === '/saved-mentors')) {
+            return false;
+          }
+          return true;
+        }),
+      }));
 
   const handleLogout = async () => {
     await logout();
@@ -139,27 +153,7 @@ export const DashboardLayout = () => {
         </div>
       ))}
 
-      {isAdmin && (
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500">
-            Administration
-          </p>
-          <NavLink
-            to="/admin"
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
-              }`
-            }
-          >
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            Admin Console
-          </NavLink>
-        </div>
-      )}
+      {/* Admin shortcut only shown if needed */}
     </div>
   );
 
@@ -185,7 +179,7 @@ export const DashboardLayout = () => {
                 {user?.fullName}
               </p>
               <Badge variant="indigo" className="mt-0.5 text-[10px]">
-                {MODE_LABELS[user?.mode] || 'Member'}
+                {isAdmin ? 'Administrator' : MODE_LABELS[user?.mode] || 'Member'}
               </Badge>
             </div>
           </div>
@@ -251,22 +245,24 @@ export const DashboardLayout = () => {
               <Menu className="h-5 w-5" />
             </button>
             <Link
-              to={isMentorOnly ? '/requests' : '/mentors'}
+              to={isAdmin ? '/admin' : isMentorOnly ? '/requests' : '/mentors'}
               className="hidden text-sm font-medium text-[#64748B] hover:text-[#4338CA] dark:text-slate-400 sm:inline-block"
             >
-              {isMentorOnly ? 'Learner Requests' : 'Find a Mentor'}
+              {isAdmin ? 'Admin Control Center' : isMentorOnly ? 'Learner Requests' : 'Find a Mentor'}
             </Link>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              to="/wallet"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
-              title="Available SkillSwap Credits"
-            >
-              <Wallet className="h-3.5 w-3.5" />
-              <span>{wallet?.balance ?? 0} cr</span>
-            </Link>
+            {!isAdmin && (
+              <Link
+                to="/wallet"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+                title="Available SkillSwap Credits"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                <span>{wallet?.balance ?? 0} cr</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={toggleTheme}

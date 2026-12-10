@@ -78,7 +78,7 @@ export const Navbar = () => {
           <NavLink to="/faqs" className={navLinkClass}>
             FAQs
           </NavLink>
-          {isAuthenticated && (
+          {isAuthenticated && !isAdmin && (
             <>
               <NavLink to="/dashboard" className={navLinkClass}>
                 Dashboard
@@ -96,7 +96,7 @@ export const Navbar = () => {
           )}
           {isAdmin && (
             <NavLink to="/admin" className={navLinkClass}>
-              Admin
+              Admin Console
             </NavLink>
           )}
         </nav>
@@ -114,13 +114,15 @@ export const Navbar = () => {
 
           {isAuthenticated ? (
             <>
-              <Link
-                to="/wallet"
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
-              >
-                <Wallet className="h-3.5 w-3.5" />
-                <span>{wallet?.balance ?? 0} cr</span>
-              </Link>
+              {!isAdmin && (
+                <Link
+                  to="/wallet"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-semibold text-[#4338CA] tabular-nums transition-colors hover:bg-[#E0E7FF] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span>{wallet?.balance ?? 0} cr</span>
+                </Link>
+              )}
               <Link
                 to="/notifications"
                 className="relative rounded-xl p-2 text-[#64748B] transition-colors hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"

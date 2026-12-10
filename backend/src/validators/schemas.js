@@ -292,6 +292,28 @@ export const adminReportUpdateSchema = z.object({
   adminNotes: z.string().max(500).optional().default(''),
 });
 
+export const adminCreateUserSchema = z.object({
+  fullName: z.string().min(2, 'Full name must be at least 2 characters').max(100),
+  email: z.string().email('Please provide a valid email'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  mode: z.enum(['mentor', 'learner', 'both']).default('mentor'),
+  headline: z.string().max(140).optional().default(''),
+  professionOrEducation: z.string().max(150).optional().default(''),
+  experienceLevel: z
+    .enum(['beginner', 'intermediate', 'advanced', 'expert'])
+    .optional()
+    .default('intermediate'),
+  yearsOfExperience: z.coerce.number().min(0).max(60).optional().default(0),
+});
+
+export const adminUpdateUserModeSchema = z.object({
+  mode: z.enum(['mentor', 'learner', 'both']),
+});
+
+export const adminResolveWorkSchema = z.object({
+  status: z.enum(['Completed', 'Cancelled']),
+});
+
 export const adminCreditAdjustSchema = z.object({
   userId: z.string().min(1, 'Target user ID is required'),
   amount: z.coerce.number().int().min(1).max(10000),

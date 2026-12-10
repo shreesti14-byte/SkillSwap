@@ -104,9 +104,17 @@ export const engagementService = {
 export const adminService = {
   getDashboard: async () => (await api.get('/admin/dashboard')).data,
   getUsers: async (params) => (await api.get('/admin/users', { params })).data,
+  createUser: async (payload) => (await api.post('/admin/users', payload)).data,
   updateUserStatus: async (id, status) =>
     (await api.patch(`/admin/users/${id}/status`, { status })).data,
+  updateUserMode: async (id, mode) =>
+    (await api.patch(`/admin/users/${id}/mode`, { mode })).data,
   deleteUser: async (id) => (await api.delete(`/users/${id}`)).data,
+  getActivity: async () => (await api.get('/admin/activity')).data,
+  resolveMentorship: async (id, status) =>
+    (await api.patch(`/admin/mentorships/${id}/status`, { status })).data,
+  resolveSession: async (id, status) =>
+    (await api.patch(`/admin/sessions/${id}/status`, { status })).data,
   getReports: async (params) => (await api.get('/admin/reports', { params })).data,
   updateReport: async (id, payload) => (await api.patch(`/admin/reports/${id}`, payload)).data,
   removeContent: async (type, id) => (await api.delete(`/admin/content/${type}/${id}`)).data,

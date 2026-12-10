@@ -35,9 +35,10 @@ export const LoginPage = () => {
 
   const onSubmit = async (values) => {
     try {
-      await login(values);
+      const res = await login(values);
       toast.success('Signed in to SkillSwap!');
-      navigate(from, { replace: true });
+      const target = res?.user?.role === 'admin' ? '/admin' : from;
+      navigate(target, { replace: true });
     } catch (error) {
       const msg = getErrorMessage(error, 'Login failed');
       setError('root', { message: msg });

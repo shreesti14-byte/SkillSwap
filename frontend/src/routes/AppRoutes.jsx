@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { DashboardLayout } from '../layouts/DashboardLayout';
-import { AdminRoute, GuestOnlyRoute, ProtectedRoute } from './RouteGuards';
+import { AdminRoute, GuestOnlyRoute, ProtectedRoute, UserDashboardGate } from './RouteGuards';
 
 import { LandingPage } from '../pages/explore/LandingPage';
 import { ExploreMentorsPage } from '../pages/explore/ExploreMentorsPage';
@@ -58,7 +58,14 @@ export const AppRoutes = () => {
       {/* Protected Member Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <UserDashboardGate>
+                <DashboardPage />
+              </UserDashboardGate>
+            }
+          />
           <Route path="/my-profile" element={<MyProfilePage />} />
           <Route path="/my-skills" element={<MySkillsPage />} />
           <Route path="/requests" element={<RequestsPage />} />

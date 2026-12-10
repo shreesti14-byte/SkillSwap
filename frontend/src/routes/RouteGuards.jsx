@@ -76,10 +76,18 @@ export const AdminRoute = ({ children }) => {
 };
 
 export const GuestOnlyRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading } = useAuth();
   if (isLoading) return <FullPageLoader />;
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace />;
   }
   return children || <Outlet />;
+};
+
+export const UserDashboardGate = ({ children }) => {
+  const { isAdmin } = useAuth();
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+  return children;
 };

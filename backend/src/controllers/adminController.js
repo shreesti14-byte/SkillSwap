@@ -16,7 +16,7 @@ import Achievement from '../models/Achievement.js';
 import Workshop from '../models/Workshop.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { adminAdjustCredits } from '../services/creditService.js';
+import { adminAdjustCredits, getOrCreateWallet } from '../services/creditService.js';
 import { ensureDefaultsInitialized } from '../services/gamificationSeedService.js';
 
 export const getAdminDashboard = asyncHandler(async (_req, res) => {
@@ -436,6 +436,169 @@ export const createWorkshop = asyncHandler(async (req, res) => {
     success: true,
     message: 'Community workshop created.',
     workshop,
+  });
+});
+
+export const adminCreateUser = asyncHandler(async (req, res) => {
+  const {
+    fullName,
+    email,
+    password,
+    mode = 'mentor',
+    headline = '',
+    professionOrEducation = '',
+    experienceLevel = 'intermediate',
+    yearsOfExperience = 0,
+  } = req.body;
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = await User.findOne({ email: normalizedEmail });
+  if (existing) {
+    throw new ApiError(409, 'An account with this email already exists.');
+  }
+
+  const user = await User.create({
+    fullName: fullName.trim(),
+    email: normalizedEmail,
+    password,
+    mode,
+    headline: headline.trim(),
+    professionOrEducation: professionOrEducation.trim(),
+    experienceLevel,
+    yearsOfExperience: Number(yearsOfExperience) || 0,
+    status: 'active',
+    isVerified: true,
+  });
+
+  await getOrCreateWallet(user._id);
+  const safeUser = user.toObject({ virtuals: true });
+  delete safeUser.password;
+
+  res.status(201).json({
+    success: true,
+    message: `${mode === 'mentor' ? 'Mentor' : mode === 'both' ? 'Mentor + Learner' : 'Learner'} account created successfully.`,
+    user: safeUser,
+  });
+});
+
+export const adminUpdateUserMode = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { mode } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid user ID.');
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { mode },
+    { new: true, runValidators: true }
+  ).select('-password');
+
+  if (!user) {
+    throw new ApiError(404, 'User not found.');
+  }
+
+  res.json({
+    success: true,
+    message: `Updated ${user.fullName}'s role to ${mode}.`,
+    user,
+  });
+});
+
+export const getAdminActivity = asyncHandler(async (_req, res) => {
+  const [mentorships, sessions, requests] = await Promise.all([
+    Mentorship.find()
+      .populate('mentor', 'fullName email profileImage mode status')
+      .populate('learner', 'fullName email profileImage mode status')
+      .sort({ updatedAt: -1 })
+      .limit(50)
+      .lean(),
+    Session.find()
+      .populate('mentor', 'fullName email profileImage')
+      .populate('learner', 'fullName email profileImage')
+      .populate('mentorship', 'skillName')
+      .sort({ scheduledDate: -1 })
+      .limit(50)
+      .lean(),
+    MentorshipRequest.find()
+      .populate('sender', 'fullName email')
+      .populate('receiver', 'fullName email')
+      .sort({ createdAt: -1 })
+      .limit(40)
+      .lean(),
+  ]);
+
+  res.json({
+    success: true,
+    mentorships,
+    sessions,
+    requests,
+  });
+});
+
+export const adminResolveMentorship = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findByIdAndUpdate(
+    id,
+    {
+      status,
+      ...(status === 'Completed' ? { completedAt: new Date() } : {}),
+    },
+    { new: true }
+  )
+    .populate('mentor', 'fullName email')
+    .populate('learner', 'fullName email');
+
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  if (status === 'Cancelled') {
+    await Session.updateMany(
+      { mentorship: id, status: { $in: ['Scheduled', 'Rescheduled'] } },
+      { $set: { status: 'Cancelled', cancellationReason: 'Cancelled by administrator' } }
+    );
+  }
+
+  res.json({
+    success: true,
+    message: `Mentorship marked as ${status}.`,
+    mentorship,
+  });
+});
+
+export const adminResolveSession = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findByIdAndUpdate(
+    id,
+    {
+      status,
+      ...(status === 'Cancelled' ? { cancellationReason: 'Resolved/cancelled by administrator' } : {}),
+    },
+    { new: true }
+  )
+    .populate('mentor', 'fullName email')
+    .populate('learner', 'fullName email');
+
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  res.json({
+    success: true,
+    message: `Session marked as ${status}.`,
+    session,
   });
 });
 
