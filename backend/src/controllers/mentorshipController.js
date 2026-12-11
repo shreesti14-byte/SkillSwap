@@ -836,7 +836,7 @@ export const getSessions = asyncHandler(async (req, res) => {
   const userId = req.user._id;
 
   const filter = {
-    $or: [{ mentor: userId }, { learner: userId }],
+    $or: [{ mentor: userId }, { learner: userId }, { attendees: userId }],
   };
 
   if (status && ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled'].includes(status)) {
@@ -851,6 +851,7 @@ export const getSessions = asyncHandler(async (req, res) => {
     .populate('mentor', 'fullName profileImage headline levelName')
     .populate('learner', 'fullName profileImage headline levelName')
     .populate('mentorship', 'skillName status')
+    .populate('community', 'name subject')
     .sort({ scheduledDate: 1 })
     .lean();
 

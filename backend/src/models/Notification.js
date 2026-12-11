@@ -28,6 +28,8 @@ const notificationSchema = new mongoose.Schema(
         'booking_confirmed',
         'mentorship_message',
         'resource_shared',
+        'community_session',
+        'community_post',
         'level_up',
         'achievement_unlocked',
         'system',

@@ -21,6 +21,7 @@ import {
   Sun,
   Trophy,
   UserCheck,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ const NAV_GROUPS = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/mentors', label: 'Explore Mentors', icon: Compass },
       { to: '/skills', label: 'Explore Skills', icon: BookOpen },
+      { to: '/communities', label: 'Subject Communities', icon: Users },
       { to: '/practice', label: 'Practice Platform', icon: GraduationCap },
     ],
   },

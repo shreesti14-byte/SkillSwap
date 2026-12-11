@@ -65,6 +65,22 @@ export const practiceService = {
   submit: async (id, payload) => (await api.post(`/practice/${id}/submit`, payload)).data,
 };
 
+export const communityService = {
+  getAll: async (params) => (await api.get('/communities', { params })).data,
+  create: async (payload) => (await api.post('/communities', payload)).data,
+  getById: async (id) => (await api.get(`/communities/${id}`)).data,
+  join: async (id) => (await api.post(`/communities/${id}/join`)).data,
+  leave: async (id) => (await api.post(`/communities/${id}/leave`)).data,
+  createSession: async (id, payload) =>
+    (await api.post(`/communities/${id}/sessions`, payload)).data,
+  joinSession: async (id, sessionId) =>
+    (await api.post(`/communities/${id}/sessions/${sessionId}/join`)).data,
+  updateSessionStatus: async (id, sessionId, status) =>
+    (await api.patch(`/communities/${id}/sessions/${sessionId}/status`, { status })).data,
+  createPost: async (id, payload) =>
+    (await api.post(`/communities/${id}/posts`, payload)).data,
+};
+
 export const walletService = {
   getWallet: async () => (await api.get('/wallet')).data,
   getTransactions: async (params) => (await api.get('/wallet/transactions', { params })).data,

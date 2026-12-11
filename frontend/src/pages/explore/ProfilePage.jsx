@@ -138,7 +138,18 @@ export const ProfilePage = () => {
 
   const isOwnProfile = Boolean(currentUser?._id && currentUser._id === userId);
   const isMentorMode = Boolean(profile && ['mentor', 'both'].includes(profile.mode));
+  const isMentorOnlyViewer = currentUser?.mode === 'mentor';
   const canRequestMentorship = !isOwnProfile && !isAdmin && isMentorMode;
+
+  const handleGoBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    if (isAdmin) navigate('/admin');
+    else if (isMentorOnlyViewer) navigate('/requests');
+    else navigate('/mentors');
+  };
   const activeMentorship = profile?.activeMentorship || null;
   const pendingRequest = profile?.pendingRequest || null;
 
@@ -244,13 +255,14 @@ export const ProfilePage = () => {
     >
       {/* Top Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to="/mentors"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] transition-colors hover:text-[#4338CA] dark:text-slate-400"
+        <button
+          type="button"
+          onClick={handleGoBack}
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#64748B] transition-colors hover:text-[#4338CA] dark:text-slate-400"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Explore Mentors
-        </Link>
+          Back
+        </button>
 
         {/* Smooth Section Jump Pills */}
         <nav
@@ -516,9 +528,11 @@ export const ProfilePage = () => {
           )}
 
           {/* Reviews & Ratings */}
-          <RevealOnScroll delay={100}>
-            <MentorReviewsSection profile={profile} userId={userId} />
-          </RevealOnScroll>
+          {(isMentorMode || (profile.reviews || []).length > 0) && (
+            <RevealOnScroll delay={100}>
+              <MentorReviewsSection profile={profile} userId={userId} />
+            </RevealOnScroll>
+          )}
         </div>
 
         {/* Right Sticky Booking & Exchange Sidebar */}

@@ -689,7 +689,17 @@ export const SessionsPage = () => {
               </div>
 
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#64748B] tabular-nums dark:text-slate-400">
-                {isOpenUnbooked ? (
+                {session.isCommunitySession && session.community ? (
+                  <span>
+                    Community:{' '}
+                    <Link
+                      to={`/communities/${session.community._id || session.community}`}
+                      className="font-medium text-[#4338CA] hover:underline dark:text-indigo-400"
+                    >
+                      {session.community.name} ({session.community.subject})
+                    </Link>
+                  </span>
+                ) : isOpenUnbooked ? (
                   <span className="font-medium text-[#4338CA] dark:text-indigo-300">
                     Open Mentorship Slot — visible on your Mentor Profile
                   </span>

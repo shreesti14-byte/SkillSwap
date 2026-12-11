@@ -47,7 +47,10 @@ export const MentorHeroHeader = ({
   onOpenReport,
 }) => {
   const designation =
-    profile.designation || profile.headline || profile.professionOrEducation || 'Community Mentor';
+    profile.designation ||
+    profile.headline ||
+    profile.professionOrEducation ||
+    (isMentorMode ? 'Community Mentor' : 'Community Learner');
   const company = profile.company || '';
   const location = profile.location || (profile.availability?.timezone ? `Remote (${profile.availability.timezone})` : 'Remote • Global');
   const isAvailable =
@@ -81,10 +84,18 @@ export const MentorHeroHeader = ({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isAvailable ? 'bg-emerald-400 animate-pulse' : 'bg-slate-300'
+                  isMentorMode
+                    ? isAvailable
+                      ? 'bg-emerald-400 animate-pulse'
+                      : 'bg-slate-300'
+                    : 'bg-sky-400'
                 }`}
               />
-              {isAvailable ? 'Available for Mentorship' : 'Availability Limited'}
+              {isMentorMode
+                ? isAvailable
+                  ? 'Available for Mentorship'
+                  : 'Availability Limited'
+                : 'Learner Profile'}
             </span>
           </div>
 
@@ -173,7 +184,9 @@ export const MentorHeroHeader = ({
                   <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" />
                   {profile.totalReviews > 0
                     ? `${Number(profile.averageRating || 0).toFixed(1)} (${profile.totalReviews} reviews)`
-                    : 'New Mentor'}
+                    : isMentorMode
+                    ? 'New Mentor'
+                    : 'Learner Member'}
                 </span>
               </div>
             </div>

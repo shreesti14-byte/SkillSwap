@@ -7,6 +7,21 @@ const sessionSchema = new mongoose.Schema(
       ref: 'Mentorship',
       default: null,
     },
+    community: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Community',
+      default: null,
+    },
+    isCommunitySession: {
+      type: Boolean,
+      default: false,
+    },
+    attendees: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     mentor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

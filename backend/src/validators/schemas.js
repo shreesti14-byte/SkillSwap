@@ -217,6 +217,31 @@ export const bookMentorshipSlotSchema = z.object({
   agenda: z.string().max(1000).optional().default(''),
 });
 
+export const createCommunitySchema = z.object({
+  name: z.string().trim().min(3, 'Community name must be at least 3 characters').max(120),
+  subject: z.string().trim().min(2, 'Subject name is required').max(100),
+  categoryId: z.string().optional().default(''),
+  description: z.string().trim().max(1000).optional().default(''),
+});
+
+export const createCommunitySessionSchema = z.object({
+  title: z.string().trim().min(3, 'Session title must be at least 3 characters').max(140),
+  agenda: z.string().trim().max(1000).optional().default(''),
+  scheduledDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
+    message: 'Invalid date/time format',
+  }),
+  durationMinutes: z.coerce.number().min(15).max(240).default(60),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).optional().default('Online Video'),
+  meetingLink: z.string().max(500).optional().default(''),
+});
+
+export const createCommunityPostSchema = z.object({
+  title: z.string().trim().max(140).optional().default(''),
+  content: z.string().trim().min(2, 'Message/post content is required').max(2000),
+  postType: z.enum(['discussion', 'announcement', 'notes', 'video']).optional().default('discussion'),
+  resourceUrl: z.string().trim().max(500).optional().default(''),
+});
+
 export const respondRequestSchema = z.object({
   responseMessage: z.string().max(500).optional().default(''),
 });
