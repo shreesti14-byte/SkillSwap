@@ -119,8 +119,9 @@ export const MentorAvailabilityBooking = ({
     ? selectedDate
     : calendarDays[0]?.isoDate || '';
 
-  const slotCost = Number(selectedDuration) <= 30 ? cost30 : cost60;
-  const insufficientCredits = Boolean(activeMentorship) && slotCost > creditBalance;
+  // Active mentorship 1:1 sessions are free for learners (0 credits deducted).
+  const slotCost = activeMentorship ? 0 : Number(selectedDuration) <= 30 ? cost30 : cost60;
+  const insufficientCredits = false;
 
   const handleConfirm = () => {
     if (!activeDate || !selectedSlot) return;
@@ -315,16 +316,12 @@ export const MentorAvailabilityBooking = ({
             onChange={(e) => setSessionTitle(e.target.value)}
             placeholder={`e.g. ${activeMentorship.skillName || 'Mentorship'} 1:1 Check-in`}
           />
-          <div className="flex items-center justify-between rounded-xl border border-[#C7D2FE] bg-[#EEF2FF]/70 px-3 py-2 text-xs text-[#172033] dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-slate-200">
+          <div className="flex items-center justify-between rounded-xl border border-[#BBF7D0] bg-[#F0FDF4]/80 px-3 py-2 text-xs text-[#15803D] dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Coins className="h-3.5 w-3.5 text-[#4338CA]" />
-              Cost: <strong className="tabular-nums">{slotCost} cr</strong>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Active Mentorship • <strong className="tabular-nums">Free (0 cr)</strong>
             </span>
-            <span
-              className={`font-semibold tabular-nums ${
-                insufficientCredits ? 'text-rose-600' : 'text-[#15803D] dark:text-emerald-400'
-              }`}
-            >
+            <span className="font-semibold tabular-nums">
               Balance: {creditBalance} cr
             </span>
           </div>
@@ -343,11 +340,7 @@ export const MentorAvailabilityBooking = ({
             onClick={handleConfirm}
           >
             <Calendar className="h-4 w-4" />
-            {insufficientCredits
-              ? `Need ${slotCost} cr (Earn on Practice Platform)`
-              : selectedSlot
-              ? `Book Session Now (${slotCost} cr)`
-              : 'Select a Time Slot Above'}
+            {selectedSlot ? 'Book Session Now (Free)' : 'Select a Time Slot Above'}
           </Button>
         </div>
       ) : pendingRequest ? (

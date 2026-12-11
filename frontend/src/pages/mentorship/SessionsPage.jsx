@@ -248,7 +248,8 @@ export const SessionsPage = () => {
   const selectedMentorship = activeMentorships.find((m) => m._id === selectedMentorshipId);
   const isBookingAsLearner =
     scheduleMode === 'mentorship' && selectedMentorship?.learner?._id === user?._id;
-  const estimatedCost = Number(selectedDuration) <= 30 ? cost30 : cost60;
+  const estimatedCost =
+    scheduleMode === 'open_slot' ? (Number(selectedDuration) <= 30 ? cost30 : cost60) : 0;
   const currentBalance = wallet?.balance ?? 0;
   const remainingBalance = currentBalance - estimatedCost;
   const insufficientBalance = isBookingAsLearner && estimatedCost > currentBalance;
@@ -531,6 +532,12 @@ export const SessionsPage = () => {
     if (session.isOpenSlot && !session.learner) {
       return <Badge variant="indigo">Open Slot ({session.creditCost} cr)</Badge>;
     }
+    if (session.mentorship && (session.paymentStatus === 'free' || session.paymentStatus === 'pending_confirmation')) {
+      return <Badge variant="emerald">Active Session • Free</Badge>;
+    }
+    if (session.paymentStatus === 'free') {
+      return <Badge variant="emerald">Free Session (0 cr)</Badge>;
+    }
     if (session.paymentStatus === 'pending_confirmation') {
       return <Badge variant="amber">Confirmation Needed ({session.creditCost} cr)</Badge>;
     }
@@ -538,7 +545,11 @@ export const SessionsPage = () => {
       return <Badge variant="indigo">Escrowed ({session.creditCost} cr)</Badge>;
     }
     if (session.paymentStatus === 'released') {
-      return <Badge variant="emerald">Credits Released ({session.creditCost} cr)</Badge>;
+      return session.creditCost > 0 ? (
+        <Badge variant="emerald">Credits Released ({session.creditCost} cr)</Badge>
+      ) : (
+        <Badge variant="emerald">Completed</Badge>
+      );
     }
     if (session.paymentStatus === 'refunded') {
       return <Badge variant="neutral">Refunded</Badge>;
@@ -551,7 +562,7 @@ export const SessionsPage = () => {
     const isLearner = String(session.learner?._id || session.learner) === String(user?._id);
     const isEditable = ['Scheduled', 'Rescheduled'].includes(session.status);
     const needsConfirmation =
-      isLearner && session.paymentStatus === 'pending_confirmation' && isEditable;
+      isLearner && !session.mentorship && session.paymentStatus === 'pending_confirmation' && isEditable;
     const canSubmitFeedback =
       isLearner && session.status === 'Completed' && !session.learnerFeedback?.submittedAt;
     const canTakeQuiz =
@@ -559,7 +570,12 @@ export const SessionsPage = () => {
     const quizPassed = isLearner && session.status === 'Completed' && session.learnerQuizResult?.passed;
     const canComplete =
       isEditable &&
-      !(session.paymentStatus === 'pending_confirmation' && session.creditCost > 0 && session.learner);
+      !(
+        session.paymentStatus === 'pending_confirmation' &&
+        session.creditCost > 0 &&
+        session.learner &&
+        !session.mentorship
+      );
 
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -1271,10 +1287,18 @@ export const SessionsPage = () => {
             </div>
 
             <Select label="Duration" {...createForm.register('durationMinutes')}>
-              <option value="30">30 minutes ({cost30} credits)</option>
-              <option value="45">45 minutes ({cost60} credits)</option>
-              <option value="60">60 minutes ({cost60} credits)</option>
-              <option value="90">90 minutes ({cost60} credits)</option>
+              <option value="30">
+                30 minutes{scheduleMode === 'open_slot' ? ` (${cost30} credits)` : ' (Free for learner)'}
+              </option>
+              <option value="45">
+                45 minutes{scheduleMode === 'open_slot' ? ` (${cost60} credits)` : ' (Free for learner)'}
+              </option>
+              <option value="60">
+                60 minutes{scheduleMode === 'open_slot' ? ` (${cost60} credits)` : ' (Free for learner)'}
+              </option>
+              <option value="90">
+                90 minutes{scheduleMode === 'open_slot' ? ` (${cost60} credits)` : ' (Free for learner)'}
+              </option>
             </Select>
           </div>
 
@@ -1324,39 +1348,36 @@ export const SessionsPage = () => {
 
           {(selectedMentorship || scheduleMode !== 'mentorship') && (
             <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
-              <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
-                <span className="flex items-center gap-1.5">
-                  <Coins className="h-4 w-4 text-[#4338CA]" />
-                  Credit Summary
-                </span>
-                <span>{selectedDuration} min ({estimatedCost} credits)</span>
-              </div>
-              {isBookingAsLearner ? (
-                <div className="mt-2 space-y-1 text-[#64748B] tabular-nums dark:text-slate-300">
-                  <div className="flex justify-between">
-                    <span>Available Balance:</span>
-                    <span className="font-semibold text-[#172033] dark:text-white">
-                      {currentBalance} credits
+              {scheduleMode === 'open_slot' ? (
+                <>
+                  <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
+                    <span className="flex items-center gap-1.5">
+                      <Coins className="h-4 w-4 text-[#4338CA]" />
+                      Credit Summary
+                    </span>
+                    <span>
+                      {selectedDuration} min ({estimatedCost} credits)
                     </span>
                   </div>
-                  <div className="flex justify-between border-t border-[#C7D2FE] pt-1 font-bold dark:border-indigo-800">
-                    <span>Remaining After Booking:</span>
-                    <span className={insufficientBalance ? 'text-rose-600' : 'text-[#15803D]'}>
-                      {remainingBalance} credits
-                    </span>
-                  </div>
-                </div>
+                  <p className="mt-1.5 text-[#4338CA] dark:text-indigo-300">
+                    {`A learner booking this open slot will escrow ${estimatedCost} credits. You earn credits when completed.`}
+                  </p>
+                </>
               ) : (
-                <p className="mt-1.5 text-[#4338CA] dark:text-indigo-300">
-                  {scheduleMode === 'open_slot'
-                    ? `A learner booking this slot will escrow ${estimatedCost} credits. You earn credits when completed.`
-                    : `The learner will confirm & escrow ${estimatedCost} credits. You earn credits upon completion.`}
-                </p>
-              )}
-              {insufficientBalance && (
-                <p className="mt-2 font-semibold text-rose-600">
-                  Insufficient credits. Earn more by sharing resources or mentoring.
-                </p>
+                <>
+                  <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
+                    <span className="flex items-center gap-1.5">
+                      <Coins className="h-4 w-4 text-[#4338CA]" />
+                      Active Mentorship Session
+                    </span>
+                    <span className="text-[#15803D] dark:text-emerald-400">
+                      Free for Learner (0 credits)
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[#4338CA] dark:text-indigo-300">
+                    Learners do not pay any credits for active mentorship sessions. You still earn platform reward credits upon completion.
+                  </p>
+                </>
               )}
             </div>
           )}
@@ -1375,7 +1396,7 @@ export const SessionsPage = () => {
               }
             >
               {isBookingAsLearner
-                ? `Confirm & Pay ${estimatedCost} Credits`
+                ? 'Confirm Session (Free)'
                 : scheduleMode === 'open_slot'
                 ? 'Publish Open Session'
                 : 'Schedule Session'}

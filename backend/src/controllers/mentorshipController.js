@@ -209,7 +209,8 @@ export const bookMentorshipSlot = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'This mentor slot was just booked. Please pick another time slot.');
   }
 
-  const creditCost = await getSessionCreditCost(durationMinutes);
+  // Active mentorship 1:1 sessions are free for learners (0 credits deducted).
+  const creditCost = 0;
   const resolvedTitle =
     title.trim() || `${mentorship.skillName || 'Mentorship'} 1:1 Session`;
   const generatedLink =
@@ -236,27 +237,9 @@ export const bookMentorshipSlot = asyncHandler(async (req, res) => {
     meetingLink: generatedLink,
     status: 'Scheduled',
     creditCost,
-    paymentStatus: creditCost > 0 ? 'paid' : 'free',
-    paidBy: creditCost > 0 ? req.user._id : null,
+    paymentStatus: 'free',
+    paidBy: null,
   });
-
-  if (creditCost > 0) {
-    try {
-      await spendCredits({
-        userId: req.user._id,
-        amount: creditCost,
-        type: 'SESSION_BOOKING',
-        description: `Booked ${durationMinutes}-min session "${resolvedTitle}" with ${mentorship.mentor.fullName}`,
-        relatedEntityId: session._id,
-        relatedEntityType: 'Session',
-        idempotencyKey: `SESSION_BOOKING:${session._id}`,
-        isLearningSpend: true,
-      });
-    } catch (err) {
-      await Session.findByIdAndDelete(session._id);
-      throw err;
-    }
-  }
 
   await createNotification({
     recipient: mentorship.mentor._id,
@@ -274,10 +257,7 @@ export const bookMentorshipSlot = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message:
-      creditCost > 0
-        ? `Session booked! ${creditCost} SkillSwap Credits placed in escrow.`
-        : 'Session booked with your mentor!',
+    message: 'Session booked with your mentor! No credits charged for active mentorship sessions.',
     session: populated,
   });
 });
@@ -601,13 +581,8 @@ export const createSession = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Sessions can only be scheduled for active mentorships.');
   }
 
-  const creditCost = await getSessionCreditCost(durationMinutes);
-  const initialPaymentStatus =
-    creditCost === 0
-      ? 'free'
-      : isLearner
-      ? 'paid'
-      : 'pending_confirmation';
+  // Active mentorship sessions do not charge learner credits.
+  const creditCost = 0;
 
   const session = await Session.create({
     mentorship: mentorship._id,
@@ -625,39 +600,19 @@ export const createSession = asyncHandler(async (req, res) => {
     meetingDetails,
     status: 'Scheduled',
     creditCost,
-    paymentStatus: initialPaymentStatus,
-    paidBy: isLearner && creditCost > 0 ? req.user._id : null,
+    paymentStatus: 'free',
+    paidBy: null,
   });
-
-  if (isLearner && creditCost > 0) {
-    try {
-      await spendCredits({
-        userId: req.user._id,
-        amount: creditCost,
-        type: 'SESSION_BOOKING',
-        description: `Booked ${durationMinutes}-min session "${title}" with ${mentorship.mentor.fullName}`,
-        relatedEntityId: session._id,
-        relatedEntityType: 'Session',
-        idempotencyKey: `SESSION_BOOKING:${session._id}`,
-        isLearningSpend: true,
-      });
-    } catch (err) {
-      await Session.findByIdAndDelete(session._id);
-      throw err;
-    }
-  }
 
   const partnerId = isMentor ? mentorship.learner._id : mentorship.mentor._id;
   await createNotification({
     recipient: partnerId,
     sender: req.user._id,
     type: 'session_scheduled',
-    title: isLearner ? 'New Session Booked' : 'New Session Scheduled — Confirmation Needed',
-    message: isLearner
-      ? `${req.user.fullName} booked "${title}" (${durationMinutes} min) for ${new Date(
-          scheduledDate
-        ).toLocaleString()}.`
-      : `${req.user.fullName} scheduled "${title}" (${creditCost} credits). Please confirm your booking on the Sessions page.`,
+    title: 'New Session Scheduled',
+    message: `${req.user.fullName} scheduled "${title}" (${durationMinutes} min) for ${new Date(
+      scheduledDate
+    ).toLocaleString()}.`,
     link: '/sessions',
   });
 
@@ -668,12 +623,7 @@ export const createSession = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message:
-      isLearner && creditCost > 0
-        ? `Session booking confirmed! ${creditCost} SkillSwap Credits deducted.`
-        : isMentor && creditCost > 0
-        ? `Session scheduled! Awaiting learner confirmation (${creditCost} credits).`
-        : 'Session scheduled successfully.',
+    message: 'Session scheduled successfully.',
     session: populated,
   });
 });
@@ -791,7 +741,11 @@ export const confirmSessionBooking = asyncHandler(async (req, res) => {
     return res.json({ success: true, message: 'Session booking is already confirmed.', session });
   }
 
-  const cost = session.creditCost > 0 ? session.creditCost : await getSessionCreditCost(session.durationMinutes);
+  const cost = session.mentorship
+    ? 0
+    : session.creditCost > 0
+    ? session.creditCost
+    : await getSessionCreditCost(session.durationMinutes);
 
   if (cost > 0) {
     await spendCredits({
@@ -926,7 +880,12 @@ export const updateSession = asyncHandler(async (req, res) => {
 
   // Handle verified completion + atomic credit transfer to mentor
   if (updates.status === 'Completed') {
-    if (session.paymentStatus === 'pending_confirmation' && session.creditCost > 0 && session.learner) {
+    if (
+      session.paymentStatus === 'pending_confirmation' &&
+      session.creditCost > 0 &&
+      session.learner &&
+      !session.mentorship
+    ) {
       throw new ApiError(
         400,
         'Learner must confirm and pay credits for this session booking before it can be completed.'

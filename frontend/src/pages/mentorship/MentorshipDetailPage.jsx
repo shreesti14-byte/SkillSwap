@@ -868,8 +868,8 @@ export const MentorshipDetailPage = () => {
               {...sessionForm.register('scheduledDate')}
             />
             <Select label="Duration" {...sessionForm.register('durationMinutes')}>
-              <option value="30">30 minutes ({cost30} credits)</option>
-              <option value="60">60 minutes ({cost60} credits)</option>
+              <option value="30">30 minutes (Free for learner)</option>
+              <option value="60">60 minutes (Free for learner)</option>
             </Select>
           </div>
           <Input
@@ -883,49 +883,26 @@ export const MentorshipDetailPage = () => {
             placeholder="Topics to cover..."
             {...sessionForm.register('agenda')}
           />
-          {(() => {
-            const cost = Number(selectedDuration) <= 30 ? cost30 : cost60;
-            const bal = wallet?.balance ?? 0;
-            const insufficient = isLearner && cost > bal;
-            return (
-              <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3.5 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/30">
-                <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
-                  <span className="flex items-center gap-1.5">
-                    <Coins className="h-3.5 w-3.5 text-[#4338CA]" />
-                    Credit Booking Summary
-                  </span>
-                  <span className="tabular-nums">{cost} credits</span>
-                </div>
-                {isLearner ? (
-                  <p className="mt-1 text-[#64748B] tabular-nums dark:text-slate-300">
-                    Available: <strong>{bal} cr</strong> • Remaining after booking:{' '}
-                    <strong className={insufficient ? 'text-rose-600' : 'text-[#15803D]'}>
-                      {bal - cost} cr
-                    </strong>
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[#4338CA] dark:text-indigo-300">
-                    Learner will confirm and escrow {cost} credits before the session.
-                  </p>
-                )}
-              </div>
-            );
-          })()}
+          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/30">
+            <div className="flex items-center justify-between font-semibold text-[#172033] dark:text-white">
+              <span className="flex items-center gap-1.5">
+                <Coins className="h-3.5 w-3.5 text-[#15803D]" />
+                Active Mentorship Session
+              </span>
+              <span className="tabular-nums text-[#15803D] dark:text-emerald-400">Free (0 credits)</span>
+            </div>
+            <p className="mt-1 text-[#15803D] dark:text-emerald-300">
+              {isLearner
+                ? 'Active mentorship sessions are free — 0 credits will be deducted from your wallet.'
+                : 'Learner pays 0 credits for active mentorship sessions. You still earn mentor completion credits.'}
+            </p>
+          </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setSessionModal(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              loading={createSessionMutation.isPending}
-              disabled={
-                isLearner &&
-                (Number(selectedDuration) <= 30 ? cost30 : cost60) > (wallet?.balance ?? 0)
-              }
-            >
-              {isLearner
-                ? `Confirm & Pay ${Number(selectedDuration) <= 30 ? cost30 : cost60} cr`
-                : 'Schedule Session'}
+            <Button type="submit" loading={createSessionMutation.isPending}>
+              {isLearner ? 'Book Session (Free)' : 'Schedule Session'}
             </Button>
           </div>
         </form>
