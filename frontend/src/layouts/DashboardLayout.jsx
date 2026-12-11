@@ -10,6 +10,7 @@ import {
   Compass,
   FolderOpen,
   GitPullRequest,
+  GraduationCap,
   Handshake,
   Layers,
   LayoutDashboard,
@@ -38,6 +39,7 @@ const NAV_GROUPS = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/mentors', label: 'Explore Mentors', icon: Compass },
       { to: '/skills', label: 'Explore Skills', icon: BookOpen },
+      { to: '/practice', label: 'Practice Platform', icon: GraduationCap },
     ],
   },
   {
@@ -102,7 +104,10 @@ export const DashboardLayout = () => {
     : NAV_GROUPS.map((group) => ({
         ...group,
         items: group.items.filter((item) => {
-          if (isMentorOnly && (item.to === '/mentors' || item.to === '/saved-mentors')) {
+          if (
+            isMentorOnly &&
+            (item.to === '/mentors' || item.to === '/saved-mentors' || item.to === '/practice')
+          ) {
             return false;
           }
           return true;

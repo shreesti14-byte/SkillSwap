@@ -17,12 +17,14 @@ import {
   checkAndAwardProfileCompletion,
   checkAndAwardReferral,
   computeLevelInfo,
+  ensureStarterCredits,
   getOrCreateWallet,
 } from '../services/creditService.js';
 import { evaluateUserAchievements } from '../services/achievementService.js';
 import { isEmailConfigured, sendPasswordResetOtp } from '../services/emailService.js';
 
 const buildAuthResponse = async (userDoc) => {
+  await ensureStarterCredits(userDoc);
   const [skills, wallet] = await Promise.all([
     Skill.find({ user: userDoc._id }).populate('category', 'name slug icon'),
     getOrCreateWallet(userDoc._id),
@@ -128,8 +130,9 @@ export const signup = asyncHandler(async (req, res) => {
     await Skill.insertMany(skillsToInsert, { ordered: false }).catch(() => {});
   }
 
-  // Initialize wallet, check profile completion bonus, referral reward, and achievements
+  // Initialize wallet with 100 starter credits, check profile completion bonus, referral reward, and achievements
   await getOrCreateWallet(user._id);
+  const starterReward = await ensureStarterCredits(user);
   const profileReward = await checkAndAwardProfileCompletion(user);
   if (referrerId) {
     await checkAndAwardReferral(user._id);
@@ -145,8 +148,10 @@ export const signup = asyncHandler(async (req, res) => {
   const payload = await buildAuthResponse(refreshedUser);
   res.status(201).json({
     success: true,
-    message: 'Welcome to SkillSwap! Your account has been created.',
-    creditsAwarded: profileReward?.awarded ? profileReward.transaction.amount : 0,
+    message: 'Welcome to SkillSwap! 100 starter credits have been added to your account.',
+    creditsAwarded:
+      (starterReward?.awarded ? starterReward.transaction.amount : 0) +
+      (profileReward?.awarded ? profileReward.transaction.amount : 0),
     ...payload,
   });
 });
@@ -363,6 +368,7 @@ export const googleAuth = asyncHandler(async (req, res) => {
     });
 
     await getOrCreateWallet(user._id);
+    await ensureStarterCredits(user);
     if (referrerId) {
       await checkAndAwardReferral(user._id);
       await evaluateUserAchievements(referrerId);

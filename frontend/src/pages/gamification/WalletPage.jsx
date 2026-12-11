@@ -35,6 +35,11 @@ const TX_FILTERS = [
 ];
 
 const TX_TYPE_LABELS = {
+  WELCOME_BONUS: 'Starter Credits',
+  QUIZ_REWARD: 'Post-Session Quiz',
+  PRACTICE_REWARD: 'Practice Drill',
+  ASSIGNMENT_REWARD: 'Assignment Reward',
+  EXAM_REWARD: 'Exam Reward',
   SESSION_REWARD: 'Session Reward',
   SESSION_BOOKING: 'Session Booking',
   RESOURCE_REWARD: 'Resource Reward',

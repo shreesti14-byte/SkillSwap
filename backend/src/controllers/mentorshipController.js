@@ -19,6 +19,7 @@ import {
   spendCredits,
 } from '../services/creditService.js';
 import { evaluateUserAchievements } from '../services/achievementService.js';
+import { getQuestionsForSkill } from '../services/quizBankService.js';
 
 const ensureParticipant = (mentorship, userId) => {
   const isMentor = String(mentorship.mentor?._id || mentorship.mentor) === String(userId);
@@ -1045,6 +1046,156 @@ export const submitSessionFeedback = asyncHandler(async (req, res) => {
       : 'Feedback submitted. Thank you!',
     creditsAwarded: rewardRes?.awarded ? rewardRes.transaction.amount : 0,
     session: updated,
+  });
+});
+
+export const getSessionQuiz = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id)
+    .populate('mentorship', 'skillName')
+    .lean();
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  const isParticipant =
+    String(session.mentor) === String(req.user._id) ||
+    String(session.learner) === String(req.user._id);
+  if (!isParticipant && req.user.role !== 'admin') {
+    throw new ApiError(403, 'You do not have access to this session quiz.');
+  }
+
+  const questions =
+    session.quizQuestions?.length > 0
+      ? session.quizQuestions
+      : getQuestionsForSkill(
+          session.skillName || session.mentorship?.skillName || '',
+          session.title || ''
+        );
+
+  res.json({
+    success: true,
+    quiz: {
+      sessionId: session._id,
+      title: session.title,
+      skillName: session.skillName || session.mentorship?.skillName || 'Mentorship',
+      passingPercent: 60,
+      questions: questions.map((q) => ({
+        question: q.question,
+        options: q.options,
+      })),
+      learnerQuizResult: session.learnerQuizResult || null,
+    },
+  });
+});
+
+export const submitSessionQuiz = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const answers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid session ID.');
+  }
+
+  const session = await Session.findById(id).populate('mentorship', 'skillName');
+  if (!session) {
+    throw new ApiError(404, 'Session not found.');
+  }
+
+  if (String(session.learner) !== String(req.user._id)) {
+    throw new ApiError(403, 'Only the learner of this session can take the post-session quiz.');
+  }
+
+  if (session.status !== 'Completed') {
+    throw new ApiError(400, 'Post-session quiz is unlocked after the session is completed.');
+  }
+
+  if (session.learnerQuizResult?.passed) {
+    throw new ApiError(409, 'You have already passed this post-session quiz.');
+  }
+
+  const questions =
+    session.quizQuestions?.length > 0
+      ? session.quizQuestions
+      : getQuestionsForSkill(
+          session.skillName || session.mentorship?.skillName || '',
+          session.title || ''
+        );
+
+  if (answers.length !== questions.length) {
+    throw new ApiError(400, `Please answer all ${questions.length} questions.`);
+  }
+
+  let score = 0;
+  const breakdown = questions.map((q, idx) => {
+    const selectedIndex = Number(answers[idx]);
+    const isCorrect = selectedIndex === q.correctIndex;
+    if (isCorrect) score += 1;
+    return {
+      question: q.question,
+      options: q.options,
+      selectedIndex,
+      correctIndex: q.correctIndex,
+      isCorrect,
+      explanation: q.explanation || '',
+    };
+  });
+
+  const total = questions.length;
+  const percentage = Math.round((score / total) * 100);
+  const passed = percentage >= 60;
+
+  let rewardRes = null;
+  if (passed) {
+    const { amount, isActive } = await getRuleAmount('COMPLETE_SESSION_QUIZ', 15);
+    if (isActive && amount > 0) {
+      rewardRes = await awardCredits({
+        userId: req.user._id,
+        amount,
+        type: 'QUIZ_REWARD',
+        description: `Passed post-session quiz for "${session.title}" (${percentage}%)`,
+        relatedEntityId: session._id,
+        relatedEntityType: 'Session',
+        idempotencyKey: `QUIZ_REWARD:SESSION:${session._id}:${req.user._id}`,
+      });
+    }
+  }
+
+  const creditsAwarded = rewardRes?.awarded ? rewardRes.transaction.amount : 0;
+
+  session.learnerQuizResult = {
+    score,
+    total,
+    percentage,
+    passed,
+    creditsAwarded: passed
+      ? creditsAwarded || session.learnerQuizResult?.creditsAwarded || 0
+      : 0,
+    submittedAt: new Date(),
+  };
+  await session.save();
+
+  const achResult = passed ? await evaluateUserAchievements(req.user._id) : null;
+
+  res.status(200).json({
+    success: true,
+    score,
+    total,
+    percentage,
+    passed,
+    creditsAwarded,
+    newlyUnlocked: achResult?.newlyUnlocked || [],
+    breakdown,
+    session,
+    message: passed
+      ? creditsAwarded > 0
+        ? `Quiz passed (${percentage}%)! You earned +${creditsAwarded} SkillSwap Credits.`
+        : `Quiz passed with ${percentage}%!`
+      : `Scored ${percentage}%. Score at least 60% to earn post-session quiz credits—review the answers and try again!`,
   });
 });
 

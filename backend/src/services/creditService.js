@@ -16,6 +16,30 @@ export const getOrCreateWallet = async (userId) => {
   return wallet;
 };
 
+export const ensureStarterCredits = async (userDoc) => {
+  if (!userDoc || userDoc.role === 'admin') return null;
+  const userId = userDoc._id || userDoc;
+  const wallet = await getOrCreateWallet(userId);
+  if (wallet.balance > 0 || wallet.totalEarned > 0 || wallet.totalSpent > 0) {
+    return null;
+  }
+
+  const { amount, isActive } = await getRuleAmount('WELCOME_BONUS', 100);
+  if (!isActive || amount <= 0) return null;
+
+  return awardCredits({
+    userId,
+    amount,
+    type: 'WELCOME_BONUS',
+    description: 'Welcome starter credits added to your SkillSwap account',
+    relatedEntityId: userId,
+    relatedEntityType: 'User',
+    idempotencyKey: `WELCOME_BONUS:${userId}`,
+    countsTowardLifetime: false,
+    notify: false,
+  });
+};
+
 export const getRuleAmount = async (activity, fallback = 0) => {
   await ensureDefaultsInitialized();
   const rule = await RewardRule.findOne({ activity }).lean();

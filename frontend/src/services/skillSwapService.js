@@ -50,9 +50,17 @@ export const sessionService = {
   claim: async (id) => (await api.post(`/sessions/${id}/claim`)).data,
   confirmBooking: async (id) => (await api.patch(`/sessions/${id}/confirm-booking`)).data,
   submitFeedback: async (id, payload) => (await api.post(`/sessions/${id}/feedback`, payload)).data,
+  getQuiz: async (id) => (await api.get(`/sessions/${id}/quiz`)).data,
+  submitQuiz: async (id, answers) => (await api.post(`/sessions/${id}/quiz`, { answers })).data,
   update: async (id, payload) => (await api.put(`/sessions/${id}`, payload)).data,
   cancel: async (id, cancellationReason = '') =>
     (await api.delete(`/sessions/${id}`, { data: { cancellationReason } })).data,
+};
+
+export const practiceService = {
+  getCatalog: async (params) => (await api.get('/practice', { params })).data,
+  getById: async (id) => (await api.get(`/practice/${id}`)).data,
+  submit: async (id, payload) => (await api.post(`/practice/${id}/submit`, payload)).data,
 };
 
 export const walletService = {

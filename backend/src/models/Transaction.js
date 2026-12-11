@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 
 export const TRANSACTION_TYPES = [
+  'WELCOME_BONUS',
+  'QUIZ_REWARD',
+  'PRACTICE_REWARD',
+  'ASSIGNMENT_REWARD',
+  'EXAM_REWARD',
   'SESSION_REWARD',
   'SESSION_BOOKING',
   'RESOURCE_REWARD',
@@ -47,7 +52,7 @@ const transactionSchema = new mongoose.Schema(
     },
     relatedEntityType: {
       type: String,
-      enum: ['Session', 'Resource', 'User', 'Workshop', 'Mentorship', 'Admin', null],
+      enum: ['Session', 'Resource', 'User', 'Workshop', 'Mentorship', 'Practice', 'Admin', null],
       default: null,
     },
     status: {

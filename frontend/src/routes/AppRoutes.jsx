@@ -38,6 +38,7 @@ import { ReviewsPage } from '../pages/mentorship/ReviewsPage';
 import { WalletPage } from '../pages/gamification/WalletPage';
 import { RewardsPage } from '../pages/gamification/RewardsPage';
 import { LeaderboardPage } from '../pages/gamification/LeaderboardPage';
+import { PracticePlatformPage } from '../pages/practice/PracticePlatformPage';
 
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 
@@ -87,6 +88,7 @@ export const AppRoutes = () => {
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/wallet" element={<WalletPage />} />
           <Route path="/rewards" element={<RewardsPage />} />
+          <Route path="/practice" element={<PracticePlatformPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
         </Route>
       </Route>

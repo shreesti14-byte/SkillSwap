@@ -26,6 +26,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import walletRoutes from './routes/walletRoutes.js';
 import rewardsRoutes from './routes/rewardsRoutes.js';
 import leaderboardRoutes from './routes/leaderboardRoutes.js';
+import practiceRoutes from './routes/practiceRoutes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -104,6 +105,7 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/wallet', creditActionLimiter, walletRoutes);
 app.use('/api/rewards', creditActionLimiter, rewardsRoutes);
+app.use('/api/practice', creditActionLimiter, practiceRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/admin', adminRoutes);
 

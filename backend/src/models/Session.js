@@ -111,6 +111,28 @@ const sessionSchema = new mongoose.Schema(
       comment: { type: String, trim: true, maxlength: 800 },
       submittedAt: { type: Date },
     },
+    quizQuestions: {
+      type: [
+        new mongoose.Schema(
+          {
+            question: { type: String, required: true, trim: true, maxlength: 500 },
+            options: { type: [String], required: true },
+            correctIndex: { type: Number, required: true, min: 0 },
+            explanation: { type: String, default: '', trim: true, maxlength: 600 },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    learnerQuizResult: {
+      score: { type: Number, min: 0 },
+      total: { type: Number, min: 1 },
+      percentage: { type: Number, min: 0, max: 100 },
+      passed: { type: Boolean, default: false },
+      creditsAwarded: { type: Number, default: 0 },
+      submittedAt: { type: Date },
+    },
   },
   { timestamps: true }
 );

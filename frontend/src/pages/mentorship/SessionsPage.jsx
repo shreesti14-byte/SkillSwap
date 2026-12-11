@@ -15,10 +15,12 @@ import {
   Copy,
   Edit3,
   ExternalLink,
+  GraduationCap,
   List,
   MessageSquarePlus,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
@@ -26,6 +28,8 @@ import {
   Users,
   Video,
   X,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -146,6 +150,9 @@ export const SessionsPage = () => {
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [quizTarget, setQuizTarget] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState([]);
+  const [quizResult, setQuizResult] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['sessions'],
@@ -173,6 +180,18 @@ export const SessionsPage = () => {
     queryKey: ['rewards-overview'],
     queryFn: rewardsService.getOverview,
   });
+
+  const { data: quizData, isLoading: quizLoading } = useQuery({
+    queryKey: ['session-quiz', quizTarget?._id],
+    queryFn: () => sessionService.getQuiz(quizTarget._id),
+    enabled: Boolean(quizTarget?._id),
+  });
+
+  useEffect(() => {
+    if (quizData?.quiz?.questions) {
+      setQuizAnswers(new Array(quizData.quiz.questions.length).fill(-1));
+    }
+  }, [quizData]);
 
   const activeMentorships = mentorshipsData?.mentorships || [];
   const pendingRequests = (receivedRequestsData?.requests || []).filter(
@@ -389,6 +408,22 @@ export const SessionsPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const submitQuizMutation = useMutation({
+    mutationFn: ({ id, answers }) => sessionService.submitQuiz(id, answers),
+    onSuccess: async (res) => {
+      setQuizResult(res);
+      await invalidate();
+      if (res.creditsAwarded > 0) {
+        toast.success(res.message);
+      } else if (res.passed) {
+        toast.success(res.message);
+      } else {
+        toast.info(res.message);
+      }
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const sessions = data?.sessions || [];
 
   const counts = useMemo(
@@ -516,6 +551,9 @@ export const SessionsPage = () => {
       isLearner && session.paymentStatus === 'pending_confirmation' && isEditable;
     const canSubmitFeedback =
       isLearner && session.status === 'Completed' && !session.learnerFeedback?.submittedAt;
+    const canTakeQuiz =
+      isLearner && session.status === 'Completed' && !session.learnerQuizResult?.passed;
+    const quizPassed = isLearner && session.status === 'Completed' && session.learnerQuizResult?.passed;
     const canComplete =
       isEditable &&
       !(session.paymentStatus === 'pending_confirmation' && session.creditCost > 0 && session.learner);
@@ -527,6 +565,28 @@ export const SessionsPage = () => {
             <ShieldCheck className="h-3.5 w-3.5" />
             Confirm &amp; Pay ({session.creditCost} cr)
           </Button>
+        )}
+
+        {canTakeQuiz && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setQuizResult(null);
+              setQuizAnswers([]);
+              setQuizTarget(session);
+            }}
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            Take Session Quiz (+15 cr)
+          </Button>
+        )}
+
+        {quizPassed && (
+          <Badge variant="emerald" className="tabular-nums">
+            <CheckCircle2 className="h-3 w-3" />
+            Quiz Passed ({session.learnerQuizResult.score}/{session.learnerQuizResult.total} • +
+            {session.learnerQuizResult.creditsAwarded || 15} cr)
+          </Badge>
         )}
 
         {canSubmitFeedback && (
@@ -1498,6 +1558,174 @@ export const SessionsPage = () => {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Post-Session Quiz Modal */}
+      <Modal
+        isOpen={Boolean(quizTarget)}
+        onClose={() => {
+          setQuizTarget(null);
+          setQuizResult(null);
+        }}
+        title={`Post-Session Quiz: ${quizTarget?.title || ''}`}
+        subtitle="Pass with 60%+ to reinforce what you learned and earn +15 SkillSwap Credits."
+        size="lg"
+      >
+        {quizLoading ? (
+          <CardSkeleton count={2} />
+        ) : quizResult ? (
+          <div className="space-y-4">
+            <div
+              className={`rounded-2xl border p-4 ${
+                quizResult.passed
+                  ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100'
+                  : 'border-amber-200 bg-amber-50/80 text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  {quizResult.passed ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                  )}
+                  <div>
+                    <p className="font-display text-base font-bold">
+                      {quizResult.passed ? 'Quiz Passed!' : 'Almost There!'} ({quizResult.score}/
+                      {quizResult.total} • {quizResult.percentage}%)
+                    </p>
+                    <p className="mt-1 text-xs">{quizResult.message}</p>
+                  </div>
+                </div>
+                {quizResult.creditsAwarded > 0 && (
+                  <Badge variant="emerald">+{quizResult.creditsAwarded} cr</Badge>
+                )}
+              </div>
+            </div>
+
+            <div className="max-h-80 space-y-2.5 overflow-y-auto pr-1">
+              {(quizResult.breakdown || []).map((b, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-xl border p-3 text-xs ${
+                    b.isCorrect
+                      ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20'
+                      : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/20'
+                  }`}
+                >
+                  <p className="font-semibold text-[#172033] dark:text-white">
+                    Q{idx + 1}. {b.question}
+                  </p>
+                  <p className="mt-1 text-[#475569] dark:text-slate-300">
+                    Your answer: <strong>{b.options?.[b.selectedIndex]}</strong> • Correct:{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-300">
+                      {b.options?.[b.correctIndex]}
+                    </strong>
+                  </p>
+                  {b.explanation && (
+                    <p className="mt-1 text-[#64748B] dark:text-slate-400">{b.explanation}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              {!quizResult.passed && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setQuizResult(null);
+                    setQuizAnswers(new Array(quizData?.quiz?.questions?.length || 0).fill(-1));
+                  }}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Retry Quiz
+                </Button>
+              )}
+              <Button
+                onClick={() => {
+                  setQuizTarget(null);
+                  setQuizResult(null);
+                }}
+              >
+                Done
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (quizAnswers.some((a) => a < 0)) {
+                toast.error('Please answer all questions before submitting.');
+                return;
+              }
+              submitQuizMutation.mutate({ id: quizTarget._id, answers: quizAnswers });
+            }}
+            className="space-y-4"
+          >
+            <div className="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
+              {(quizData?.quiz?.questions || []).map((q, qIdx) => (
+                <div
+                  key={qIdx}
+                  className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
+                >
+                  <p className="text-sm font-semibold text-[#172033] dark:text-white">
+                    {qIdx + 1}. {q.question}
+                  </p>
+                  <div className="mt-2.5 space-y-2">
+                    {(q.options || []).map((opt, optIdx) => {
+                      const chosen = quizAnswers[qIdx] === optIdx;
+                      return (
+                        <button
+                          key={optIdx}
+                          type="button"
+                          onClick={() =>
+                            setQuizAnswers((prev) => {
+                              const next = [...prev];
+                              next[qIdx] = optIdx;
+                              return next;
+                            })
+                          }
+                          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                            chosen
+                              ? 'border-[#4338CA] bg-[#EEF2FF] text-[#4338CA] dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
+                              : 'border-[#E5E7EB] bg-white text-[#475569] hover:bg-[#F8F9FC] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] ${
+                              chosen
+                                ? 'border-[#4338CA] bg-[#4338CA] text-white'
+                                : 'border-[#CBD5E1] dark:border-slate-600'
+                            }`}
+                          >
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          <span>{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuizTarget(null);
+                  setQuizResult(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={submitQuizMutation.isPending}>
+                Submit Quiz (+15 cr)
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

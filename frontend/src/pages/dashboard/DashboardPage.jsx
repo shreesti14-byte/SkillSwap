@@ -11,6 +11,7 @@ import {
   Coins,
   Compass,
   GitPullRequest,
+  GraduationCap,
   Handshake,
   Layers,
   MessageSquare,
@@ -328,10 +329,10 @@ export const DashboardPage = () => {
                 Leaderboard
               </Button>
             </Link>
-            <Link to="/resources">
+            <Link to={isMentorOnly ? '/resources' : '/practice'}>
               <Button size="sm">
                 <Coins className="h-3.5 w-3.5" />
-                Earn More Credits
+                {isMentorOnly ? 'Earn More Credits' : 'Practice & Earn Credits'}
               </Button>
             </Link>
           </div>
@@ -669,6 +670,41 @@ export const DashboardPage = () => {
           teachSkills={teachSkills}
           incomingRequests={incomingRequests}
         />
+      )}
+
+      {/* Practice Platform & Credit Earning Path for Learners */}
+      {!isMentorOnly && (
+        <Card className="border-[#C7D2FE]/80 bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#F0FDF4]/60 p-5 dark:border-indigo-900/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/20">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#C7D2FE] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#4338CA] dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300">
+                <GraduationCap className="h-3.5 w-3.5" />
+                Learner Practice Platform
+              </div>
+              <h2 className="font-display text-lg font-bold text-[#172033] dark:text-white">
+                Practice Skills, Complete Assignments &amp; Earn Credits
+              </h2>
+              <p className="max-w-2xl text-xs leading-relaxed text-[#64748B] dark:text-slate-300">
+                Earn credits anytime by completing practice drills (+10 cr), hands-on assignments
+                (+25 cr), timed certification exams (+40 cr), or post-session quizzes (+15 cr after
+                completed sessions).
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link to="/practice">
+                <Button size="sm">
+                  <GraduationCap className="h-4 w-4" />
+                  Open Practice Platform
+                </Button>
+              </Link>
+              <Link to="/sessions">
+                <Button size="sm" variant="outline">
+                  Post-Session Quizzes
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
       )}
 
       {/* Active Mentor-Mentee Workspaces (Interaction & Missed Session Resources) */}
