@@ -8,6 +8,12 @@ const mentorshipMessageSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    mentor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+      default: null,
+    },
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -46,6 +52,7 @@ const mentorshipMessageSchema = new mongoose.Schema(
 );
 
 mentorshipMessageSchema.index({ mentorship: 1, createdAt: 1 });
+mentorshipMessageSchema.index({ mentor: 1, createdAt: 1 });
 
 const MentorshipMessage = mongoose.model('MentorshipMessage', mentorshipMessageSchema);
 export default MentorshipMessage;

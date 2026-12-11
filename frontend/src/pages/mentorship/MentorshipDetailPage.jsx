@@ -19,6 +19,7 @@ import {
   Star,
   Target,
   Trash2,
+  Users,
   Video,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -94,7 +95,7 @@ export const MentorshipDetailPage = () => {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mentorship', id],
     queryFn: () => mentorshipService.getById(id),
-    refetchInterval: 15000,
+    refetchInterval: 5000,
   });
 
   const { data: rewardsData } = useQuery({
@@ -296,8 +297,13 @@ export const MentorshipDetailPage = () => {
   }
 
   const mentorship = data.mentorship;
-  const isMentor = mentorship.mentor?._id === user?._id;
-  const isLearner = mentorship.learner?._id === user?._id;
+  const isMentor = String(mentorship.mentor?._id || '') === String(user?._id || '');
+  const isLearner = String(mentorship.learner?._id || '') === String(user?._id || '');
+  const cohortLearners = mentorship.cohortLearners || [];
+  const canChatInWorkspace =
+    isMentor ||
+    isLearner ||
+    cohortLearners.some((l) => String(l._id) === String(user?._id || ''));
   const partner = isMentor ? mentorship.learner : mentorship.mentor;
   const sessions = mentorship.sessions || [];
   const goals = mentorship.goals || [];
@@ -438,17 +444,18 @@ export const MentorshipDetailPage = () => {
 
       {/* Interaction Chat & Learning Goals (Balanced 2-Column Workspace) */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Mentor & Mentee Interaction Thread */}
+        {/* Mentor & Learners Shared Workspace Chat */}
         <Card className="flex flex-col p-6 lg:col-span-7">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
                 <MessageSquare className="h-4.5 w-4.5 text-[#4338CA]" />
-                Mentor &amp; Mentee Interaction Thread ({messages.length})
+                Mentor &amp; Learners Workspace Chat ({messages.length})
               </h2>
               <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
-                Direct workspace chat between {mentorship.mentor?.fullName} (Mentor) and{' '}
-                {mentorship.learner?.fullName} (Mentee).
+                Shared group discussion for {mentorship.mentor?.fullName} and all learners under
+                this mentor ({cohortLearners.length}{' '}
+                {cohortLearners.length === 1 ? 'learner' : 'learners'}).
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -459,11 +466,47 @@ export const MentorshipDetailPage = () => {
                   onClick={() => openChatWithUser(partner._id)}
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
-                  Open Chatbox
+                  1:1 Chatbox
                 </Button>
               )}
-              <Badge variant="indigo">Direct Workspace Chat</Badge>
+              <Badge variant="indigo">
+                <Users className="h-3 w-3" />
+                Cohort Workspace
+              </Badge>
             </div>
+          </div>
+
+          {/* Mentor & Learners Strip */}
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] px-3 py-2 dark:border-slate-800 dark:bg-slate-800/40">
+            <span className="mr-1 text-[11px] font-semibold text-[#64748B] dark:text-slate-400">
+              Members:
+            </span>
+            {mentorship.mentor && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4338CA] dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
+                {mentorship.mentor.fullName}
+                <span className="opacity-75">(Mentor)</span>
+              </span>
+            )}
+            {cohortLearners.map((cl) => {
+              const isSelf = String(cl._id) === String(user?._id);
+              return (
+                <button
+                  key={cl._id}
+                  type="button"
+                  disabled={isSelf}
+                  onClick={() => !isSelf && openChatWithUser(cl._id)}
+                  title={isSelf ? 'You' : `Start 1:1 DM with ${cl.fullName}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    isSelf
+                      ? 'border-emerald-200 bg-emerald-50 text-[#15803D] dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'cursor-pointer border-[#E5E7EB] bg-white text-[#172033] hover:border-[#4338CA] hover:text-[#4338CA] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  }`}
+                >
+                  {cl.fullName}
+                  {isSelf && <span className="opacity-75">(You)</span>}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex-1 min-h-[260px] max-h-[340px] space-y-3 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 dark:border-slate-800 dark:bg-slate-900/50">
@@ -471,7 +514,8 @@ export const MentorshipDetailPage = () => {
               <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
                 <MessageSquare className="h-7 w-7 text-[#4338CA]/60" />
                 <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
-                  No messages yet. Say hello to start interacting with {partner?.fullName}!
+                  No workspace messages yet. Say hello to {mentorship.mentor?.fullName} and fellow
+                  learners!
                 </p>
               </div>
             ) : (
@@ -501,7 +545,7 @@ export const MentorshipDetailPage = () => {
                           variant={msg.senderRole === 'mentor' ? 'indigo' : 'emerald'}
                           className="px-1.5 py-0 text-[10px]"
                         >
-                          {msg.senderRole === 'mentor' ? 'Mentor' : 'Mentee'}
+                          {msg.senderRole === 'mentor' ? 'Mentor' : 'Learner'}
                         </Badge>
                         {isMissedUpdate && (
                           <Badge variant="amber" className="px-1.5 py-0 text-[10px]">
@@ -523,7 +567,7 @@ export const MentorshipDetailPage = () => {
             <div ref={threadBottomRef} />
           </div>
 
-          {(isMentor || isLearner) && (
+          {canChatInWorkspace && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -569,8 +613,8 @@ export const MentorshipDetailPage = () => {
                   onChange={(e) => setChatText(e.target.value)}
                   placeholder={
                     isMentor
-                      ? 'Message your mentee, share session recap, or answer questions...'
-                      : 'Message your mentor, ask doubts, or request catch-up notes...'
+                      ? 'Message all your learners, share session recap, or answer doubts...'
+                      : 'Ask doubts or interact with your mentor and fellow learners...'
                   }
                   className="min-w-0 flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />

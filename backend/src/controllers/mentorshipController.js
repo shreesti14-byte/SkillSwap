@@ -27,6 +27,48 @@ const ensureParticipant = (mentorship, userId) => {
   return { isMentor, isLearner, isParticipant: isMentor || isLearner };
 };
 
+const getMentorCohortInfo = async (mentorId, currentUserId) => {
+  const cohortMentorships = await Mentorship.find({
+    mentor: mentorId,
+    status: { $in: ['Active', 'Completed'] },
+  })
+    .select('_id learner skillName status')
+    .populate('learner', 'fullName profileImage headline')
+    .sort({ startedAt: 1 })
+    .lean();
+
+  const cohortMentorshipIds = cohortMentorships.map((m) => m._id);
+  const learnerMap = new Map();
+  const learnerMentorshipMap = new Map();
+
+  for (const m of cohortMentorships) {
+    const learnerDoc = m.learner;
+    const learnerId = String(learnerDoc?._id || learnerDoc || '');
+    if (!learnerId) continue;
+    if (!learnerMentorshipMap.has(learnerId)) {
+      learnerMentorshipMap.set(learnerId, String(m._id));
+    }
+    if (!learnerMap.has(learnerId) && learnerDoc && typeof learnerDoc === 'object') {
+      learnerMap.set(learnerId, {
+        ...learnerDoc,
+        mentorshipId: m._id,
+        skillName: m.skillName,
+        mentorshipStatus: m.status,
+      });
+    }
+  }
+
+  const cohortLearners = Array.from(learnerMap.values());
+  const isCohortLearner = learnerMentorshipMap.has(String(currentUserId));
+
+  return {
+    cohortMentorshipIds,
+    cohortLearners,
+    isCohortLearner,
+    learnerMentorshipMap,
+  };
+};
+
 export const getMentorships = asyncHandler(async (req, res) => {
   const { status, role } = req.query;
   const userId = req.user._id;
@@ -100,10 +142,20 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Mentorship not found.');
   }
 
+  const mentorId = mentorship.mentor?._id || mentorship.mentor;
   const { isParticipant } = ensureParticipant(mentorship, req.user._id);
-  if (!isParticipant && req.user.role !== 'admin') {
+  const { cohortMentorshipIds, cohortLearners, isCohortLearner } = await getMentorCohortInfo(
+    mentorId,
+    req.user._id
+  );
+
+  if (!isParticipant && !isCohortLearner && req.user.role !== 'admin') {
     throw new ApiError(403, 'You do not have access to this mentorship.');
   }
+
+  const messageScopeIds = Array.from(
+    new Set([String(id), ...cohortMentorshipIds.map((mId) => String(mId))])
+  );
 
   const [sessions, goals, resources, review, messages, mentorUpcomingSessions] = await Promise.all([
     Session.find({ mentorship: id }).sort({ scheduledDate: 1 }).lean(),
@@ -116,12 +168,14 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
     Review.findOne({ mentorship: id })
       .populate('learner', 'fullName profileImage')
       .lean(),
-    MentorshipMessage.find({ mentorship: id })
+    MentorshipMessage.find({
+      $or: [{ mentorship: { $in: messageScopeIds } }, { mentor: mentorId }],
+    })
       .populate('sender', 'fullName profileImage headline')
       .sort({ createdAt: 1 })
       .lean(),
     Session.find({
-      mentor: mentorship.mentor?._id || mentorship.mentor,
+      mentor: mentorId,
       status: { $in: ['Scheduled', 'Rescheduled'] },
       scheduledDate: { $gte: new Date(Date.now() - 86400000) },
     })
@@ -147,6 +201,7 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
       resources,
       review,
       messages,
+      cohortLearners,
       mentorBookedSlots,
     },
   });
@@ -274,11 +329,21 @@ export const getMentorshipMessages = asyncHandler(async (req, res) => {
   }
 
   const { isParticipant } = ensureParticipant(mentorship, req.user._id);
-  if (!isParticipant && req.user.role !== 'admin') {
+  const { cohortMentorshipIds, isCohortLearner } = await getMentorCohortInfo(
+    mentorship.mentor,
+    req.user._id
+  );
+  if (!isParticipant && !isCohortLearner && req.user.role !== 'admin') {
     throw new ApiError(403, 'You do not have access to this mentorship thread.');
   }
 
-  const messages = await MentorshipMessage.find({ mentorship: id })
+  const messageScopeIds = Array.from(
+    new Set([String(id), ...cohortMentorshipIds.map((mId) => String(mId))])
+  );
+
+  const messages = await MentorshipMessage.find({
+    $or: [{ mentorship: { $in: messageScopeIds } }, { mentor: mentorship.mentor }],
+  })
     .populate('sender', 'fullName profileImage headline')
     .sort({ createdAt: 1 })
     .lean();
@@ -300,12 +365,21 @@ export const postMentorshipMessage = asyncHandler(async (req, res) => {
   }
 
   const { isMentor, isParticipant } = ensureParticipant(mentorship, req.user._id);
-  if (!isParticipant) {
-    throw new ApiError(403, 'Only mentorship mentor and mentee can interact in this workspace.');
+  const { cohortLearners, isCohortLearner, learnerMentorshipMap } = await getMentorCohortInfo(
+    mentorship.mentor,
+    req.user._id
+  );
+
+  if (!isParticipant && !isCohortLearner) {
+    throw new ApiError(
+      403,
+      'Only this mentor and learners enrolled under this mentor can interact in this workspace.'
+    );
   }
 
   const entry = await MentorshipMessage.create({
     mentorship: id,
+    mentor: mentorship.mentor,
     sender: req.user._id,
     senderRole: isMentor ? 'mentor' : 'learner',
     messageType,
@@ -318,15 +392,37 @@ export const postMentorshipMessage = asyncHandler(async (req, res) => {
     .populate('sender', 'fullName profileImage headline')
     .lean();
 
-  const recipientId = isMentor ? mentorship.learner : mentorship.mentor;
-  await createNotification({
-    recipient: recipientId,
-    sender: req.user._id,
-    type: 'mentorship_message',
-    title: `New message in ${mentorship.skillName}`,
-    message: `${req.user.fullName}: ${message.trim().slice(0, 140)}`,
-    link: `/mentorships/${id}`,
-  });
+  const recipientNotifs = [];
+  if (!isMentor && String(mentorship.mentor) !== String(req.user._id)) {
+    recipientNotifs.push({
+      recipient: mentorship.mentor,
+      link: `/mentorships/${id}`,
+    });
+  }
+
+  for (const cohortLearner of cohortLearners) {
+    const lid = String(cohortLearner._id);
+    if (lid === String(req.user._id)) continue;
+    if (cohortLearner.mentorshipStatus === 'Active' || lid === String(mentorship.learner)) {
+      recipientNotifs.push({
+        recipient: cohortLearner._id,
+        link: `/mentorships/${learnerMentorshipMap.get(lid) || id}`,
+      });
+    }
+  }
+
+  await Promise.all(
+    recipientNotifs.map(({ recipient, link }) =>
+      createNotification({
+        recipient,
+        sender: req.user._id,
+        type: 'mentorship_message',
+        title: `New workspace message (${mentorship.skillName})`,
+        message: `${req.user.fullName}: ${message.trim().slice(0, 140)}`,
+        link,
+      })
+    )
+  );
 
   res.status(201).json({
     success: true,
