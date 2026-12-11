@@ -76,7 +76,7 @@ const ADMIN_NAV_GROUPS = [
       { to: '/admin', label: 'Admin Control Center', icon: ShieldCheck },
       { to: '/mentors', label: 'Explore Mentors', icon: Compass },
       { to: '/skills', label: 'Explore Skills', icon: BookOpen },
-      { to: '/my-profile', label: 'My Profile', icon: UserCheck },
+      { to: '/my-profile', label: 'Admin Profile', icon: UserCheck },
     ],
   },
 ];
@@ -157,12 +157,14 @@ export const DashboardLayout = () => {
     </div>
   );
 
+  const homeRoute = isAdmin ? '/admin' : '/dashboard';
+
   return (
     <div className="flex min-h-screen bg-[#F8F9FC] dark:bg-slate-950">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
         <div className="flex h-16 items-center border-b border-[#E5E7EB] px-5 dark:border-slate-800">
-          <Link to="/" className="focus-visible:outline-none">
+          <Link to={homeRoute} className="focus-visible:outline-none">
             <SkillSwapLogo size="sm" />
           </Link>
         </div>
@@ -203,7 +205,7 @@ export const DashboardLayout = () => {
           />
           <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex h-16 items-center justify-between border-b border-[#E5E7EB] px-5 dark:border-slate-800">
-              <Link to="/" onClick={() => setSidebarOpen(false)}>
+              <Link to={homeRoute} onClick={() => setSidebarOpen(false)}>
                 <SkillSwapLogo size="sm" />
               </Link>
               <button

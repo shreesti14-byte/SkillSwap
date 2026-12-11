@@ -59,7 +59,7 @@ const ProfilePageSkeleton = () => (
 
 export const ProfilePage = () => {
   const { userId } = useParams();
-  const { user: currentUser, skills: viewerSkills = [], isAuthenticated } = useAuth();
+  const { user: currentUser, skills: viewerSkills = [], isAuthenticated, isAdmin } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,7 +80,7 @@ export const ProfilePage = () => {
   const { data: savedData } = useQuery({
     queryKey: ['saved-mentors'],
     queryFn: engagementService.getSavedMentors,
-    enabled: isAuthenticated && !isDemoRoute,
+    enabled: isAuthenticated && !isAdmin && !isDemoRoute,
   });
 
   const profile = isDemoRoute ? DEMO_MENTORS.demo : data?.user;
@@ -132,7 +132,7 @@ export const ProfilePage = () => {
 
   const isOwnProfile = Boolean(currentUser?._id && currentUser._id === userId);
   const isMentorMode = Boolean(profile && ['mentor', 'both'].includes(profile.mode));
-  const canRequestMentorship = !isOwnProfile && isMentorMode && skillsTaught.length > 0;
+  const canRequestMentorship = !isOwnProfile && !isAdmin && isMentorMode && skillsTaught.length > 0;
 
   const requireAuth = (actionLabel) => {
     if (profile?.isDemo) return true;
@@ -209,7 +209,11 @@ export const ProfilePage = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div
+      className={
+        isAuthenticated ? 'space-y-6' : 'mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8'
+      }
+    >
       {/* Top Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
@@ -242,6 +246,7 @@ export const ProfilePage = () => {
         profile={profile}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
+        isAdmin={isAdmin}
         isMentorMode={isMentorMode}
         canRequestMentorship={canRequestMentorship}
         isSaved={isSaved}

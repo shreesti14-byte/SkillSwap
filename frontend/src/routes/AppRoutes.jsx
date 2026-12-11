@@ -1,7 +1,13 @@
 import { Route, Routes } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { DashboardLayout } from '../layouts/DashboardLayout';
-import { AdminRoute, GuestOnlyRoute, ProtectedRoute, UserDashboardGate } from './RouteGuards';
+import {
+  AdaptiveLayout,
+  AdminRoute,
+  GuestOnlyRoute,
+  ProtectedRoute,
+  UserDashboardGate,
+} from './RouteGuards';
 
 import { LandingPage } from '../pages/explore/LandingPage';
 import { ExploreMentorsPage } from '../pages/explore/ExploreMentorsPage';
@@ -38,21 +44,24 @@ import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 export const AppRoutes = () => {
   return (
     <Routes>
-      {/* Public & Discovery Routes */}
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<LandingPage />} />
+      {/* Guest-only Routes (Landing + Auth — only accessible without login) */}
+      <Route element={<GuestOnlyRoute />}>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        </Route>
+      </Route>
+
+      {/* Discovery & Shared Routes (stay inside role console when logged in, public layout for guests) */}
+      <Route element={<AdaptiveLayout />}>
         <Route path="/mentors" element={<ExploreMentorsPage />} />
         <Route path="/skills" element={<ExploreSkillsPage />} />
         <Route path="/skills/:slug" element={<SkillDetailPage />} />
         <Route path="/profile/:userId" element={<ProfilePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/faqs" element={<FaqsPage />} />
-
-        <Route element={<GuestOnlyRoute />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        </Route>
       </Route>
 
       {/* Protected Member Routes */}
@@ -90,7 +99,7 @@ export const AppRoutes = () => {
       </Route>
 
       {/* Catch-all */}
-      <Route element={<PublicLayout />}>
+      <Route element={<AdaptiveLayout />}>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

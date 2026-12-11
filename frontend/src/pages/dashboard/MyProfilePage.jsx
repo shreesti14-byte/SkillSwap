@@ -13,6 +13,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { PageHeroBanner } from '../../components/common/PageHeroBanner';
+import { AdminProfileView } from '../../components/profile/AdminProfileView';
 import { ProfilePhotoModal } from '../../components/profile/ProfilePhotoModal';
 
 const profileSchema = z.object({
@@ -29,8 +30,12 @@ const profileSchema = z.object({
 });
 
 export const MyProfilePage = () => {
-  const { user, refreshAuth } = useAuth();
+  const { user, isAdmin, refreshAuth } = useAuth();
   const toast = useToast();
+
+  if (isAdmin) {
+    return <AdminProfileView />;
+  }
 
   const [days, setDays] = useState(user?.availability?.days || []);
   const [timeSlots, setTimeSlots] = useState(user?.availability?.timeSlots || []);

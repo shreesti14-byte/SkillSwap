@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, ExternalLink, Users } from 'lucide-react';
 import { skillService } from '../../services/skillSwapService';
+import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 import { Avatar } from '../../components/common/Avatar';
 import { Badge } from '../../components/common/Badge';
@@ -13,6 +14,7 @@ import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 
 export const SkillDetailPage = () => {
   const { slug } = useParams();
+  const { isAuthenticated, isAdmin } = useAuth();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['skill-detail', slug],
@@ -41,7 +43,7 @@ export const SkillDetailPage = () => {
   const resources = skill?.resources || [];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className={isAuthenticated ? '' : 'mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8'}>
       <Link
         to="/skills"
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B] hover:text-[#4338CA] dark:text-slate-400"
@@ -150,7 +152,7 @@ export const SkillDetailPage = () => {
                     </div>
                     <Link to={`/profile/${entry.user._id}`} className="mt-3 block">
                       <Button size="sm" className="w-full">
-                        View Profile &amp; Request
+                        {isAdmin ? 'View Profile' : 'View Profile & Request'}
                       </Button>
                     </Link>
                   </div>

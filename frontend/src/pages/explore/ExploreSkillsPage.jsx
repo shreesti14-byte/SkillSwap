@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Search, Users } from 'lucide-react';
 import { skillService } from '../../services/skillSwapService';
+import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -13,6 +14,7 @@ import { SkillDomainIcon, SkillDomainVisualBanner } from '../../components/brand
 import { getErrorMessage } from '../../services/api';
 
 export const ExploreSkillsPage = () => {
+  const { isAuthenticated } = useAuth();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const debouncedSearch = useDebounce(search, 250);
@@ -36,7 +38,7 @@ export const ExploreSkillsPage = () => {
   const skills = useMemo(() => skillsData?.skills || [], [skillsData]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className={isAuthenticated ? '' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'}>
       <PageHeroBanner
         image="/images/skills-workshop.jpg"
         imageAlt="Hands reviewing wireframes and notebooks on an oak desk"

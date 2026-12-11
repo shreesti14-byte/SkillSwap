@@ -17,7 +17,7 @@ import { CardSkeleton, EmptyState, ErrorState, Pagination } from '../../componen
 import { MentorCard } from '../../components/mentors/MentorCard';
 
 export const ExploreMentorsPage = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,7 +95,7 @@ export const ExploreMentorsPage = () => {
   const { data: savedData } = useQuery({
     queryKey: ['saved-mentors'],
     queryFn: engagementService.getSavedMentors,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isAdmin,
   });
 
   const savedIds = useMemo(
@@ -155,7 +155,7 @@ export const ExploreMentorsPage = () => {
   const pagination = data?.pagination || {};
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className={isAuthenticated ? '' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'}>
       <PageHeroBanner
         livePulse
         image="/images/mentors-community.jpg"
@@ -414,7 +414,7 @@ export const ExploreMentorsPage = () => {
                   viewMode={viewMode}
                   isSaved={savedIds.has(mentor._id)}
                   saving={savingMentorId === mentor._id}
-                  onToggleSave={handleToggleSave}
+                  onToggleSave={isAdmin ? undefined : handleToggleSave}
                 />
               </RevealOnScroll>
             ))}

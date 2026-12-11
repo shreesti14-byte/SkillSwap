@@ -1,8 +1,17 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
 
 export const NotFoundPage = () => {
+  const { isAuthenticated, isAdmin } = useAuth();
+  const homePath = isAuthenticated ? (isAdmin ? '/admin' : '/dashboard') : '/';
+  const homeLabel = isAuthenticated
+    ? isAdmin
+      ? 'Admin Dashboard'
+      : 'Back to Dashboard'
+    : 'Back Home';
+
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-3xl flex-col items-center justify-center px-4 py-12 text-center">
       <div className="animate-modal-pop w-full overflow-hidden rounded-[28px] border border-[#E5E7EB] bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
@@ -32,10 +41,10 @@ export const NotFoundPage = () => {
             explore active mentors and skill tracks.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/">
+            <Link to={homePath}>
               <Button variant="outline">
                 <ArrowLeft className="h-4 w-4" />
-                Back Home
+                {homeLabel}
               </Button>
             </Link>
             <Link to="/mentors">

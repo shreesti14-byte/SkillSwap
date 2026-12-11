@@ -32,6 +32,7 @@ export const MentorHeroHeader = ({
   profile,
   isOwnProfile,
   isAuthenticated,
+  isAdmin = false,
   isMentorMode,
   canRequestMentorship,
   isSaved,
@@ -195,7 +196,7 @@ export const MentorHeroHeader = ({
                     Send Skill Exchange
                   </Button>
                 )}
-                {isMentorMode && !profile.isDemo && (
+                {isMentorMode && !profile.isDemo && !isAdmin && (
                   <Button
                     variant={isSaved ? 'secondary' : 'outline'}
                     onClick={onToggleSave}

@@ -128,7 +128,8 @@ export const GoogleAuthButton = ({
             }
 
             toast.success(res.message || 'Signed in with Google!');
-            navigate(redirectTo, { replace: true });
+            const target = res?.user?.role === 'admin' ? '/admin' : redirectTo;
+            navigate(target, { replace: true });
           } catch (err) {
             toast.error(getErrorMessage(err, 'Unable to sign in with Google'));
           } finally {
@@ -162,7 +163,8 @@ export const GoogleAuthButton = ({
       });
       setPendingOnboarding(null);
       toast.success(res.message || 'Welcome to SkillSwap!');
-      navigate(redirectTo, { replace: true });
+      const target = res?.user?.role === 'admin' ? '/admin' : redirectTo;
+      navigate(target, { replace: true });
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not complete Google signup'));
     } finally {

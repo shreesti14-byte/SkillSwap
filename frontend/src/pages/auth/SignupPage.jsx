@@ -150,7 +150,7 @@ export const SignupPage = () => {
 
               <Input
                 label="Full name"
-                placeholder="Shreesti Panda"
+                placeholder="Enter Your Name"
                 required
                 error={errors.fullName?.message}
                 {...register('fullName')}
@@ -159,7 +159,7 @@ export const SignupPage = () => {
               <Input
                 label="Email address"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="Enter Your Email"
                 required
                 error={errors.email?.message}
                 {...register('email')}
@@ -168,7 +168,7 @@ export const SignupPage = () => {
               <Input
                 label="Password"
                 type="password"
-                placeholder="At least 6 characters"
+                placeholder="Enter Your Password"
                 required
                 error={errors.password?.message}
                 {...register('password')}

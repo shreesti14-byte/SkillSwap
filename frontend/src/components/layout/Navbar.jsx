@@ -54,18 +54,22 @@ export const Navbar = () => {
         : 'text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
     }`;
 
+  const logoTo = isAuthenticated ? (isAdmin ? '/admin' : '/dashboard') : '/';
+
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="shrink-0 focus-visible:outline-none">
+        <Link to={logoTo} className="shrink-0 focus-visible:outline-none">
           <SkillSwapLogo size="sm" />
         </Link>
 
         {/* Desktop Nav */}
         <nav aria-label="Main navigation" className="hidden items-center gap-1.5 md:flex">
-          <NavLink to="/" end className={navLinkClass}>
-            Home
-          </NavLink>
+          {!isAuthenticated && (
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+          )}
           <NavLink to="/mentors" className={navLinkClass}>
             Explore Mentors
           </NavLink>
@@ -188,14 +192,16 @@ export const Navbar = () => {
       {mobileOpen && (
         <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 md:hidden">
           <div className="flex flex-col gap-1.5">
-            <Link
-              to="/"
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-            >
-              <Home className="h-4 w-4 text-[#64748B]" />
-              Home
-            </Link>
+            {!isAuthenticated && (
+              <Link
+                to="/"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+              >
+                <Home className="h-4 w-4 text-[#64748B]" />
+                Home
+              </Link>
+            )}
             <Link
               to="/mentors"
               onClick={() => setMobileOpen(false)}
@@ -228,51 +234,55 @@ export const Navbar = () => {
             </Link>
             {isAuthenticated ? (
               <>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  <LayoutDashboard className="h-4 w-4 text-[#64748B]" />
-                  Dashboard
-                </Link>
-                <Link
-                  to="/mentorships"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  <Handshake className="h-4 w-4 text-[#64748B]" />
-                  Mentorships
-                </Link>
-                <Link
-                  to="/wallet"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  <span className="flex items-center gap-2">
-                    <Wallet className="h-4 w-4 text-[#64748B]" />
-                    My Wallet
-                  </span>
-                  <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-xs font-semibold text-[#4338CA] tabular-nums dark:bg-indigo-950/60 dark:text-indigo-300">
-                    {wallet?.balance ?? 0} cr
-                  </span>
-                </Link>
-                <Link
-                  to="/rewards"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  <Award className="h-4 w-4 text-[#64748B]" />
-                  Rewards & Badges
-                </Link>
-                <Link
-                  to="/leaderboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  <Trophy className="h-4 w-4 text-[#64748B]" />
-                  Leaderboard
-                </Link>
+                {!isAdmin && (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <LayoutDashboard className="h-4 w-4 text-[#64748B]" />
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/mentorships"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <Handshake className="h-4 w-4 text-[#64748B]" />
+                      Mentorships
+                    </Link>
+                    <Link
+                      to="/wallet"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Wallet className="h-4 w-4 text-[#64748B]" />
+                        My Wallet
+                      </span>
+                      <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-xs font-semibold text-[#4338CA] tabular-nums dark:bg-indigo-950/60 dark:text-indigo-300">
+                        {wallet?.balance ?? 0} cr
+                      </span>
+                    </Link>
+                    <Link
+                      to="/rewards"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <Award className="h-4 w-4 text-[#64748B]" />
+                      Rewards & Badges
+                    </Link>
+                    <Link
+                      to="/leaderboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <Trophy className="h-4 w-4 text-[#64748B]" />
+                      Leaderboard
+                    </Link>
+                  </>
+                )}
                 <Link
                   to="/notifications"
                   onClick={() => setMobileOpen(false)}
@@ -294,7 +304,7 @@ export const Navbar = () => {
                   className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
                 >
                   <User className="h-4 w-4 text-[#64748B]" />
-                  My Profile
+                  {isAdmin ? 'Admin Profile' : 'My Profile'}
                 </Link>
                 {isAdmin && (
                   <Link

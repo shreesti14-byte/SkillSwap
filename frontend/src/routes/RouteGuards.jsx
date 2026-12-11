@@ -3,6 +3,8 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SkillSwapMark } from '../components/brand/SkillSwapLogo';
+import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PublicLayout } from '../layouts/PublicLayout';
 
 const FullPageLoader = () => {
   const [slowLoad, setSlowLoad] = useState(false);
@@ -90,4 +92,10 @@ export const UserDashboardGate = ({ children }) => {
     return <Navigate to="/admin" replace />;
   }
   return children;
+};
+
+export const AdaptiveLayout = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return <FullPageLoader />;
+  return isAuthenticated ? <DashboardLayout /> : <PublicLayout />;
 };

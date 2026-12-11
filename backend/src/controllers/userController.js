@@ -325,9 +325,10 @@ export const getUserById = asyncHandler(async (req, res) => {
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
+  const isAdminUser = req.user.role === 'admin';
   const allowedFields = [
     'fullName',
-    'mode',
+    ...(!isAdminUser ? ['mode'] : []),
     'profileImage',
     'headline',
     'designation',
@@ -360,15 +361,17 @@ export const updateProfile = asyncHandler(async (req, res) => {
     { new: true, runValidators: true }
   ).select('-password');
 
-  const profileReward = await checkAndAwardProfileCompletion(updatedUser);
-  const achResult = await evaluateUserAchievements(req.user._id);
+  const profileReward = isAdminUser ? null : await checkAndAwardProfileCompletion(updatedUser);
+  const achResult = isAdminUser ? null : await evaluateUserAchievements(req.user._id);
   const refreshed = await User.findById(req.user._id).select('-password');
 
   res.json({
     success: true,
-    message: profileReward?.awarded
-      ? `Profile updated! You earned +${profileReward.transaction.amount} credits for completing your profile.`
-      : 'Profile updated successfully.',
+    message: isAdminUser
+      ? 'Admin profile updated successfully.'
+      : profileReward?.awarded
+        ? `Profile updated! You earned +${profileReward.transaction.amount} credits for completing your profile.`
+        : 'Profile updated successfully.',
     creditsAwarded: profileReward?.awarded ? profileReward.transaction.amount : 0,
     newlyUnlocked: achResult?.newlyUnlocked || [],
     user: refreshed.toObject({ virtuals: true }),
