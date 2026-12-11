@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export const Modal = ({ isOpen, onClose, title, subtitle, children, size = 'md' }) => {
@@ -7,8 +8,13 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, size = 'md' 
     const handleEsc = (e) => {
       if (e.key === 'Escape') onClose();
     };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleEsc);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -20,7 +26,7 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, size = 'md' 
     xl: 'max-w-4xl',
   }[size];
 
-  return (
+  const modalContent = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
       role="dialog"
@@ -54,4 +60,6 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, size = 'md' 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
