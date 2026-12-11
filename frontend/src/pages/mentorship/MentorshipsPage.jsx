@@ -107,7 +107,13 @@ export const MentorshipsPage = () => {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <Badge variant="indigo">{m.skillName}</Badge>
+                    <Badge variant="indigo">
+                      {m.skillName &&
+                      (m.skillName === m.mentor?.headline ||
+                        m.skillName === m.mentor?.professionOrEducation)
+                        ? '1:1 Mentorship'
+                        : m.skillName}
+                    </Badge>
                     <Badge variant="neutral" className="tabular-nums">
                       <Calendar className="h-3 w-3" />
                       {m.sessions?.length || 0} sessions

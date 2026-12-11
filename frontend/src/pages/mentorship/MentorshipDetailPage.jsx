@@ -294,6 +294,12 @@ export const MentorshipDetailPage = () => {
   const resources = mentorship.resources || [];
   const messages = mentorship.messages || [];
   const review = mentorship.review;
+  const displaySkillName =
+    mentorship.skillName &&
+    (mentorship.skillName === mentorship.mentor?.headline ||
+      mentorship.skillName === mentorship.mentor?.professionOrEducation)
+      ? '1:1 Mentorship'
+      : mentorship.skillName;
 
   return (
     <div className="space-y-6">
@@ -327,7 +333,7 @@ export const MentorshipDetailPage = () => {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-xl font-bold text-[#172033] dark:text-white sm:text-2xl">
-                    {mentorship.skillName} Mentorship
+                    {displaySkillName} Mentorship
                   </h1>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${

@@ -172,7 +172,7 @@ export const SessionsPage = () => {
 
   const { data: learnersData } = useQuery({
     queryKey: ['learners-directory-for-sessions'],
-    queryFn: () => userService.getUsers({ limit: 50 }),
+    queryFn: () => userService.getUsers({ mode: 'learner', limit: 50 }),
     enabled: isMentorCapable,
   });
 
@@ -200,7 +200,10 @@ export const SessionsPage = () => {
   const availableLearners = useMemo(
     () =>
       (learnersData?.users || []).filter(
-        (u) => String(u._id) !== String(user?._id) && ['learner', 'both'].includes(u.mode)
+        (u) =>
+          String(u._id) !== String(user?._id) &&
+          u.role !== 'admin' &&
+          ['learner', 'both'].includes(u.mode)
       ),
     [learnersData, user?._id]
   );
@@ -660,7 +663,11 @@ export const SessionsPage = () => {
     const isMentor = String(session.mentor?._id || session.mentor) === String(user?._id);
     const isOpenUnbooked = session.isOpenSlot && !session.learner;
     const partner = isMentor ? session.learner : session.mentor;
-    const skillLabel = session.mentorship?.skillName || session.skillName || 'Mentorship';
+    const rawSkill = session.mentorship?.skillName || session.skillName || 'Mentorship';
+    const skillLabel =
+      rawSkill === session.mentor?.headline || rawSkill === session.mentor?.professionOrEducation
+        ? '1:1 Mentorship'
+        : rawSkill;
 
     return (
       <Card key={session._id} className="p-5">
@@ -1169,11 +1176,17 @@ export const SessionsPage = () => {
                 >
                   <option value="">Select mentorship...</option>
                   {activeMentorships.map((m) => {
-                    const partner = m.mentor?._id === user?._id ? m.learner : m.mentor;
+                    const isM = m.mentor?._id === user?._id;
+                    const partner = isM ? m.learner : m.mentor;
+                    const rawSkill = m.skillName || '';
+                    const isHeadlineLeak =
+                      rawSkill &&
+                      (rawSkill === m.mentor?.headline ||
+                        rawSkill === m.mentor?.professionOrEducation);
+                    const displaySkill = isHeadlineLeak ? '1:1 Mentorship' : rawSkill || '1:1 Mentorship';
                     return (
                       <option key={m._id} value={m._id}>
-                        {m.skillName} — {partner?.fullName} (
-                        {m.mentor?._id === user?._id ? 'Mentoring' : 'Learning'})
+                        {partner?.fullName} ({isM ? 'Learner' : 'Mentor'}) — {displaySkill}
                       </option>
                     );
                   })}

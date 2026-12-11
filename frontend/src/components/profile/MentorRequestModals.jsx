@@ -99,7 +99,7 @@ export const MentorRequestModals = ({
     resolver: zodResolver(mentorshipRequestSchema),
     defaultValues: {
       skillId: skillsTaught[0]?._id || '',
-      skillName: skillsTaught.length === 0 ? profile?.headline || '1:1 Mentorship' : '',
+      skillName: '',
       learningObjective: '',
       message: '',
       preferredDate: '',
@@ -114,10 +114,7 @@ export const MentorRequestModals = ({
     if (requestOpen) {
       requestForm.reset({
         skillId: skillsTaught[0]?._id || '',
-        skillName:
-          skillsTaught.length === 0
-            ? profile?.headline || profile?.professionOrEducation || '1:1 Mentorship'
-            : '',
+        skillName: '',
         learningObjective: '',
         message: '',
         preferredDate: bookingSelection?.preferredDate || '',
@@ -130,13 +127,13 @@ export const MentorRequestModals = ({
             : '',
       });
     }
-  }, [requestOpen, bookingSelection, skillsTaught, profile?.headline, profile?.professionOrEducation, requestForm]);
+  }, [requestOpen, bookingSelection, skillsTaught, requestForm]);
 
   const exchangeForm = useForm({
     resolver: zodResolver(exchangeRequestSchema),
     defaultValues: {
       skillId: skillsTaught[0]?._id || '',
-      skillName: skillsTaught.length === 0 ? profile?.headline || '1:1 Mentorship' : '',
+      skillName: '',
       offeredSkillId: '',
       offeredSkillName: '',
       learningObjective: '',
@@ -150,10 +147,7 @@ export const MentorRequestModals = ({
       const preferredOffered = mutualMatches[0] || viewerTeachSkills[0] || null;
       exchangeForm.reset({
         skillId: skillsTaught[0]?._id || '',
-        skillName:
-          skillsTaught.length === 0
-            ? profile?.headline || profile?.professionOrEducation || '1:1 Mentorship'
-            : '',
+        skillName: '',
         offeredSkillId: preferredOffered?._id || '',
         offeredSkillName: preferredOffered?.name || '',
         learningObjective: '',
@@ -161,7 +155,7 @@ export const MentorRequestModals = ({
         preferredSchedule: '',
       });
     }
-  }, [exchangeOpen, mutualMatches, viewerTeachSkills, skillsTaught, profile?.headline, profile?.professionOrEducation, exchangeForm]);
+  }, [exchangeOpen, mutualMatches, viewerTeachSkills, skillsTaught, exchangeForm]);
 
   const reportForm = useForm({
     resolver: zodResolver(reportSchema),

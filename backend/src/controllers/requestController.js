@@ -57,7 +57,7 @@ export const createRequest = asyncHandler(async (req, res) => {
     resolvedSkillName = skill.name;
   } else {
     if (!resolvedSkillName) {
-      resolvedSkillName = mentor.headline || mentor.professionOrEducation || '1:1 Mentorship';
+      resolvedSkillName = '1:1 Mentorship';
     }
   }
 
