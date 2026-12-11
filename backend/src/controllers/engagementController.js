@@ -7,6 +7,7 @@ import SavedMentor from '../models/SavedMentor.js';
 import LearningGoal from '../models/LearningGoal.js';
 import Resource from '../models/Resource.js';
 import Report from '../models/Report.js';
+import Session from '../models/Session.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { createNotification } from '../services/notificationService.js';
@@ -358,26 +359,39 @@ export const deleteGoal = asyncHandler(async (req, res) => {
 
 // --- RESOURCES ---
 export const getResources = asyncHandler(async (req, res) => {
-  const { search = '', skill = '', mentorshipId = '', resourceType = '' } = req.query;
+  const { search = '', skill = '', mentorshipId = '', resourceType = '', missedOnly = '' } = req.query;
   const filter = {};
 
   if (mentorshipId && mongoose.Types.ObjectId.isValid(mentorshipId)) {
     filter.mentorship = mentorshipId;
   }
   if (resourceType) {
-    filter.resourceType = resourceType;
+    const types = String(resourceType)
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    filter.resourceType = types.length > 1 ? { $in: types } : types[0];
+  }
+  if (missedOnly === 'true') {
+    filter.isMissedSessionCatchup = true;
   }
   if (skill) {
     filter.relatedSkill = new RegExp(skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   }
   if (search) {
     const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ title: regex }, { description: regex }, { relatedSkill: regex }];
+    filter.$or = [
+      { title: regex },
+      { description: regex },
+      { relatedSkill: regex },
+      { notesContent: regex },
+    ];
   }
 
   const resources = await Resource.find(filter)
     .populate('uploadedBy', 'fullName profileImage headline')
     .populate('mentorship', 'skillName')
+    .populate('session', 'title scheduledDate status')
     .populate('category', 'name slug')
     .sort({ createdAt: -1 })
     .lean();
@@ -400,6 +414,7 @@ export const getResources = asyncHandler(async (req, res) => {
       ...resItem,
       url: '',
       fileUrl: '',
+      notesContent: '',
       isUnlocked: false,
     };
   });
@@ -414,8 +429,11 @@ export const createResource = asyncHandler(async (req, res) => {
     url,
     relatedSkill,
     mentorshipId,
+    sessionId,
     categoryId,
     resourceType,
+    notesContent,
+    isMissedSessionCatchup,
     isPremium,
     creditCost,
   } = req.body;
@@ -424,42 +442,88 @@ export const createResource = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Title and related skill are required.');
   }
 
-  if (!url && !req.file) {
-    throw new ApiError(400, 'Please provide a resource URL or upload a document.');
+  const trimmedNotes = (notesContent || '').trim();
+  const missedFlag = isMissedSessionCatchup === true || isMissedSessionCatchup === 'true';
+
+  if (!url && !req.file && !trimmedNotes) {
+    throw new ApiError(400, 'Please provide session notes, a resource/video URL, or upload a file.');
   }
 
+  let linkedMentorship = null;
   if (mentorshipId) {
     if (!mongoose.Types.ObjectId.isValid(mentorshipId)) {
       throw new ApiError(400, 'Invalid mentorship ID.');
     }
-    const mentorship = await Mentorship.findById(mentorshipId);
-    if (!mentorship) throw new ApiError(404, 'Mentorship not found.');
-    const isParticipant =
-      String(mentorship.mentor) === String(req.user._id) ||
-      String(mentorship.learner) === String(req.user._id);
-    if (!isParticipant) {
+    linkedMentorship = await Mentorship.findById(mentorshipId);
+    if (!linkedMentorship) throw new ApiError(404, 'Mentorship not found.');
+    const isMentor = String(linkedMentorship.mentor) === String(req.user._id);
+    const isLearner = String(linkedMentorship.learner) === String(req.user._id);
+    if (!isMentor && !isLearner) {
       throw new ApiError(403, 'Only participants can share resources inside this mentorship.');
     }
+    if ((missedFlag || sessionId) && !isMentor) {
+      throw new ApiError(403, 'Only the mentor can upload session catch-up notes or recordings.');
+    }
+  } else if (missedFlag || sessionId) {
+    const isMentorCapable = ['mentor', 'both'].includes(req.user.mode) || req.user.role === 'admin';
+    if (!isMentorCapable) {
+      throw new ApiError(403, 'Only mentors can upload session catch-up notes or recordings.');
+    }
+  }
+
+  let resolvedSessionId = undefined;
+  if (sessionId) {
+    if (!mongoose.Types.ObjectId.isValid(sessionId)) {
+      throw new ApiError(400, 'Invalid session ID.');
+    }
+    const sessionDoc = await Session.findById(sessionId).select('mentor mentorship').lean();
+    if (!sessionDoc) throw new ApiError(404, 'Session not found.');
+    if (String(sessionDoc.mentor) !== String(req.user._id)) {
+      throw new ApiError(403, 'Only the session mentor can attach catch-up materials.');
+    }
+    if (mentorshipId && sessionDoc.mentorship && String(sessionDoc.mentorship) !== String(mentorshipId)) {
+      throw new ApiError(400, 'Selected session does not belong to this mentorship.');
+    }
+    resolvedSessionId = sessionDoc._id;
   }
 
   const premiumFlag = isPremium === true || isPremium === 'true';
   const parsedCost = premiumFlag ? Math.max(5, Math.min(200, Number(creditCost) || 15)) : 0;
 
+  let resolvedType = resourceType || (trimmedNotes && !url && !req.file ? 'notes' : 'link');
+  if (req.file) {
+    resolvedType = req.file.mimetype?.startsWith('video/') ? 'video' : 'document';
+  }
+
   const resource = await Resource.create({
     uploadedBy: req.user._id,
     mentorship: mentorshipId || undefined,
+    session: resolvedSessionId,
     category: categoryId && mongoose.Types.ObjectId.isValid(categoryId) ? categoryId : undefined,
     relatedSkill: relatedSkill.trim(),
     title: title.trim(),
     description: (description || '').trim(),
+    notesContent: trimmedNotes,
+    isMissedSessionCatchup: missedFlag,
     url: (url || '').trim(),
     fileUrl: req.file ? `/uploads/${req.file.filename}` : '',
     fileName: req.file ? req.file.originalname : '',
-    resourceType: req.file ? 'document' : resourceType || 'link',
+    resourceType: resolvedType,
     isApproved: true,
     isPremium: premiumFlag,
     creditCost: parsedCost,
   });
+
+  if (linkedMentorship && String(linkedMentorship.mentor) === String(req.user._id)) {
+    await createNotification({
+      recipient: linkedMentorship.learner,
+      sender: req.user._id,
+      type: 'resource_shared',
+      title: missedFlag ? 'Missed Session Notes / Video Added' : 'New Mentorship Resource Shared',
+      message: `${req.user.fullName} shared "${resource.title}" in your ${linkedMentorship.skillName} workspace.`,
+      link: `/mentorships/${linkedMentorship._id}`,
+    });
+  }
 
   const { amount: rewardAmount, isActive } = await getRuleAmount('SHARE_APPROVED_RESOURCE', 5);
   let rewardResult = null;
@@ -479,6 +543,7 @@ export const createResource = asyncHandler(async (req, res) => {
   const populated = await Resource.findById(resource._id)
     .populate('uploadedBy', 'fullName profileImage headline')
     .populate('mentorship', 'skillName')
+    .populate('session', 'title scheduledDate status')
     .populate('category', 'name slug');
 
   res.status(201).json({

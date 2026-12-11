@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Video,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -39,21 +40,25 @@ import { SkillDomainIcon } from '../../components/brand/SkillVisuals';
 const resourceSchema = z.object({
   title: z.string().min(3, 'Title is required').max(150),
   relatedSkill: z.string().min(2, 'Related skill is required').max(100),
-  resourceType: z.enum(['link', 'document', 'article', 'video', 'course']),
+  resourceType: z.enum(['link', 'document', 'article', 'video', 'course', 'notes', 'recording']),
   url: z.string().optional(),
   mentorshipId: z.string().optional(),
   categoryId: z.string().optional(),
   description: z.string().max(800).optional(),
+  notesContent: z.string().max(5000).optional(),
+  isMissedSessionCatchup: z.boolean().optional(),
   isPremium: z.boolean().optional(),
   creditCost: z.coerce.number().min(0).max(200).optional(),
 });
 
 export const ResourcesPage = () => {
   const { user, wallet, isAuthenticated, isAdmin, refreshAuth } = useAuth();
+  const isMentorCapable = ['mentor', 'both'].includes(user?.mode) || isAdmin;
   const toast = useToast();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'missed' | 'video' | 'notes'
   const [modalOpen, setModalOpen] = useState(false);
   const [unlockTarget, setUnlockTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -61,8 +66,14 @@ export const ResourcesPage = () => {
   const debouncedSearch = useDebounce(search, 250);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['resources', debouncedSearch],
-    queryFn: () => engagementService.getResources({ search: debouncedSearch }),
+    queryKey: ['resources', debouncedSearch, filterMode],
+    queryFn: () =>
+      engagementService.getResources({
+        search: debouncedSearch,
+        ...(filterMode === 'missed' ? { missedOnly: 'true' } : {}),
+        ...(filterMode === 'video' ? { resourceType: 'video,recording' } : {}),
+        ...(filterMode === 'notes' ? { resourceType: 'notes,document' } : {}),
+      }),
   });
 
   const { data: mentorshipsData } = useQuery({
@@ -86,6 +97,8 @@ export const ResourcesPage = () => {
       mentorshipId: '',
       categoryId: '',
       description: '',
+      notesContent: '',
+      isMissedSessionCatchup: false,
       isPremium: false,
       creditCost: 15,
     },
@@ -145,13 +158,13 @@ export const ResourcesPage = () => {
   const resources = data?.resources || [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <div className={isAuthenticated ? 'space-y-6' : 'mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6'}>
       <PageHeroBanner
         image="/images/resources-library.jpg"
         imageAlt="Curated books, notebooks, and laptop on sunlit library oak table"
-        eyebrow="Community Library"
-        title="Learning Resources & Playbooks"
-        subtitle="Share helpful guides, notes, and curated study links to earn +5 SkillSwap Credits—or unlock deep-dive mentor playbooks."
+        eyebrow="Community & Session Library"
+        title="Learning Resources, Notes & Recordings"
+        subtitle="Access mentor session notes, missed-session video catch-ups, study playbooks, and curated links."
         rightContent={
           isAuthenticated ? (
             <Button
@@ -160,23 +173,46 @@ export const ResourcesPage = () => {
               className="shadow-md"
             >
               <Plus className="h-4 w-4" />
-              Share Resource (+5 cr)
+              {isMentorCapable ? 'Upload Notes / Video (+5 cr)' : 'Share Resource (+5 cr)'}
             </Button>
           ) : null
         }
       />
 
       <Card className="p-4">
-        <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search learning resources"
-            placeholder="Search by title, description, or skill..."
-            className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-          />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative max-w-md flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search learning resources"
+              placeholder="Search by title, notes, description, or skill..."
+              className="w-full rounded-xl border border-[#E5E7EB] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'missed', label: 'Missed Session Catch-ups' },
+              { id: 'video', label: 'Videos' },
+              { id: 'notes', label: 'Session Notes' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilterMode(f.id)}
+                className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  filterMode === f.id
+                    ? 'bg-[#4338CA] text-white'
+                    : 'border border-[#E5E7EB] bg-[#F8F9FC] text-[#64748B] hover:bg-[#EEF2FF] hover:text-[#4338CA] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
       </Card>
 
@@ -208,6 +244,9 @@ export const ResourcesPage = () => {
                       <Badge variant="neutral" className="capitalize">
                         {res.resourceType}
                       </Badge>
+                      {res.isMissedSessionCatchup && (
+                        <Badge variant="amber">Missed Session Catch-up</Badge>
+                      )}
                       {res.isPremium && (
                         <Badge variant="amber" className="tabular-nums">
                           {locked ? (
@@ -235,10 +274,20 @@ export const ResourcesPage = () => {
                   <h2 className="mt-3 text-base font-semibold text-[#172033] dark:text-white">
                     {res.title}
                   </h2>
+                  {res.session && (
+                    <p className="mt-1 text-[11px] font-medium text-[#4338CA] dark:text-indigo-300">
+                      Session: {res.session.title} ({formatDate(res.session.scheduledDate)})
+                    </p>
+                  )}
                   {res.description && (
                     <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-300">
                       {res.description}
                     </p>
+                  )}
+                  {!locked && res.notesContent && (
+                    <div className="mt-2.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3 text-xs whitespace-pre-line text-[#172033] dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                      {res.notesContent}
+                    </div>
                   )}
                 </div>
 
@@ -284,8 +333,14 @@ export const ResourcesPage = () => {
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
                           >
-                            Visit Link
-                            <ExternalLink className="h-3.5 w-3.5" />
+                            {['video', 'recording'].includes(res.resourceType) ? (
+                              <Video className="h-3.5 w-3.5" />
+                            ) : (
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            )}
+                            {['video', 'recording'].includes(res.resourceType)
+                              ? 'Watch Video'
+                              : 'Visit Link'}
                           </a>
                         )}
                       </>
@@ -302,8 +357,8 @@ export const ResourcesPage = () => {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Share a Learning Resource (+5 Credits)"
-        subtitle="Provide a URL, upload a document (PDF/DOCX/PNG up to 5MB), or both."
+        title="Share Learning Notes, Video or Resource (+5 Credits)"
+        subtitle="Provide written session notes, a video/resource URL, or upload a file (PDF/DOCX/MP4 up to 25MB)."
       >
         <form
           onSubmit={form.handleSubmit((vals) => createMutation.mutate(vals))}
@@ -312,7 +367,7 @@ export const ResourcesPage = () => {
           <Input
             label="Resource Title"
             required
-            placeholder="e.g. React Query Best Practices"
+            placeholder="e.g. Week 2 React Hooks Catch-up Notes & Recording"
             error={form.formState.errors.title?.message}
             {...form.register('title')}
           />
@@ -326,27 +381,51 @@ export const ResourcesPage = () => {
               {...form.register('relatedSkill')}
             />
             <Select label="Type" {...form.register('resourceType')}>
+              <option value="notes">Session Notes</option>
+              <option value="recording">Missed Session Recording</option>
+              <option value="video">Video</option>
+              <option value="document">Document / Slides</option>
               <option value="article">Article</option>
               <option value="link">Link / Tool</option>
-              <option value="video">Video</option>
               <option value="course">Course</option>
-              <option value="document">Document</option>
             </Select>
           </div>
 
-          <Input label="Resource URL" placeholder="https://..." {...form.register('url')} />
+          <Input
+            label="Video / Resource URL (optional)"
+            placeholder="https://youtube.com/... or https://..."
+            {...form.register('url')}
+          />
+
+          <Textarea
+            label="Written Session Notes / Summary (optional)"
+            rows={3}
+            placeholder="Paste key points, code snippets, or missed-session takeaways..."
+            {...form.register('notesContent')}
+          />
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-300">
-              Upload Document (optional)
+              Upload Document or Video Clip (optional)
             </label>
             <input
               type="file"
-              accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.mp4,.webm,.mov"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
               className="block w-full text-xs text-[#64748B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#4338CA] hover:file:bg-[#E0E7FF]"
             />
           </div>
+
+          {isMentorCapable && (
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded accent-[#4338CA]"
+                {...form.register('isMissedSessionCatchup')}
+              />
+              Tag as Missed Session Catch-up (notes / recording for mentee)
+            </label>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Select label="Category (optional)" {...form.register('categoryId')}>

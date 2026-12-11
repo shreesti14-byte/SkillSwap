@@ -183,6 +183,16 @@ export const createRequest = asyncHandler(async (req, res) => {
   });
 });
 
+const attachMentorshipIds = async (requests) => {
+  const acceptedIds = requests.filter((r) => r.status === 'Accepted').map((r) => r._id);
+  if (!acceptedIds.length) return requests;
+  const mentorships = await Mentorship.find({ request: { $in: acceptedIds } })
+    .select('_id request')
+    .lean();
+  const map = new Map(mentorships.map((m) => [String(m.request), String(m._id)]));
+  return requests.map((r) => ({ ...r, mentorshipId: map.get(String(r._id)) || null }));
+};
+
 export const getSentRequests = asyncHandler(async (req, res) => {
   const { status } = req.query;
   const filter = { sender: req.user._id };
@@ -197,7 +207,8 @@ export const getSentRequests = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .lean();
 
-  res.json({ success: true, requests });
+  const enriched = await attachMentorshipIds(requests);
+  res.json({ success: true, requests: enriched });
 });
 
 export const getReceivedRequests = asyncHandler(async (req, res) => {
@@ -214,7 +225,8 @@ export const getReceivedRequests = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .lean();
 
-  res.json({ success: true, requests });
+  const enriched = await attachMentorshipIds(requests);
+  res.json({ success: true, requests: enriched });
 });
 
 export const acceptRequest = asyncHandler(async (req, res) => {
@@ -236,7 +248,11 @@ export const acceptRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Cannot accept a request that is already ${request.status}.`);
   }
 
+  const responseMessage = String(req.body?.responseMessage || '').trim().slice(0, 500);
+
   request.status = 'Accepted';
+  request.responseMessage =
+    responseMessage || `Accepted you as a mentee for ${request.skillName}.`;
   request.respondedAt = new Date();
   await request.save();
 
@@ -254,14 +270,16 @@ export const acceptRequest = asyncHandler(async (req, res) => {
     recipient: request.sender,
     sender: req.user._id,
     type: 'request_accepted',
-    title: 'Mentorship Request Accepted',
-    message: `${req.user.fullName} accepted your mentorship request for ${request.skillName}!`,
+    title: 'Accepted as Mentee!',
+    message: responseMessage
+      ? `${req.user.fullName} accepted you as a mentee for ${request.skillName}: "${responseMessage}"`
+      : `${req.user.fullName} accepted your mentorship request as a mentee for ${request.skillName}!`,
     link: `/mentorships/${mentorship._id}`,
   });
 
   res.json({
     success: true,
-    message: 'Request accepted and active mentorship created.',
+    message: 'Mentee request accepted and mentorship workspace created.',
     request,
     mentorship,
   });
@@ -286,7 +304,10 @@ export const rejectRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Cannot reject a request that is already ${request.status}.`);
   }
 
+  const responseMessage = String(req.body?.responseMessage || '').trim().slice(0, 500);
+
   request.status = 'Rejected';
+  request.responseMessage = responseMessage;
   request.respondedAt = new Date();
   await request.save();
 
@@ -295,7 +316,9 @@ export const rejectRequest = asyncHandler(async (req, res) => {
     sender: req.user._id,
     type: 'request_rejected',
     title: 'Mentorship Request Declined',
-    message: `${req.user.fullName} declined your mentorship request for ${request.skillName}.`,
+    message: responseMessage
+      ? `${req.user.fullName} declined your request for ${request.skillName}: "${responseMessage}"`
+      : `${req.user.fullName} declined your mentorship request for ${request.skillName}.`,
     link: '/requests',
   });
 

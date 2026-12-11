@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Mentorship from '../models/Mentorship.js';
+import MentorshipMessage from '../models/MentorshipMessage.js';
 import MentorshipRequest from '../models/MentorshipRequest.js';
 import Session from '../models/Session.js';
 import LearningGoal from '../models/LearningGoal.js';
@@ -103,15 +104,20 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'You do not have access to this mentorship.');
   }
 
-  const [sessions, goals, resources, review] = await Promise.all([
+  const [sessions, goals, resources, review, messages] = await Promise.all([
     Session.find({ mentorship: id }).sort({ scheduledDate: 1 }).lean(),
     LearningGoal.find({ mentorship: id }).sort({ createdAt: -1 }).lean(),
     Resource.find({ mentorship: id })
       .populate('uploadedBy', 'fullName profileImage')
+      .populate('session', 'title scheduledDate status')
       .sort({ createdAt: -1 })
       .lean(),
     Review.findOne({ mentorship: id })
       .populate('learner', 'fullName profileImage')
+      .lean(),
+    MentorshipMessage.find({ mentorship: id })
+      .populate('sender', 'fullName profileImage headline')
+      .sort({ createdAt: 1 })
       .lean(),
   ]);
 
@@ -123,7 +129,80 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
       goals,
       resources,
       review,
+      messages,
     },
+  });
+});
+
+export const getMentorshipMessages = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id).select('mentor learner').lean();
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant && req.user.role !== 'admin') {
+    throw new ApiError(403, 'You do not have access to this mentorship thread.');
+  }
+
+  const messages = await MentorshipMessage.find({ mentorship: id })
+    .populate('sender', 'fullName profileImage headline')
+    .sort({ createdAt: 1 })
+    .lean();
+
+  res.json({ success: true, messages });
+});
+
+export const postMentorshipMessage = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { message, messageType = 'message', attachmentUrl = '', attachmentName = '' } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id).select('mentor learner skillName status').lean();
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  const { isMentor, isParticipant } = ensureParticipant(mentorship, req.user._id);
+  if (!isParticipant) {
+    throw new ApiError(403, 'Only mentorship mentor and mentee can interact in this workspace.');
+  }
+
+  const entry = await MentorshipMessage.create({
+    mentorship: id,
+    sender: req.user._id,
+    senderRole: isMentor ? 'mentor' : 'learner',
+    messageType,
+    message: message.trim(),
+    attachmentUrl: (attachmentUrl || '').trim(),
+    attachmentName: (attachmentName || '').trim(),
+  });
+
+  const populated = await MentorshipMessage.findById(entry._id)
+    .populate('sender', 'fullName profileImage headline')
+    .lean();
+
+  const recipientId = isMentor ? mentorship.learner : mentorship.mentor;
+  await createNotification({
+    recipient: recipientId,
+    sender: req.user._id,
+    type: 'mentorship_message',
+    title: `New message in ${mentorship.skillName}`,
+    message: `${req.user.fullName}: ${message.trim().slice(0, 140)}`,
+    link: `/mentorships/${id}`,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: populated,
   });
 });
 
@@ -282,6 +361,9 @@ export const createSession = asyncHandler(async (req, res) => {
   } = req.body;
 
   const isMentorCapable = ['mentor', 'both'].includes(req.user.mode) || req.user.role === 'admin';
+  if (!isMentorCapable) {
+    throw new ApiError(403, 'Only mentors can schedule mentorship sessions.');
+  }
 
   // Mode 3: Mentor publishes an open session slot (visible on mentor profile & sessions page)
   if (!mentorshipId && !learnerId && isOpenSlot) {
@@ -362,6 +444,9 @@ export const createSession = asyncHandler(async (req, res) => {
   const { isMentor, isLearner, isParticipant } = ensureParticipant(mentorship, req.user._id);
   if (!isParticipant) {
     throw new ApiError(403, 'Only mentorship participants can schedule sessions.');
+  }
+  if (!isMentor) {
+    throw new ApiError(403, 'Only the mentor of this mentorship can schedule sessions.');
   }
 
   if (mentorship.status !== 'Active') {
@@ -667,9 +752,8 @@ export const updateSession = asyncHandler(async (req, res) => {
   }
 
   const isMentor = String(session.mentor) === String(req.user._id);
-  const isLearner = String(session.learner) === String(req.user._id);
-  if (!isMentor && !isLearner) {
-    throw new ApiError(403, 'You do not have permission to update this session.');
+  if (!isMentor) {
+    throw new ApiError(403, 'Only the mentor can reschedule, update, or manage sessions.');
   }
 
   if (['Cancelled', 'Completed'].includes(session.status)) {
@@ -848,9 +932,8 @@ export const deleteSession = asyncHandler(async (req, res) => {
   }
 
   const isMentor = String(session.mentor) === String(req.user._id);
-  const isLearner = String(session.learner) === String(req.user._id);
-  if (!isMentor && !isLearner) {
-    throw new ApiError(403, 'You do not have permission to cancel/delete this session.');
+  if (!isMentor) {
+    throw new ApiError(403, 'Only the mentor can cancel sessions.');
   }
 
   if (['Cancelled', 'Completed'].includes(session.status)) {

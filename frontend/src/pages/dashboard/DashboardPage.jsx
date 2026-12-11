@@ -13,6 +13,7 @@ import {
   GitPullRequest,
   Handshake,
   Layers,
+  MessageSquare,
   Star,
   Trophy,
   Wallet,
@@ -41,12 +42,15 @@ import { MentoringImpactCard } from '../../components/dashboard/MentoringImpactC
 export const DashboardPage = () => {
   const { user, skills } = useAuth();
   const isMentorOnly = user?.mode === 'mentor';
+  const isLearnerOnly = user?.mode === 'learner';
+  const canScheduleSessions = user?.mode === 'mentor' || user?.mode === 'both';
   const showLearningSection = !isMentorOnly;
   const showMentoringSection = user?.mode === 'mentor' || user?.mode === 'both';
 
   const { data: receivedData } = useQuery({
     queryKey: ['requests-received'],
     queryFn: () => requestService.getReceived(),
+    enabled: !isLearnerOnly,
   });
   const { data: sentData } = useQuery({
     queryKey: ['requests-sent'],
@@ -203,9 +207,13 @@ export const DashboardPage = () => {
               </p>
             </div>
             <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-md">
-              <p className="text-[11px] text-indigo-100">Incoming Pending</p>
+              <p className="text-[11px] text-indigo-100">
+                {isLearnerOnly ? 'Sent Requests' : 'Incoming Pending'}
+              </p>
               <p className="mt-0.5 font-display text-2xl font-bold text-white tabular-nums">
-                <AnimatedCounter value={pendingIncoming.length} />
+                <AnimatedCounter
+                  value={isLearnerOnly ? outgoingRequests.length : pendingIncoming.length}
+                />
               </p>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
@@ -557,14 +565,16 @@ export const DashboardPage = () => {
               Upcoming Sessions
             </h2>
             <div className="flex items-center gap-3">
-              <Link
-                to="/sessions?new=1"
-                className="text-xs font-semibold text-[#4338CA] hover:underline"
-              >
-                + Add session
-              </Link>
+              {canScheduleSessions && (
+                <Link
+                  to="/sessions?new=1"
+                  className="text-xs font-semibold text-[#4338CA] hover:underline"
+                >
+                  + Add session
+                </Link>
+              )}
               <Link to="/sessions" className="text-xs font-medium text-[#64748B] hover:text-[#4338CA]">
-                Manage all
+                {isLearnerOnly ? 'View history' : 'Manage all'}
               </Link>
             </div>
           </div>
@@ -573,16 +583,24 @@ export const DashboardPage = () => {
               illustration="calendar"
               title="No upcoming sessions"
               description={
-                isMentorOnly || user?.mode === 'both'
+                canScheduleSessions
                   ? 'Add a 1:1 session with a learner or publish an open session slot.'
-                  : 'Schedule a session inside any active mentorship.'
+                  : 'Sessions scheduled by your mentor will appear here. You can view your full upcoming, attended, and cancelled session history anytime.'
               }
               action={
-                <Link to="/sessions?new=1">
-                  <Button size="sm">
-                    Add / Schedule Session
-                  </Button>
-                </Link>
+                canScheduleSessions ? (
+                  <Link to="/sessions?new=1">
+                    <Button size="sm">
+                      Add / Schedule Session
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link to="/sessions">
+                    <Button size="sm" variant="outline">
+                      View Session History
+                    </Button>
+                  </Link>
+                )
               }
             />
           ) : (
@@ -653,66 +671,81 @@ export const DashboardPage = () => {
         />
       )}
 
+      {/* Active Mentor-Mentee Workspaces (Interaction & Missed Session Resources) */}
+      {activeMentorships.length > 0 && (
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <MessageSquare className="h-4.5 w-4.5 text-[#4338CA]" />
+                {isLearnerOnly ? 'Mentor Interaction & Session Resources' : 'Active Mentorship Workspaces'}
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                {isLearnerOnly
+                  ? 'Message your mentor directly, ask questions, and access missed-session notes or video recordings.'
+                  : 'Chat with mentees, track milestones, and upload missed-session notes or video recordings.'}
+              </p>
+            </div>
+            <Link to="/mentorships" className="text-xs font-medium text-[#4338CA] hover:underline">
+              All workspaces
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {activeMentorships.slice(0, 3).map((m) => {
+              const isM = m.mentor?._id === user?._id;
+              const partner = isM ? m.learner : m.mentor;
+              return (
+                <Link
+                  key={m._id}
+                  to={`/mentorships/${m._id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] p-3 transition-colors hover:border-[#C7D2FE] hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Avatar src={partner?.profileImage} name={partner?.fullName} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#172033] dark:text-white">
+                        {partner?.fullName}
+                      </p>
+                      <p className="truncate text-xs text-[#64748B] dark:text-slate-400">
+                        {m.skillName} • {isM ? 'Mentee' : 'Mentor'}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant="indigo">Open</Badge>
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
       {/* Incoming & Outgoing Requests + Recent Notifications */}
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
               <GitPullRequest className="h-4.5 w-4.5 text-[#4338CA]" />
-              Mentorship Requests
+              {isLearnerOnly ? 'My Mentorship Requests' : 'Mentorship Requests'}
             </h2>
             <Link to="/requests" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Manage all
+              {isLearnerOnly ? 'View all' : 'Manage all'}
             </Link>
           </div>
-          <div className={`grid gap-4 ${isMentorOnly ? '' : 'sm:grid-cols-2'}`}>
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                Incoming ({incomingRequests.length})
-              </p>
-              {incomingRequests.length === 0 ? (
-                <p className="text-xs text-[#64748B]">
-                  {isMentorOnly
-                    ? 'No learner requests yet. Keep your teaching skills and availability updated to attract learners.'
-                    : 'No incoming requests yet.'}
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {incomingRequests.slice(0, 3).map((req) => (
-                    <Link
-                      key={req._id}
-                      to="/requests"
-                      className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-2.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-[#172033] dark:text-white">
-                          {req.sender?.fullName}
-                        </p>
-                        <p className="truncate text-[11px] text-[#64748B]">{req.skillName}</p>
-                      </div>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                          STATUS_COLORS[req.status]
-                        }`}
-                      >
-                        {req.status}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {!isMentorOnly && (
+          <div className={`grid gap-4 ${isMentorOnly || isLearnerOnly ? '' : 'sm:grid-cols-2'}`}>
+            {!isLearnerOnly && (
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                  Outgoing ({outgoingRequests.length})
+                  Incoming ({incomingRequests.length})
                 </p>
-                {outgoingRequests.length === 0 ? (
-                  <p className="text-xs text-[#64748B]">No outgoing requests yet.</p>
+                {incomingRequests.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">
+                    {isMentorOnly
+                      ? 'No learner requests yet. Keep your teaching skills and availability updated to attract learners.'
+                      : 'No incoming requests yet.'}
+                  </p>
                 ) : (
                   <div className="space-y-2">
-                    {outgoingRequests.slice(0, 3).map((req) => (
+                    {incomingRequests.slice(0, 3).map((req) => (
                       <Link
                         key={req._id}
                         to="/requests"
@@ -720,9 +753,53 @@ export const DashboardPage = () => {
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-[#172033] dark:text-white">
-                            {req.receiver?.fullName}
+                            {req.sender?.fullName}
                           </p>
                           <p className="truncate text-[11px] text-[#64748B]">{req.skillName}</p>
+                        </div>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                            STATUS_COLORS[req.status]
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!isMentorOnly && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                  {isLearnerOnly ? `Sent Requests (${outgoingRequests.length})` : `Outgoing (${outgoingRequests.length})`}
+                </p>
+                {outgoingRequests.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">
+                    {isLearnerOnly
+                      ? 'Explore mentors and send a mentorship request to get accepted as a mentee.'
+                      : 'No outgoing requests yet.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {outgoingRequests.slice(0, 3).map((req) => (
+                      <Link
+                        key={req._id}
+                        to={req.status === 'Accepted' && req.mentorshipId ? `/mentorships/${req.mentorshipId}` : '/requests'}
+                        className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-2.5 transition-colors hover:bg-[#F8F9FC] dark:border-slate-800 dark:hover:bg-slate-800/50"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#172033] dark:text-white">
+                            {req.receiver?.fullName}
+                          </p>
+                          <p className="truncate text-[11px] text-[#64748B]">
+                            {req.skillName}
+                            {req.status === 'Accepted' && req.responseMessage
+                              ? ` • "${req.responseMessage}"`
+                              : ''}
+                          </p>
                         </div>
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${

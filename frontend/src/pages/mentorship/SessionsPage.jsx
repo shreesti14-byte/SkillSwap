@@ -126,6 +126,7 @@ export const SessionsPage = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const isLearnerOnly = user?.mode === 'learner';
   const isMentorCapable = ['mentor', 'both'].includes(user?.mode) || user?.role === 'admin';
   const teachSkills = useMemo(() => skills.filter((s) => s.type === 'teach'), [skills]);
 
@@ -272,13 +273,15 @@ export const SessionsPage = () => {
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
-      openCreateModal();
+      if (isMentorCapable) {
+        openCreateModal();
+      }
       const next = new URLSearchParams(searchParams);
       next.delete('new');
       setSearchParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, isMentorCapable]);
 
   const acceptAndScheduleMutation = useMutation({
     mutationFn: (requestId) => requestService.accept(requestId),
@@ -404,7 +407,9 @@ export const SessionsPage = () => {
     const q = searchTerm.trim().toLowerCase();
     return sessions.filter((s) => {
       const matchesTab =
-        tab === 'upcoming'
+        tab === 'all'
+          ? true
+          : tab === 'upcoming'
           ? ['Scheduled', 'Rescheduled'].includes(s.status)
           : tab === 'open'
           ? s.isOpenSlot && !s.learner && ['Scheduled', 'Rescheduled'].includes(s.status)
@@ -538,33 +543,39 @@ export const SessionsPage = () => {
           </Button>
         )}
 
-        {isEditable && (
+        {isLearner && session.mentorship && (
+          <Link to={`/mentorships/${session.mentorship._id || session.mentorship}`}>
+            <Button size="sm" variant="outline">
+              Workspace &amp; Notes
+            </Button>
+          </Link>
+        )}
+
+        {isEditable && isMentor && (
           <>
             <Button size="sm" variant="outline" onClick={() => openReschedule(session)}>
               <RefreshCw className="h-3.5 w-3.5" />
               {compact ? 'Edit' : 'Reschedule / Edit'}
             </Button>
-            {(isMentor || isLearner) && (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!canComplete || updateMutation.isPending}
-                title={
-                  !canComplete
-                    ? 'Learner must confirm & pay credits before completing'
-                    : 'Mark session completed'
-                }
-                onClick={() =>
-                  updateMutation.mutate({
-                    id: session._id,
-                    payload: { status: 'Completed' },
-                  })
-                }
-              >
-                <Check className="h-3.5 w-3.5" />
-                Complete
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canComplete || updateMutation.isPending}
+              title={
+                !canComplete
+                  ? 'Learner must confirm & pay credits before completing'
+                  : 'Mark session completed'
+              }
+              onClick={() =>
+                updateMutation.mutate({
+                  id: session._id,
+                  payload: { status: 'Completed' },
+                })
+              }
+            >
+              <Check className="h-3.5 w-3.5" />
+              Complete
+            </Button>
             <Button
               size="sm"
               variant="ghost"
@@ -713,8 +724,12 @@ export const SessionsPage = () => {
         image="/images/skills-workshop.jpg"
         imageAlt="Collaborative 1:1 coaching session workspace"
         eyebrow="1:1 Calendar & Calls"
-        title="Mentorship Sessions"
-        subtitle={`Schedule, reschedule, or manage 1:1 sessions (${cost30} cr / 30m, ${cost60} cr / 60m). Mentors earn credits upon completion.`}
+        title={isLearnerOnly ? 'My Session History & Schedule' : 'Mentorship Sessions'}
+        subtitle={
+          isLearnerOnly
+            ? 'View your upcoming, scheduled, attended, and cancelled sessions managed by your mentors.'
+            : `Schedule, reschedule, or manage 1:1 sessions (${cost30} cr / 30m, ${cost60} cr / 60m). Mentors earn credits upon completion.`
+        }
         rightContent={
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex rounded-2xl border border-white/20 bg-white/10 p-1.5 backdrop-blur-md">
@@ -745,10 +760,12 @@ export const SessionsPage = () => {
                 Calendar
               </button>
             </div>
-            <Button variant="hero" onClick={() => openCreateModal()}>
-              <Plus className="h-4 w-4" />
-              Schedule Session
-            </Button>
+            {isMentorCapable && (
+              <Button variant="hero" onClick={() => openCreateModal()}>
+                <Plus className="h-4 w-4" />
+                Schedule Session
+              </Button>
+            )}
           </div>
         }
       />
@@ -791,12 +808,16 @@ export const SessionsPage = () => {
         {viewMode === 'list' ? (
           <div className="flex flex-wrap gap-2">
             {[
-              { id: 'upcoming', label: `Upcoming (${counts.upcoming})` },
+              { id: 'upcoming', label: `Upcoming / Scheduled (${counts.upcoming})` },
               ...(isMentorCapable
                 ? [{ id: 'open', label: `Open Slots (${counts.openSlots})` }]
                 : []),
-              { id: 'completed', label: `Completed (${counts.completed})` },
+              {
+                id: 'completed',
+                label: `${isLearnerOnly ? 'Attended' : 'Completed'} (${counts.completed})`,
+              },
               { id: 'cancelled', label: `Cancelled (${counts.cancelled})` },
+              { id: 'all', label: `All History (${sessions.length})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -814,7 +835,9 @@ export const SessionsPage = () => {
           </div>
         ) : (
           <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
-            Click any date to inspect, reschedule, or add a session.
+            {isMentorCapable
+              ? 'Click any date to inspect, reschedule, or add a session.'
+              : 'Click any date to view your scheduled, attended, or cancelled session history.'}
           </p>
         )}
 
@@ -915,15 +938,23 @@ export const SessionsPage = () => {
               <h3 className="font-display text-sm font-bold text-[#172033] dark:text-white">
                 Sessions on {selectedDayKey}
               </h3>
-              <Button size="sm" variant="outline" onClick={() => openCreateModal(selectedDayKey)}>
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </Button>
+              {isMentorCapable && (
+                <Button size="sm" variant="outline" onClick={() => openCreateModal(selectedDayKey)}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </Button>
+              )}
             </div>
             {selectedDaySessions.length === 0 ? (
               <p className="mt-4 text-xs text-[#64748B]">
-                No sessions scheduled on this date. Click <strong>Add</strong> above to schedule
-                one for {selectedDayKey}.
+                {isMentorCapable ? (
+                  <>
+                    No sessions scheduled on this date. Click <strong>Add</strong> above to schedule
+                    one for {selectedDayKey}.
+                  </>
+                ) : (
+                  `No sessions scheduled on ${selectedDayKey}.`
+                )}
               </p>
             ) : (
               <div className="mt-4 space-y-3">
@@ -958,23 +989,34 @@ export const SessionsPage = () => {
         <EmptyState
           icon={Calendar}
           illustration="calendar"
-          title={`No ${tab === 'open' ? 'open slot' : tab} sessions`}
+          title={`No ${
+            tab === 'open'
+              ? 'open slot'
+              : tab === 'completed' && isLearnerOnly
+              ? 'attended'
+              : tab === 'all'
+              ? 'session history'
+              : tab
+          } sessions`}
           description={
             isMentorCapable
               ? 'Schedule a 1:1 session with a learner, accept a pending request, or publish an open mentorship slot.'
               : activeMentorships.length === 0
-              ? 'Request a mentor first or explore mentors with open session slots.'
-              : 'Schedule a new session to collaborate with your mentor.'
+              ? 'Send a mentorship request to a mentor first. Sessions scheduled by your mentor will appear here.'
+              : 'Sessions scheduled by your mentor will appear here. Visit your mentorship workspace to interact or view catch-up resources.'
           }
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              {(isMentorCapable || activeMentorships.length > 0) && (
+              {isMentorCapable ? (
                 <Button onClick={() => openCreateModal()}>
                   <Plus className="h-4 w-4" />
                   Schedule Session
                 </Button>
-              )}
-              {!isMentorCapable && activeMentorships.length === 0 && (
+              ) : activeMentorships.length > 0 ? (
+                <Link to="/mentorships">
+                  <Button variant="outline">Open Mentorship Workspace</Button>
+                </Link>
+              ) : (
                 <Link to="/mentors">
                   <Button>Explore Mentors</Button>
                 </Link>

@@ -11,6 +11,11 @@ const resourceSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Mentorship',
     },
+    session: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Session',
+      default: null,
+    },
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'SkillCategory',
@@ -50,8 +55,18 @@ const resourceSchema = new mongoose.Schema(
     },
     resourceType: {
       type: String,
-      enum: ['link', 'document', 'article', 'video', 'course'],
+      enum: ['link', 'document', 'article', 'video', 'course', 'notes', 'recording'],
       default: 'link',
+    },
+    notesContent: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 5000,
+    },
+    isMissedSessionCatchup: {
+      type: Boolean,
+      default: false,
     },
     isApproved: {
       type: Boolean,

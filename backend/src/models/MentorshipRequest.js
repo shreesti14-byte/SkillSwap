@@ -84,6 +84,12 @@ const mentorshipRequestSchema = new mongoose.Schema(
       enum: ['Pending', 'Accepted', 'Rejected', 'Cancelled'],
       default: 'Pending',
     },
+    responseMessage: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 500,
+    },
     respondedAt: {
       type: Date,
     },

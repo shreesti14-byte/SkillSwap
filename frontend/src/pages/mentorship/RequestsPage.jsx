@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, GitPullRequest, X } from 'lucide-react';
+import { ArrowRight, Check, GitPullRequest, MessageSquare, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { requestService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
@@ -11,10 +12,12 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { Textarea } from '../../components/common/FormControls';
+import { Modal } from '../../components/common/Modal';
 import { PageHeroBanner } from '../../components/common/PageHeroBanner';
 import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/States';
 
-const TABS = [
+const ALL_TABS = [
   { id: 'incoming', label: 'Incoming Pending' },
   { id: 'sent', label: 'Sent Pending' },
   { id: 'Accepted', label: 'Accepted' },
@@ -22,11 +25,31 @@ const TABS = [
   { id: 'Cancelled', label: 'Cancelled' },
 ];
 
+const LEARNER_TABS = [
+  { id: 'sent', label: 'Sent Pending' },
+  { id: 'Accepted', label: 'Accepted by Mentor' },
+  { id: 'Rejected', label: 'Declined' },
+  { id: 'Cancelled', label: 'Cancelled' },
+];
+
 export const RequestsPage = () => {
-  const [activeTab, setActiveTab] = useState('incoming');
+  const { user } = useAuth();
+  const isLearnerOnly = user?.mode === 'learner';
+  const tabs = isLearnerOnly ? LEARNER_TABS : ALL_TABS;
+
+  const [activeTab, setActiveTab] = useState(isLearnerOnly ? 'sent' : 'incoming');
   const [confirmState, setConfirmState] = useState(null);
+  const [acceptTarget, setAcceptTarget] = useState(null);
+  const [acceptNote, setAcceptNote] = useState('');
+  const [rejectNote, setRejectNote] = useState('');
   const toast = useToast();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (isLearnerOnly && activeTab === 'incoming') {
+      setActiveTab('sent');
+    }
+  }, [isLearnerOnly, activeTab]);
 
   const {
     data: receivedData,
@@ -37,6 +60,7 @@ export const RequestsPage = () => {
   } = useQuery({
     queryKey: ['requests-received'],
     queryFn: () => requestService.getReceived(),
+    enabled: !isLearnerOnly,
   });
 
   const {
@@ -58,20 +82,23 @@ export const RequestsPage = () => {
   };
 
   const acceptMutation = useMutation({
-    mutationFn: (id) => requestService.accept(id),
+    mutationFn: ({ id, responseMessage }) => requestService.accept(id, responseMessage),
     onSuccess: () => {
       invalidateAll();
-      toast.success('Request accepted! Active mentorship created.');
+      toast.success('Mentee accepted! Mentorship workspace created.');
+      setAcceptTarget(null);
+      setAcceptNote('');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id) => requestService.reject(id),
+    mutationFn: ({ id, responseMessage }) => requestService.reject(id, responseMessage),
     onSuccess: () => {
       invalidateAll();
-      toast.info('Mentorship request rejected.');
+      toast.info('Mentorship request declined.');
       setConfirmState(null);
+      setRejectNote('');
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -86,7 +113,7 @@ export const RequestsPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  const received = receivedData?.requests || [];
+  const received = isLearnerOnly ? [] : receivedData?.requests || [];
   const sent = sentData?.requests || [];
 
   const counts = useMemo(() => {
@@ -101,11 +128,15 @@ export const RequestsPage = () => {
   }, [received, sent]);
 
   const filteredList = useMemo(() => {
-    if (activeTab === 'incoming') {
-      return received.map((r) => ({ ...r, direction: 'incoming' }));
+    if (activeTab === 'incoming' && !isLearnerOnly) {
+      return received
+        .filter((r) => r.status === 'Pending')
+        .map((r) => ({ ...r, direction: 'incoming' }));
     }
     if (activeTab === 'sent') {
-      return sent.map((r) => ({ ...r, direction: 'sent' }));
+      return sent
+        .filter((r) => r.status === 'Pending')
+        .map((r) => ({ ...r, direction: 'sent' }));
     }
     const combined = [
       ...received.map((r) => ({ ...r, direction: 'incoming' })),
@@ -113,36 +144,59 @@ export const RequestsPage = () => {
     ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return combined.filter((r) => r.status === activeTab);
-  }, [activeTab, received, sent]);
+  }, [activeTab, isLearnerOnly, received, sent]);
 
-  const isLoading = recLoading || sentLoading;
-  const isError = recError || sentError;
+  const isLoading = (!isLearnerOnly && recLoading) || sentLoading;
+  const isError = (!isLearnerOnly && recError) || sentError;
 
   return (
     <div className="space-y-6">
       <PageHeroBanner
         compact
-        livePulse={counts.incoming > 0}
+        livePulse={isLearnerOnly ? counts.sent > 0 : counts.incoming > 0}
         image="/images/hero-mentorship.jpg"
         imageAlt="Practitioner and learner connecting"
-        eyebrow="Mentorship Inbox"
+        eyebrow={isLearnerOnly ? 'Mentorship Requests' : 'Mentorship Inbox'}
         title="Mentorship Requests"
-        subtitle="Review incoming requests from learners and track pending, accepted, rejected, and cancelled statuses."
+        subtitle={
+          isLearnerOnly
+            ? 'Send requests to mentors and view their acceptance response to join as a mentee.'
+            : 'Review incoming mentee requests, accept mentees with a response note, and track request statuses.'
+        }
         rightContent={
-          <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-center backdrop-blur-md">
-            <p className="font-display text-2xl font-extrabold text-white tabular-nums">
-              {counts.incoming}
-            </p>
-            <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
-              Pending Review
-            </p>
-          </div>
+          isLearnerOnly ? (
+            <div className="flex items-center gap-3">
+              <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-center backdrop-blur-md">
+                <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+                  {counts.sent}
+                </p>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+                  Awaiting Reply
+                </p>
+              </div>
+              <Link to="/mentors">
+                <Button variant="hero" size="sm">
+                  Find Mentors
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-center backdrop-blur-md">
+              <p className="font-display text-2xl font-extrabold text-white tabular-nums">
+                {counts.incoming}
+              </p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-100">
+                Pending Review
+              </p>
+            </div>
+          )
         }
       />
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3 dark:border-slate-800">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -254,6 +308,28 @@ export const RequestsPage = () => {
                           </p>
                         )}
                       </div>
+
+                      {req.status === 'Accepted' && (
+                        <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                          <p className="font-semibold">
+                            {isIncoming
+                              ? 'Accepted as your mentee'
+                              : `${otherUser?.fullName || 'Mentor'} accepted you as a mentee`}
+                          </p>
+                          {req.responseMessage && (
+                            <p className="mt-0.5 text-emerald-800 dark:text-emerald-300">
+                              {req.responseMessage}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {req.status === 'Rejected' && req.responseMessage && (
+                        <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+                          <p className="font-semibold">Mentor Response</p>
+                          <p className="mt-0.5">{req.responseMessage}</p>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -264,23 +340,40 @@ export const RequestsPage = () => {
                       </Button>
                     </Link>
 
-                    {isIncoming && req.status === 'Pending' && (
+                    {req.status === 'Accepted' && (
+                      <Link to={req.mentorshipId ? `/mentorships/${req.mentorshipId}` : '/mentorships'}>
+                        <Button size="sm">
+                          <MessageSquare className="h-4 w-4" />
+                          Open Workspace
+                        </Button>
+                      </Link>
+                    )}
+
+                    {isIncoming && req.status === 'Pending' && !isLearnerOnly && (
                       <>
                         <Button
                           size="sm"
                           loading={acceptMutation.isPending}
-                          onClick={() => acceptMutation.mutate(req._id)}
+                          onClick={() => {
+                            setAcceptTarget(req);
+                            setAcceptNote(
+                              `Happy to accept you as my mentee for ${req.skillName}! Let's connect in our workspace.`
+                            );
+                          }}
                         >
                           <Check className="h-4 w-4" />
-                          Accept
+                          Accept as Mentee
                         </Button>
                         <Button
                           variant="danger"
                           size="sm"
-                          onClick={() => setConfirmState({ type: 'reject', request: req })}
+                          onClick={() => {
+                            setRejectNote('');
+                            setConfirmState({ type: 'reject', request: req });
+                          }}
                         >
                           <X className="h-4 w-4" />
-                          Reject
+                          Decline
                         </Button>
                       </>
                     )}
@@ -302,12 +395,49 @@ export const RequestsPage = () => {
         </div>
       )}
 
+      <Modal
+        isOpen={Boolean(acceptTarget)}
+        onClose={() => setAcceptTarget(null)}
+        title={`Accept ${acceptTarget?.sender?.fullName || 'Learner'} as Mentee`}
+        subtitle="Send an acceptance message so the mentee knows they are accepted and can start interacting in your mentorship workspace."
+      >
+        <div className="space-y-4">
+          <Textarea
+            label="Response Message to Mentee"
+            rows={3}
+            value={acceptNote}
+            onChange={(e) => setAcceptNote(e.target.value)}
+            placeholder="Welcome! Happy to accept you as my mentee..."
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setAcceptTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              loading={acceptMutation.isPending}
+              onClick={() =>
+                acceptMutation.mutate({
+                  id: acceptTarget._id,
+                  responseMessage: acceptNote.trim(),
+                })
+              }
+            >
+              <Check className="h-4 w-4" />
+              Accept as Mentee &amp; Respond
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
       <ConfirmDialog
         isOpen={Boolean(confirmState)}
         onClose={() => setConfirmState(null)}
         onConfirm={() => {
           if (confirmState.type === 'reject') {
-            rejectMutation.mutate(confirmState.request._id);
+            rejectMutation.mutate({
+              id: confirmState.request._id,
+              responseMessage: rejectNote.trim(),
+            });
           } else {
             cancelMutation.mutate(confirmState.request._id);
           }
@@ -315,7 +445,7 @@ export const RequestsPage = () => {
         loading={rejectMutation.isPending || cancelMutation.isPending}
         title={
           confirmState?.type === 'reject'
-            ? 'Reject mentorship request?'
+            ? 'Decline mentorship request?'
             : 'Cancel mentorship request?'
         }
         description={
@@ -323,7 +453,7 @@ export const RequestsPage = () => {
             ? `Decline ${confirmState?.request?.sender?.fullName}'s request for ${confirmState?.request?.skillName}?`
             : `Withdraw your request to ${confirmState?.request?.receiver?.fullName} for ${confirmState?.request?.skillName}?`
         }
-        confirmLabel={confirmState?.type === 'reject' ? 'Reject' : 'Cancel Request'}
+        confirmLabel={confirmState?.type === 'reject' ? 'Decline' : 'Cancel Request'}
       />
     </div>
   );

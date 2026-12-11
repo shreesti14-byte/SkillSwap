@@ -203,6 +203,20 @@ export const createRequestSchema = z.object({
   preferredSchedule: z.string().max(200).optional().default(''),
 });
 
+export const respondRequestSchema = z.object({
+  responseMessage: z.string().max(500).optional().default(''),
+});
+
+export const mentorshipMessageSchema = z.object({
+  message: z.string().trim().min(1, 'Message cannot be empty').max(2000),
+  messageType: z
+    .enum(['message', 'missed_session_update', 'resource_note'])
+    .optional()
+    .default('message'),
+  attachmentUrl: z.string().max(500).optional().default(''),
+  attachmentName: z.string().max(150).optional().default(''),
+});
+
 export const createSessionSchema = z
   .object({
     mentorshipId: z.string().optional().default(''),

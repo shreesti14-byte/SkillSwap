@@ -27,14 +27,19 @@ export const requestService = {
     (await api.get('/requests/sent', { params: status ? { status } : {} })).data,
   getReceived: async (status) =>
     (await api.get('/requests/received', { params: status ? { status } : {} })).data,
-  accept: async (id) => (await api.patch(`/requests/${id}/accept`)).data,
-  reject: async (id) => (await api.patch(`/requests/${id}/reject`)).data,
+  accept: async (id, responseMessage = '') =>
+    (await api.patch(`/requests/${id}/accept`, { responseMessage })).data,
+  reject: async (id, responseMessage = '') =>
+    (await api.patch(`/requests/${id}/reject`, { responseMessage })).data,
   cancel: async (id) => (await api.patch(`/requests/${id}/cancel`)).data,
 };
 
 export const mentorshipService = {
   getAll: async (params) => (await api.get('/mentorships', { params })).data,
   getById: async (id) => (await api.get(`/mentorships/${id}`)).data,
+  getMessages: async (id) => (await api.get(`/mentorships/${id}/messages`)).data,
+  postMessage: async (id, payload) =>
+    (await api.post(`/mentorships/${id}/messages`, payload)).data,
   complete: async (id) => (await api.patch(`/mentorships/${id}/complete`)).data,
   cancel: async (id) => (await api.patch(`/mentorships/${id}/cancel`)).data,
 };

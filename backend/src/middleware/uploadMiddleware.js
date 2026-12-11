@@ -40,16 +40,25 @@ const allowedMimeTypes = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-matroska',
 ]);
 
 export const uploadResourceFile = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (allowedMimeTypes.has(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new ApiError(400, 'Unsupported file type. Allowed: PDF, DOCX, PPTX, TXT, MD, PNG, JPG, WEBP.'));
+      cb(
+        new ApiError(
+          400,
+          'Unsupported file type. Allowed: PDF, DOCX, PPTX, TXT, MD, PNG, JPG, WEBP, MP4, WEBM, MOV.'
+        )
+      );
     }
   },
 });

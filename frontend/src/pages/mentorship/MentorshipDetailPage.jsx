@@ -11,11 +11,15 @@ import {
   Circle,
   Coins,
   ExternalLink,
+  FileText,
   FolderOpen,
+  MessageSquare,
   Plus,
+  Send,
   Star,
   Target,
   Trash2,
+  Video,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -57,6 +61,16 @@ const reviewSchema = z.object({
   comment: z.string().min(10, 'Write at least 10 characters').max(1000),
 });
 
+const catchupResourceSchema = z.object({
+  title: z.string().min(3, 'Title is required (min 3 characters)').max(150),
+  resourceType: z.enum(['recording', 'video', 'notes', 'document', 'link', 'article']),
+  sessionId: z.string().optional().default(''),
+  isMissedSessionCatchup: z.boolean().optional().default(true),
+  url: z.string().max(500).optional().default(''),
+  notesContent: z.string().max(5000).optional().default(''),
+  description: z.string().max(800).optional().default(''),
+});
+
 export const MentorshipDetailPage = () => {
   const { id } = useParams();
   const { user, wallet, refreshAuth } = useAuth();
@@ -66,11 +80,16 @@ export const MentorshipDetailPage = () => {
   const [sessionModal, setSessionModal] = useState(false);
   const [goalModal, setGoalModal] = useState(false);
   const [reviewModal, setReviewModal] = useState(false);
+  const [resourceModal, setResourceModal] = useState(false);
+  const [resourceFile, setResourceFile] = useState(null);
+  const [chatText, setChatText] = useState('');
+  const [chatType, setChatType] = useState('message');
   const [confirmAction, setConfirmAction] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mentorship', id],
     queryFn: () => mentorshipService.getById(id),
+    refetchInterval: 15000,
   });
 
   const { data: rewardsData } = useQuery({
@@ -200,6 +219,55 @@ export const MentorshipDetailPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const postMessageMutation = useMutation({
+    mutationFn: (payload) => mentorshipService.postMessage(id, payload),
+    onSuccess: () => {
+      setChatText('');
+      setChatType('message');
+      queryClient.invalidateQueries({ queryKey: ['mentorship', id] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const catchupResourceForm = useForm({
+    resolver: zodResolver(catchupResourceSchema),
+    defaultValues: {
+      title: '',
+      resourceType: 'recording',
+      sessionId: '',
+      isMissedSessionCatchup: true,
+      url: '',
+      notesContent: '',
+      description: '',
+    },
+  });
+
+  const createCatchupResourceMutation = useMutation({
+    mutationFn: (vals) => {
+      const formData = new FormData();
+      formData.append('title', vals.title.trim());
+      formData.append('relatedSkill', mentorship?.skillName || 'Mentorship');
+      formData.append('mentorshipId', id);
+      formData.append('resourceType', vals.resourceType);
+      formData.append('isMissedSessionCatchup', String(Boolean(vals.isMissedSessionCatchup)));
+      if (vals.sessionId) formData.append('sessionId', vals.sessionId);
+      if (vals.url?.trim()) formData.append('url', vals.url.trim());
+      if (vals.notesContent?.trim()) formData.append('notesContent', vals.notesContent.trim());
+      if (vals.description?.trim()) formData.append('description', vals.description.trim());
+      if (resourceFile) formData.append('file', resourceFile);
+      return engagementService.createResource(formData);
+    },
+    onSuccess: async (res) => {
+      await invalidate();
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+      toast.success(res.message || 'Notes / video resource shared with mentee!');
+      setResourceModal(false);
+      setResourceFile(null);
+      catchupResourceForm.reset();
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   if (isLoading) return <CardSkeleton count={3} />;
   if (isError || !data?.mentorship) {
     return <ErrorState description={getErrorMessage(error)} onRetry={refetch} />;
@@ -212,6 +280,7 @@ export const MentorshipDetailPage = () => {
   const sessions = mentorship.sessions || [];
   const goals = mentorship.goals || [];
   const resources = mentorship.resources || [];
+  const messages = mentorship.messages || [];
   const review = mentorship.review;
 
   return (
@@ -276,10 +345,34 @@ export const MentorshipDetailPage = () => {
           <div className="flex flex-wrap gap-2">
             {mentorship.status === 'Active' && (
               <>
-                <Button size="sm" onClick={() => setSessionModal(true)}>
-                  <Calendar className="h-4 w-4" />
-                  Schedule Session
-                </Button>
+                {isMentor && (
+                  <Button size="sm" onClick={() => setSessionModal(true)}>
+                    <Calendar className="h-4 w-4" />
+                    Schedule Session
+                  </Button>
+                )}
+                {isMentor && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      catchupResourceForm.reset({
+                        title: '',
+                        resourceType: 'recording',
+                        sessionId: sessions[0]?._id || '',
+                        isMissedSessionCatchup: true,
+                        url: '',
+                        notesContent: '',
+                        description: '',
+                      });
+                      setResourceFile(null);
+                      setResourceModal(true);
+                    }}
+                  >
+                    <Video className="h-4 w-4" />
+                    Add Notes / Video
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="secondary"
@@ -413,6 +506,139 @@ export const MentorshipDetailPage = () => {
         )}
       </Card>
 
+      {/* Mentor & Mentee Interaction Thread */}
+      <Card className="p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+              <MessageSquare className="h-4.5 w-4.5 text-[#4338CA]" />
+              Mentor &amp; Mentee Interaction Thread ({messages.length})
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-slate-400">
+              Direct workspace communication between {mentorship.mentor?.fullName} (Mentor) and{' '}
+              {mentorship.learner?.fullName} (Mentee) — ask doubts, share updates, or coordinate missed sessions.
+            </p>
+          </div>
+          <Badge variant="indigo">Direct Workspace Chat</Badge>
+        </div>
+
+        <div className="max-h-80 space-y-3 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 dark:border-slate-800 dark:bg-slate-900/50">
+          {messages.length === 0 ? (
+            <p className="py-6 text-center text-sm text-[#64748B] dark:text-slate-400">
+              No messages yet. Say hello to start interacting with {partner?.fullName}!
+            </p>
+          ) : (
+            messages.map((msg) => {
+              const isMine = String(msg.sender?._id || msg.sender) === String(user?._id);
+              const isMissedUpdate = msg.messageType === 'missed_session_update';
+              return (
+                <div
+                  key={msg._id}
+                  className={`flex gap-3 ${isMine ? 'flex-row-reverse text-right' : ''}`}
+                >
+                  <Avatar src={msg.sender?.profileImage} name={msg.sender?.fullName} size="sm" />
+                  <div
+                    className={`max-w-[78%] rounded-2xl border px-4 py-2.5 text-left ${
+                      isMissedUpdate
+                        ? 'border-amber-200 bg-amber-50/90 dark:border-amber-900/60 dark:bg-amber-950/40'
+                        : isMine
+                        ? 'border-[#C7D2FE] bg-[#EEF2FF] dark:border-indigo-800/60 dark:bg-indigo-950/60'
+                        : 'border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="font-semibold text-[#172033] dark:text-white">
+                        {msg.sender?.fullName}
+                      </span>
+                      <Badge
+                        variant={msg.senderRole === 'mentor' ? 'indigo' : 'emerald'}
+                        className="px-1.5 py-0 text-[10px]"
+                      >
+                        {msg.senderRole === 'mentor' ? 'Mentor' : 'Mentee'}
+                      </Badge>
+                      {isMissedUpdate && (
+                        <Badge variant="amber" className="px-1.5 py-0 text-[10px]">
+                          Missed Session Update
+                        </Badge>
+                      )}
+                      <span className="text-[#64748B] tabular-nums dark:text-slate-400">
+                        {formatDateTime(msg.createdAt)}
+                      </span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-line text-sm text-[#172033] dark:text-slate-200">
+                      {msg.message}
+                    </p>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {(isMentor || isLearner) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!chatText.trim()) return;
+              postMessageMutation.mutate({
+                message: chatText.trim(),
+                messageType: chatType,
+              });
+            }}
+            className="mt-4 space-y-2.5"
+          >
+            {isMentor && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-[#64748B]">Tag:</span>
+                <button
+                  type="button"
+                  onClick={() => setChatType('message')}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
+                    chatType === 'message'
+                      ? 'bg-[#4338CA] text-white'
+                      : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
+                  }`}
+                >
+                  General Message
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChatType('missed_session_update')}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
+                    chatType === 'missed_session_update'
+                      ? 'bg-amber-600 text-white'
+                      : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
+                  }`}
+                >
+                  Missed Session Update
+                </button>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={chatText}
+                onChange={(e) => setChatText(e.target.value)}
+                placeholder={
+                  isMentor
+                    ? 'Message your mentee, share session recap, or answer questions...'
+                    : 'Message your mentor, ask doubts, or request catch-up notes...'
+                }
+                className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              />
+              <Button
+                type="submit"
+                loading={postMessageMutation.isPending}
+                disabled={!chatText.trim()}
+              >
+                <Send className="h-4 w-4" />
+                Send
+              </Button>
+            </div>
+          </form>
+        )}
+      </Card>
+
       {/* Linked Sessions & Shared Resources */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
@@ -422,11 +648,15 @@ export const MentorshipDetailPage = () => {
               Sessions ({sessions.length})
             </h2>
             <Link to="/sessions" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Manage all
+              {isMentor ? 'Manage all' : 'View history'}
             </Link>
           </div>
           {sessions.length === 0 ? (
-            <p className="text-sm text-[#64748B]">No sessions scheduled yet.</p>
+            <p className="text-sm text-[#64748B]">
+              {isMentor
+                ? 'No sessions scheduled yet.'
+                : 'No sessions scheduled by your mentor yet.'}
+            </p>
           ) : (
             <div className="space-y-3">
               {sessions.map((s) => (
@@ -447,7 +677,7 @@ export const MentorshipDetailPage = () => {
                   <p className="mt-1 text-xs text-[#64748B] tabular-nums">
                     {formatDateTime(s.scheduledDate)} • {s.durationMinutes} min
                   </p>
-                  {s.meetingLink && (
+                  {s.meetingLink && ['Scheduled', 'Rescheduled'].includes(s.status) && (
                     <a
                       href={s.meetingLink}
                       target="_blank"
@@ -465,17 +695,51 @@ export const MentorshipDetailPage = () => {
         </Card>
 
         <Card className="p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <FolderOpen className="h-4.5 w-4.5 text-[#4338CA]" />
-              Shared Resources ({resources.length})
-            </h2>
-            <Link to="/resources" className="text-xs font-medium text-[#4338CA] hover:underline">
-              Share resource
-            </Link>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <FolderOpen className="h-4.5 w-4.5 text-[#4338CA]" />
+                Notes, Videos &amp; Catch-up Resources ({resources.length})
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-slate-400">
+                {isMentor
+                  ? 'Upload notes, slides, or video recordings if a session was missed.'
+                  : 'Notes, slides, and video recordings uploaded by your mentor.'}
+              </p>
+            </div>
+            {isMentor && mentorship.status === 'Active' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  catchupResourceForm.reset({
+                    title: '',
+                    resourceType: 'recording',
+                    sessionId: sessions[0]?._id || '',
+                    isMissedSessionCatchup: true,
+                    url: '',
+                    notesContent: '',
+                    description: '',
+                  });
+                  setResourceFile(null);
+                  setResourceModal(true);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Notes / Video
+              </Button>
+            ) : (
+              <Link to="/resources" className="text-xs font-medium text-[#4338CA] hover:underline">
+                All resources
+              </Link>
+            )}
           </div>
           {resources.length === 0 ? (
-            <p className="text-sm text-[#64748B]">No resources attached to this mentorship yet.</p>
+            <p className="text-sm text-[#64748B]">
+              {isMentor
+                ? 'No notes or video recordings uploaded yet. Use "Add Notes / Video" if your mentee missed a session.'
+                : 'No notes or video recordings uploaded by your mentor yet.'}
+            </p>
           ) : (
             <div className="space-y-3">
               {resources.map((res) => (
@@ -483,19 +747,60 @@ export const MentorshipDetailPage = () => {
                   key={res._id}
                   className="rounded-xl border border-[#E5E7EB] p-3.5 dark:border-slate-800"
                 >
-                  <p className="font-semibold text-[#172033] dark:text-white">{res.title}</p>
-                  <p className="mt-1 text-xs text-[#64748B]">{res.description}</p>
-                  {(res.url || res.fileUrl) && (
-                    <a
-                      href={res.url || res.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#4338CA] hover:underline"
-                    >
-                      Open Material
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="font-semibold text-[#172033] dark:text-white">{res.title}</p>
+                    <Badge variant="neutral" className="capitalize">
+                      {res.resourceType}
+                    </Badge>
+                    {res.isMissedSessionCatchup && (
+                      <Badge variant="amber">Missed Session Catch-up</Badge>
+                    )}
+                  </div>
+                  {res.session && (
+                    <p className="mt-1 text-[11px] font-medium text-[#4338CA] dark:text-indigo-300">
+                      Session: {res.session.title} ({formatDate(res.session.scheduledDate)})
+                    </p>
                   )}
+                  {res.description && (
+                    <p className="mt-1 text-xs text-[#64748B] dark:text-slate-300">
+                      {res.description}
+                    </p>
+                  )}
+                  {res.notesContent && (
+                    <div className="mt-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FC] p-2.5 text-xs whitespace-pre-line text-[#172033] dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                      {res.notesContent}
+                    </div>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {res.url && (
+                      <a
+                        href={res.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4338CA] hover:underline"
+                      >
+                        {['video', 'recording'].includes(res.resourceType) ? (
+                          <Video className="h-3.5 w-3.5" />
+                        ) : (
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        )}
+                        {['video', 'recording'].includes(res.resourceType)
+                          ? 'Watch Video / Recording'
+                          : 'Open Link'}
+                      </a>
+                    )}
+                    {res.fileUrl && (
+                      <a
+                        href={res.fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4338CA] hover:underline"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        {res.fileName || 'Open Uploaded File'}
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -671,6 +976,89 @@ export const MentorshipDetailPage = () => {
             </Button>
             <Button type="submit" loading={reviewMutation.isPending}>
               Submit Review
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={resourceModal}
+        onClose={() => setResourceModal(false)}
+        title="Upload Session Notes or Video"
+        subtitle="Share missed-session catch-up notes, slides, or recording links directly with your mentee."
+      >
+        <form
+          onSubmit={catchupResourceForm.handleSubmit((vals) =>
+            createCatchupResourceMutation.mutate(vals)
+          )}
+          className="space-y-4"
+        >
+          <Input
+            label="Title"
+            required
+            placeholder="e.g. Week 2 Catch-up: React Hooks Recording & Notes"
+            error={catchupResourceForm.formState.errors.title?.message}
+            {...catchupResourceForm.register('title')}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="Material Type" {...catchupResourceForm.register('resourceType')}>
+              <option value="recording">Missed Session Recording</option>
+              <option value="video">Video Tutorial / Loom</option>
+              <option value="notes">Written Session Notes</option>
+              <option value="document">PDF / Slides / Document</option>
+              <option value="link">Reference Link</option>
+            </Select>
+            <Select label="Linked Session (optional)" {...catchupResourceForm.register('sessionId')}>
+              <option value="">General / No specific session</option>
+              {sessions.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.title} ({s.status} • {formatDate(s.scheduledDate)})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded accent-[#4338CA]"
+              {...catchupResourceForm.register('isMissedSessionCatchup')}
+            />
+            Mark as Missed Session Catch-up (notifies mentee immediately)
+          </label>
+
+          <Textarea
+            label="Session Notes / Key Takeaways"
+            rows={4}
+            placeholder="Write summary notes, action items, or topics covered during the missed session..."
+            {...catchupResourceForm.register('notesContent')}
+          />
+
+          <Input
+            label="Video / Recording / Study URL (optional)"
+            placeholder="https://youtube.com/... or https://loom.com/... or Google Drive link"
+            {...catchupResourceForm.register('url')}
+          />
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#172033] dark:text-slate-300">
+              Upload Notes File or Video Clip (optional, up to 25MB)
+            </label>
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,.mp4,.webm,.mov"
+              onChange={(e) => setResourceFile(e.target.files?.[0] || null)}
+              className="block w-full text-xs text-[#64748B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EEF2FF] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#4338CA] hover:file:bg-[#E0E7FF]"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setResourceModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={createCatchupResourceMutation.isPending}>
+              Share with Mentee
             </Button>
           </div>
         </form>
