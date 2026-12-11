@@ -27,6 +27,7 @@ const notificationSchema = new mongoose.Schema(
         'credits_refunded',
         'booking_confirmed',
         'mentorship_message',
+        'direct_message',
         'resource_shared',
         'community_session',
         'community_post',

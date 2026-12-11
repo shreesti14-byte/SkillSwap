@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Calendar, Handshake, Target } from 'lucide-react';
+import { ArrowRight, Calendar, Handshake, MessageSquare, Target } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { mentorshipService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
 import { formatDate, STATUS_COLORS } from '../../utils/constants';
@@ -16,6 +17,7 @@ import { CardSkeleton, EmptyState, ErrorState } from '../../components/common/St
 
 export const MentorshipsPage = () => {
   const { user } = useAuth();
+  const { openChatWithUser } = useChat();
   const [statusFilter, setStatusFilter] = useState('');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -144,19 +146,31 @@ export const MentorshipsPage = () => {
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-4 dark:border-slate-800">
                   <Link
                     to={`/profile/${partner?._id}`}
                     className="text-xs font-medium text-[#64748B] hover:text-[#4338CA]"
                   >
                     View Partner Profile
                   </Link>
-                  <Link to={`/mentorships/${m._id}`}>
-                    <Button size="sm">
-                      Open Workspace
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    {partner?._id && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openChatWithUser(partner._id)}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Chat
+                      </Button>
+                    )}
+                    <Link to={`/mentorships/${m._id}`}>
+                      <Button size="sm">
+                        Open Workspace
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </Card>
               </RevealOnScroll>

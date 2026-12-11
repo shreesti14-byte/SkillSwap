@@ -98,6 +98,21 @@ export const leaderboardService = {
   getLeaderboard: async (params) => (await api.get('/leaderboard', { params })).data,
 };
 
+export const chatService = {
+  getUnreadCount: async () => (await api.get('/chat/unread-count')).data,
+  getContacts: async (search = '') =>
+    (await api.get('/chat/contacts', { params: search ? { search } : {} })).data,
+  getConversations: async () => (await api.get('/chat/conversations')).data,
+  startConversation: async (partnerId) =>
+    (await api.post('/chat/conversations', { partnerId })).data,
+  getMessages: async (conversationId) =>
+    (await api.get(`/chat/conversations/${conversationId}/messages`)).data,
+  sendMessage: async (conversationId, payload) =>
+    (await api.post(`/chat/conversations/${conversationId}/messages`, payload)).data,
+  markRead: async (conversationId) =>
+    (await api.patch(`/chat/conversations/${conversationId}/read`)).data,
+};
+
 export const engagementService = {
   getMyReviews: async () => (await api.get('/reviews/my')).data,
   getReviewsForUser: async (userId) => (await api.get(`/reviews/${userId}`)).data,

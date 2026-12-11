@@ -256,6 +256,15 @@ export const mentorshipMessageSchema = z.object({
   attachmentName: z.string().max(150).optional().default(''),
 });
 
+export const startConversationSchema = z.object({
+  partnerId: z.string().min(1, 'Partner user ID is required'),
+});
+
+export const directMessageSchema = z.object({
+  text: z.string().trim().min(1, 'Message cannot be empty').max(2000),
+  messageType: z.enum(['text', 'doubt', 'session_note']).optional().default('text'),
+});
+
 export const createSessionSchema = z
   .object({
     mentorshipId: z.string().optional().default(''),

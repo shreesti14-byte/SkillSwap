@@ -722,9 +722,14 @@ export const DashboardPage = () => {
                   : 'Chat with mentees, track milestones, and upload missed-session notes or video recordings.'}
               </p>
             </div>
-            <Link to="/mentorships" className="text-xs font-medium text-[#4338CA] hover:underline">
-              All workspaces
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link to="/messages" className="text-xs font-semibold text-[#15803D] hover:underline">
+                Open Chatbox
+              </Link>
+              <Link to="/mentorships" className="text-xs font-medium text-[#4338CA] hover:underline">
+                All workspaces
+              </Link>
+            </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {activeMentorships.slice(0, 3).map((m) => {

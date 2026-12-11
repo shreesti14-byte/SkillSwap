@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   ShieldCheck,
   Sun,
@@ -26,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useChat } from '../context/ChatContext';
 import { useTheme } from '../context/ThemeContext';
 import { engagementService } from '../services/skillSwapService';
 import { Avatar } from '../components/common/Avatar';
@@ -49,6 +51,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/requests', label: 'Requests', icon: GitPullRequest },
       { to: '/mentorships', label: 'My Mentorships', icon: Handshake },
+      { to: '/messages', label: 'Messages', icon: MessageSquare },
       { to: '/sessions', label: 'Sessions', icon: Calendar },
       { to: '/saved-mentors', label: 'Saved Mentors', icon: Bookmark },
       { to: '/resources', label: 'Resources', icon: FolderOpen },
@@ -87,6 +90,7 @@ const ADMIN_NAV_GROUPS = [
 
 export const DashboardLayout = () => {
   const { user, wallet, isAdmin, logout } = useAuth();
+  const { unreadCount: unreadChatCount } = useChat();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
@@ -151,6 +155,11 @@ export const DashboardLayout = () => {
                   {item.to === '/notifications' && unreadCount > 0 && (
                     <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                       {unreadCount}
+                    </span>
+                  )}
+                  {item.to === '/messages' && unreadChatCount > 0 && (
+                    <span className="rounded-full bg-[#15803D] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                      {unreadChatCount}
                     </span>
                   )}
                 </NavLink>
@@ -280,6 +289,22 @@ export const DashboardLayout = () => {
             >
               {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
             </button>
+
+            {!isAdmin && (
+              <Link
+                to="/messages"
+                className="relative rounded-xl p-2 text-[#64748B] hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                aria-label="Messages"
+                title="Mentor-Learner Messages"
+              >
+                <MessageSquare className="h-4.5 w-4.5" />
+                {unreadChatCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#15803D] px-1 text-[10px] font-bold text-white tabular-nums">
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <Link
               to="/notifications"

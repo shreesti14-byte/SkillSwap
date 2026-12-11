@@ -43,6 +43,8 @@ export const MentorHeroHeader = ({
   onToggleSave,
   onOpenMentorshipRequest,
   onOpenExchangeRequest,
+  onOpenChat,
+  chatPending = false,
   onShareProfile,
   onOpenReport,
 }) => {
@@ -231,6 +233,12 @@ export const MentorHeroHeader = ({
                   <Button variant="secondary" onClick={onOpenExchangeRequest}>
                     <ArrowLeftRight className="h-4 w-4" />
                     Send Skill Exchange
+                  </Button>
+                )}
+                {!profile.isDemo && !isAdmin && onOpenChat && (
+                  <Button variant="outline" onClick={onOpenChat} loading={chatPending}>
+                    <MessageSquare className="h-4 w-4" />
+                    Message
                   </Button>
                 )}
                 {isMentorMode && !profile.isDemo && !isAdmin && (

@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   ShieldCheck,
   Sun,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { useTheme } from '../../context/ThemeContext';
 import { engagementService } from '../../services/skillSwapService';
 import { Avatar } from '../common/Avatar';
@@ -28,6 +30,7 @@ import { SkillSwapLogo } from '../brand/SkillSwapLogo';
 
 export const Navbar = () => {
   const { user, wallet, isAuthenticated, isAdmin, logout } = useAuth();
+  const { unreadCount: unreadChatCount } = useChat();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
@@ -90,6 +93,9 @@ export const Navbar = () => {
               <NavLink to="/mentorships" className={navLinkClass}>
                 Mentorships
               </NavLink>
+              <NavLink to="/messages" className={navLinkClass}>
+                Messages
+              </NavLink>
               <NavLink to="/rewards" className={navLinkClass}>
                 Rewards
               </NavLink>
@@ -125,6 +131,20 @@ export const Navbar = () => {
                 >
                   <Wallet className="h-3.5 w-3.5" />
                   <span>{wallet?.balance ?? 0} cr</span>
+                </Link>
+              )}
+              {!isAdmin && (
+                <Link
+                  to="/messages"
+                  className="relative rounded-xl p-2 text-[#64748B] transition-colors hover:bg-[#F8F9FC] hover:text-[#172033] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  aria-label="Messages"
+                >
+                  <MessageSquare className="h-4.5 w-4.5" />
+                  {unreadChatCount > 0 && (
+                    <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#15803D] px-1 text-[10px] font-bold text-white tabular-nums">
+                      {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                    </span>
+                  )}
                 </Link>
               )}
               <Link
@@ -251,6 +271,21 @@ export const Navbar = () => {
                     >
                       <Handshake className="h-4 w-4 text-[#64748B]" />
                       Mentorships
+                    </Link>
+                    <Link
+                      to="/messages"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#172033] hover:bg-[#F8F9FC] dark:text-slate-200 dark:hover:bg-slate-900"
+                    >
+                      <span className="flex items-center gap-2">
+                        <MessageSquare className="h-4 w-4 text-[#64748B]" />
+                        Messages
+                      </span>
+                      {unreadChatCount > 0 && (
+                        <span className="rounded-full bg-[#15803D] px-2 py-0.5 text-xs text-white tabular-nums">
+                          {unreadChatCount}
+                        </span>
+                      )}
                     </Link>
                     <Link
                       to="/wallet"

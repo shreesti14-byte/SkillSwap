@@ -29,6 +29,7 @@ import { MySkillsPage } from '../pages/dashboard/MySkillsPage';
 import { RequestsPage } from '../pages/mentorship/RequestsPage';
 import { MentorshipsPage } from '../pages/mentorship/MentorshipsPage';
 import { MentorshipDetailPage } from '../pages/mentorship/MentorshipDetailPage';
+import { MessagesPage } from '../pages/mentorship/MessagesPage';
 import { SessionsPage } from '../pages/mentorship/SessionsPage';
 import { SavedMentorsPage } from '../pages/mentorship/SavedMentorsPage';
 import { NotificationsPage } from '../pages/mentorship/NotificationsPage';
@@ -83,6 +84,7 @@ export const AppRoutes = () => {
           <Route path="/requests" element={<RequestsPage />} />
           <Route path="/mentorships" element={<MentorshipsPage />} />
           <Route path="/mentorships/:id" element={<MentorshipDetailPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/saved-mentors" element={<SavedMentorsPage />} />
           <Route path="/resources" element={<ResourcesPage />} />

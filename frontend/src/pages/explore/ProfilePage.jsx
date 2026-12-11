@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { useToast } from '../../context/ToastContext';
 import { engagementService, mentorshipService, rewardsService, sessionService, userService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
@@ -60,6 +61,7 @@ const ProfilePageSkeleton = () => (
 export const ProfilePage = () => {
   const { userId } = useParams();
   const { user: currentUser, wallet, skills: viewerSkills = [], isAuthenticated, isAdmin, refreshAuth } = useAuth();
+  const { openChatWithUser, openingChat } = useChat();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -199,6 +201,11 @@ export const ProfilePage = () => {
     saveMutation.mutate();
   };
 
+  const handleOpenDirectChat = () => {
+    if (!requireAuth(`message ${profile?.fullName || 'this member'}`)) return;
+    openChatWithUser(userId);
+  };
+
   const handleShareProfile = async () => {
     const profileUrl = `${window.location.origin}/profile/${userId}`;
     try {
@@ -296,6 +303,8 @@ export const ProfilePage = () => {
         onToggleSave={handleToggleSave}
         onOpenMentorshipRequest={() => handleOpenMentorshipRequest(null)}
         onOpenExchangeRequest={handleOpenExchangeRequest}
+        onOpenChat={handleOpenDirectChat}
+        chatPending={openingChat}
         onShareProfile={handleShareProfile}
         onOpenReport={() => setReportOpen(true)}
       />
