@@ -118,7 +118,7 @@ export const ChatboxWidget = () => {
 
           {/* Body: Active Thread OR Conversation / Contact List */}
           {activeConversationId ? (
-            <div className="min-h-0 flex-1">
+            <div className="flex min-h-0 flex-1 flex-col">
               <ChatThreadView
                 conversationId={activeConversationId}
                 compact

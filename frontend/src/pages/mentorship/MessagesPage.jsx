@@ -116,7 +116,7 @@ export const MessagesPage = () => {
       />
 
       <Card className="overflow-hidden">
-        <div className="grid h-[640px] max-h-[75vh] min-h-[480px] lg:grid-cols-12">
+        <div className="grid h-[calc(100vh-16rem)] min-h-[480px] max-h-[680px] lg:grid-cols-12">
           {/* Left Sidebar: Conversations / Contacts */}
           <div
             className={`flex min-h-0 flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900 lg:col-span-4 ${

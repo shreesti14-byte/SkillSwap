@@ -178,7 +178,7 @@ export const DashboardLayout = () => {
   return (
     <div className="flex min-h-screen bg-[#F8F9FC] dark:bg-slate-950">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900 lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="flex h-16 items-center border-b border-[#E5E7EB] px-5 dark:border-slate-800">
           <Link to={homeRoute} className="focus-visible:outline-none">
             <SkillSwapLogo size="sm" />
@@ -331,7 +331,7 @@ export const DashboardLayout = () => {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pb-20 lg:px-8">
           <div key={location.pathname} className="animate-page-enter mx-auto max-w-6xl">
             <Outlet />
           </div>

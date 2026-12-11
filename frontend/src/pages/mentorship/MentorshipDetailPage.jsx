@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -22,6 +22,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { useToast } from '../../context/ToastContext';
 import {
   engagementService,
@@ -75,8 +76,10 @@ const catchupResourceSchema = z.object({
 export const MentorshipDetailPage = () => {
   const { id } = useParams();
   const { user, wallet, refreshAuth } = useAuth();
+  const { openChatWithUser } = useChat();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const threadBottomRef = useRef(null);
 
   const [sessionModal, setSessionModal] = useState(false);
   const [menteeBookModal, setMenteeBookModal] = useState(false);
@@ -280,6 +283,13 @@ export const MentorshipDetailPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const messageCount = data?.mentorship?.messages?.length || 0;
+  useEffect(() => {
+    if (messageCount > 0) {
+      threadBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [messageCount]);
+
   if (isLoading) return <CardSkeleton count={3} />;
   if (isError || !data?.mentorship) {
     return <ErrorState description={getErrorMessage(error)} onRetry={refetch} />;
@@ -327,10 +337,10 @@ export const MentorshipDetailPage = () => {
         <div className="p-6">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
             <div className="flex items-start gap-4">
-              <div className="-mt-12 rounded-full bg-white p-1 shadow-md dark:bg-slate-900">
+              <div className="relative z-10 -mt-12 shrink-0 rounded-full bg-white p-1 shadow-md dark:bg-slate-900">
                 <Avatar src={partner?.profileImage} name={partner?.fullName} size="lg" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-xl font-bold text-[#172033] dark:text-white sm:text-2xl">
                     {displaySkillName} Mentorship
@@ -360,7 +370,7 @@ export const MentorshipDetailPage = () => {
               </div>
             </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2 md:max-w-sm md:justify-end">
             {mentorship.status === 'Active' && (
               <>
                 {isMentor && (
@@ -426,242 +436,261 @@ export const MentorshipDetailPage = () => {
         </div>
       </Card>
 
-      {/* Learning Goals & Milestones */}
-      <Card className="p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <Target className="h-4.5 w-4.5 text-[#15803D]" />
-              Learning Goals &amp; Milestones
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Break your learning objective into trackable milestones.
-            </p>
+      {/* Interaction Chat & Learning Goals (Balanced 2-Column Workspace) */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Mentor & Mentee Interaction Thread */}
+        <Card className="flex flex-col p-6 lg:col-span-7">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <MessageSquare className="h-4.5 w-4.5 text-[#4338CA]" />
+                Mentor &amp; Mentee Interaction Thread ({messages.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
+                Direct workspace chat between {mentorship.mentor?.fullName} (Mentor) and{' '}
+                {mentorship.learner?.fullName} (Mentee).
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {partner?._id && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openChatWithUser(partner._id)}
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Open Chatbox
+                </Button>
+              )}
+              <Badge variant="indigo">Direct Workspace Chat</Badge>
+            </div>
           </div>
-          {mentorship.status === 'Active' && (
-            <Button size="sm" variant="outline" onClick={() => setGoalModal(true)}>
-              <Plus className="h-4 w-4" />
-              Add Goal
-            </Button>
-          )}
-        </div>
 
-        {goals.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F8F9FC] px-6 py-10 text-center dark:border-slate-700 dark:bg-slate-800/30">
-            <LearningProgressIllustration className="mb-3" />
-            <h3 className="text-base font-semibold text-[#172033] dark:text-white">
-              No learning goals added yet
-            </h3>
-            <p className="mt-1 max-w-md text-sm text-[#64748B] dark:text-slate-400">
-              Create a learning goal with milestones to measure progress together.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {goals.map((goal) => (
-              <div
-                key={goal._id}
-                className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-[#172033] dark:text-white">{goal.title}</h3>
-                      <Badge
-                        variant={goal.progress === 100 ? 'emerald' : 'indigo'}
-                        className="tabular-nums"
-                      >
-                        {goal.progress}% complete
-                      </Badge>
-                    </div>
-                    {goal.description && (
-                      <p className="mt-1 text-xs text-[#64748B]">{goal.description}</p>
-                    )}
-                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-[#4338CA] transition-all"
-                        style={{ width: `${goal.progress}%` }}
-                      />
+          <div className="flex-1 min-h-[260px] max-h-[340px] space-y-3 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 dark:border-slate-800 dark:bg-slate-900/50">
+            {messages.length === 0 ? (
+              <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+                <MessageSquare className="h-7 w-7 text-[#4338CA]/60" />
+                <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
+                  No messages yet. Say hello to start interacting with {partner?.fullName}!
+                </p>
+              </div>
+            ) : (
+              messages.map((msg) => {
+                const isMine = String(msg.sender?._id || msg.sender) === String(user?._id);
+                const isMissedUpdate = msg.messageType === 'missed_session_update';
+                return (
+                  <div
+                    key={msg._id}
+                    className={`flex items-end gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
+                  >
+                    <Avatar src={msg.sender?.profileImage} name={msg.sender?.fullName} size="sm" />
+                    <div
+                      className={`max-w-[82%] rounded-2xl border px-3.5 py-2.5 text-left ${
+                        isMissedUpdate
+                          ? 'border-amber-200 bg-amber-50/90 dark:border-amber-900/60 dark:bg-amber-950/40'
+                          : isMine
+                          ? 'rounded-br-sm border-[#C7D2FE] bg-[#EEF2FF] dark:border-indigo-800/60 dark:bg-indigo-950/60'
+                          : 'rounded-bl-sm border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="font-semibold text-[#172033] dark:text-white">
+                          {msg.sender?.fullName}
+                        </span>
+                        <Badge
+                          variant={msg.senderRole === 'mentor' ? 'indigo' : 'emerald'}
+                          className="px-1.5 py-0 text-[10px]"
+                        >
+                          {msg.senderRole === 'mentor' ? 'Mentor' : 'Mentee'}
+                        </Badge>
+                        {isMissedUpdate && (
+                          <Badge variant="amber" className="px-1.5 py-0 text-[10px]">
+                            Missed Session Update
+                          </Badge>
+                        )}
+                        <span className="text-[#64748B] tabular-nums dark:text-slate-400">
+                          {formatDateTime(msg.createdAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-line text-sm text-[#172033] dark:text-slate-200">
+                        {msg.message}
+                      </p>
                     </div>
                   </div>
-                  {goal.user === user?._id && (
-                    <button
-                      type="button"
-                      onClick={() => deleteGoalMutation.mutate(goal._id)}
-                      className="rounded-lg p-1.5 text-[#64748B] hover:text-rose-600 cursor-pointer"
-                      aria-label="Delete goal"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="mt-3 space-y-1.5">
-                  {goal.milestones.map((m) => (
-                    <button
-                      key={m._id}
-                      type="button"
-                      disabled={goal.user !== user?._id}
-                      onClick={() =>
-                        toggleMilestoneMutation.mutate({ goalId: goal._id, milestoneId: m._id })
-                      }
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#F8F9FC] dark:hover:bg-slate-800/50 disabled:cursor-default cursor-pointer"
-                    >
-                      {m.isCompleted ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
-                      ) : (
-                        <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
-                      )}
-                      <span
-                        className={
-                          m.isCompleted
-                            ? 'text-[#64748B] line-through'
-                            : 'text-[#172033] dark:text-slate-200'
-                        }
-                      >
-                        {m.title}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+                );
+              })
+            )}
+            <div ref={threadBottomRef} />
           </div>
-        )}
-      </Card>
 
-      {/* Mentor & Mentee Interaction Thread */}
-      <Card className="p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
-              <MessageSquare className="h-4.5 w-4.5 text-[#4338CA]" />
-              Mentor &amp; Mentee Interaction Thread ({messages.length})
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">
-              Direct workspace communication between {mentorship.mentor?.fullName} (Mentor) and{' '}
-              {mentorship.learner?.fullName} (Mentee) — ask doubts, share updates, or coordinate missed sessions.
-            </p>
-          </div>
-          <Badge variant="indigo">Direct Workspace Chat</Badge>
-        </div>
-
-        <div className="max-h-80 space-y-3 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#F8F9FC] p-4 dark:border-slate-800 dark:bg-slate-900/50">
-          {messages.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[#64748B] dark:text-slate-400">
-              No messages yet. Say hello to start interacting with {partner?.fullName}!
-            </p>
-          ) : (
-            messages.map((msg) => {
-              const isMine = String(msg.sender?._id || msg.sender) === String(user?._id);
-              const isMissedUpdate = msg.messageType === 'missed_session_update';
-              return (
-                <div
-                  key={msg._id}
-                  className={`flex gap-3 ${isMine ? 'flex-row-reverse text-right' : ''}`}
-                >
-                  <Avatar src={msg.sender?.profileImage} name={msg.sender?.fullName} size="sm" />
-                  <div
-                    className={`max-w-[78%] rounded-2xl border px-4 py-2.5 text-left ${
-                      isMissedUpdate
-                        ? 'border-amber-200 bg-amber-50/90 dark:border-amber-900/60 dark:bg-amber-950/40'
-                        : isMine
-                        ? 'border-[#C7D2FE] bg-[#EEF2FF] dark:border-indigo-800/60 dark:bg-indigo-950/60'
-                        : 'border-[#E5E7EB] bg-white dark:border-slate-800 dark:bg-slate-900'
+          {(isMentor || isLearner) && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!chatText.trim()) return;
+                postMessageMutation.mutate({
+                  message: chatText.trim(),
+                  messageType: chatType,
+                });
+              }}
+              className="mt-4 space-y-2.5"
+            >
+              {isMentor && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-[#64748B]">Tag:</span>
+                  <button
+                    type="button"
+                    onClick={() => setChatType('message')}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
+                      chatType === 'message'
+                        ? 'bg-[#4338CA] text-white'
+                        : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="font-semibold text-[#172033] dark:text-white">
-                        {msg.sender?.fullName}
-                      </span>
-                      <Badge
-                        variant={msg.senderRole === 'mentor' ? 'indigo' : 'emerald'}
-                        className="px-1.5 py-0 text-[10px]"
-                      >
-                        {msg.senderRole === 'mentor' ? 'Mentor' : 'Mentee'}
-                      </Badge>
-                      {isMissedUpdate && (
-                        <Badge variant="amber" className="px-1.5 py-0 text-[10px]">
-                          Missed Session Update
+                    General Message
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChatType('missed_session_update')}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
+                      chatType === 'missed_session_update'
+                        ? 'bg-amber-600 text-white'
+                        : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
+                    }`}
+                  >
+                    Missed Session Update
+                  </button>
+                </div>
+              )}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={chatText}
+                  onChange={(e) => setChatText(e.target.value)}
+                  placeholder={
+                    isMentor
+                      ? 'Message your mentee, share session recap, or answer questions...'
+                      : 'Message your mentor, ask doubts, or request catch-up notes...'
+                  }
+                  className="min-w-0 flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+                <Button
+                  type="submit"
+                  loading={postMessageMutation.isPending}
+                  disabled={!chatText.trim()}
+                >
+                  <Send className="h-4 w-4" />
+                  Send
+                </Button>
+              </div>
+            </form>
+          )}
+        </Card>
+
+        {/* Learning Goals & Milestones */}
+        <Card className="flex flex-col p-6 lg:col-span-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#172033] dark:text-white">
+                <Target className="h-4.5 w-4.5 text-[#15803D]" />
+                Learning Goals &amp; Milestones
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                Break your learning objective into trackable milestones.
+              </p>
+            </div>
+            {mentorship.status === 'Active' && (
+              <Button size="sm" variant="outline" onClick={() => setGoalModal(true)}>
+                <Plus className="h-4 w-4" />
+                Add Goal
+              </Button>
+            )}
+          </div>
+
+          {goals.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F8F9FC] px-5 py-6 text-center dark:border-slate-700 dark:bg-slate-800/30">
+              <LearningProgressIllustration className="mb-2 h-24 w-auto" />
+              <h3 className="text-sm font-semibold text-[#172033] dark:text-white">
+                No learning goals added yet
+              </h3>
+              <p className="mt-1 max-w-xs text-xs text-[#64748B] dark:text-slate-400">
+                Create a learning goal with milestones to measure progress together.
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[400px] space-y-4 overflow-y-auto pr-1">
+              {goals.map((goal) => (
+                <div
+                  key={goal._id}
+                  className="rounded-xl border border-[#E5E7EB] p-4 dark:border-slate-800"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-[#172033] dark:text-white">{goal.title}</h3>
+                        <Badge
+                          variant={goal.progress === 100 ? 'emerald' : 'indigo'}
+                          className="tabular-nums"
+                        >
+                          {goal.progress}% complete
                         </Badge>
+                      </div>
+                      {goal.description && (
+                        <p className="mt-1 text-xs text-[#64748B]">{goal.description}</p>
                       )}
-                      <span className="text-[#64748B] tabular-nums dark:text-slate-400">
-                        {formatDateTime(msg.createdAt)}
-                      </span>
+                      <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#EEF2FF] dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-[#4338CA] transition-all"
+                          style={{ width: `${goal.progress}%` }}
+                        />
+                      </div>
                     </div>
-                    <p className="mt-1 whitespace-pre-line text-sm text-[#172033] dark:text-slate-200">
-                      {msg.message}
-                    </p>
+                    {goal.user === user?._id && (
+                      <button
+                        type="button"
+                        onClick={() => deleteGoalMutation.mutate(goal._id)}
+                        className="rounded-lg p-1.5 text-[#64748B] hover:text-rose-600 cursor-pointer"
+                        aria-label="Delete goal"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-1.5">
+                    {goal.milestones.map((m) => (
+                      <button
+                        key={m._id}
+                        type="button"
+                        disabled={goal.user !== user?._id}
+                        onClick={() =>
+                          toggleMilestoneMutation.mutate({ goalId: goal._id, milestoneId: m._id })
+                        }
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#F8F9FC] dark:hover:bg-slate-800/50 disabled:cursor-default cursor-pointer"
+                      >
+                        {m.isCompleted ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
+                        ) : (
+                          <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+                        )}
+                        <span
+                          className={
+                            m.isCompleted
+                              ? 'text-[#64748B] line-through'
+                              : 'text-[#172033] dark:text-slate-200'
+                          }
+                        >
+                          {m.title}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-
-        {(isMentor || isLearner) && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!chatText.trim()) return;
-              postMessageMutation.mutate({
-                message: chatText.trim(),
-                messageType: chatType,
-              });
-            }}
-            className="mt-4 space-y-2.5"
-          >
-            {isMentor && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-[#64748B]">Tag:</span>
-                <button
-                  type="button"
-                  onClick={() => setChatType('message')}
-                  className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
-                    chatType === 'message'
-                      ? 'bg-[#4338CA] text-white'
-                      : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
-                  }`}
-                >
-                  General Message
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChatType('missed_session_update')}
-                  className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium ${
-                    chatType === 'missed_session_update'
-                      ? 'bg-amber-600 text-white'
-                      : 'border border-[#E5E7EB] text-[#64748B] dark:border-slate-700'
-                  }`}
-                >
-                  Missed Session Update
-                </button>
-              </div>
-            )}
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={chatText}
-                onChange={(e) => setChatText(e.target.value)}
-                placeholder={
-                  isMentor
-                    ? 'Message your mentee, share session recap, or answer questions...'
-                    : 'Message your mentor, ask doubts, or request catch-up notes...'
-                }
-                className="flex-1 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#172033] focus:border-[#4338CA] focus:outline-none focus:ring-2 focus:ring-[#4338CA]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-              <Button
-                type="submit"
-                loading={postMessageMutation.isPending}
-                disabled={!chatText.trim()}
-              >
-                <Send className="h-4 w-4" />
-                Send
-              </Button>
+              ))}
             </div>
-          </form>
-        )}
-      </Card>
+          )}
+        </Card>
+      </div>
 
       {/* Linked Sessions & Shared Resources */}
       <div className="grid gap-6 lg:grid-cols-2">
