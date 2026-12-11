@@ -11,6 +11,7 @@ import {
   Globe,
   Linkedin,
   MapPin,
+  MessageSquare,
   Send,
   Share2,
   Sparkles,
@@ -35,6 +36,8 @@ export const MentorHeroHeader = ({
   isAdmin = false,
   isMentorMode,
   canRequestMentorship,
+  activeMentorship = null,
+  pendingRequest = null,
   isSaved,
   savePending,
   onToggleSave,
@@ -184,13 +187,34 @@ export const MentorHeroHeader = ({
               </Link>
             ) : (
               <>
-                {canRequestMentorship && (
-                  <Button onClick={onOpenMentorshipRequest} className="shadow-sm">
-                    <Send className="h-4 w-4" />
-                    Request Mentorship
-                  </Button>
+                {activeMentorship ? (
+                  <>
+                    <Link to={`/mentorships/${activeMentorship._id}`}>
+                      <Button className="shadow-sm">
+                        <MessageSquare className="h-4 w-4" />
+                        Open Mentorship Workspace
+                      </Button>
+                    </Link>
+                    <a href="#availability">
+                      <Button variant="secondary">Book Session Slot</Button>
+                    </a>
+                  </>
+                ) : pendingRequest ? (
+                  <Link to="/requests">
+                    <Button variant="secondary">
+                      <Clock className="h-4 w-4" />
+                      Request Pending Approval
+                    </Button>
+                  </Link>
+                ) : (
+                  canRequestMentorship && (
+                    <Button onClick={onOpenMentorshipRequest} className="shadow-sm">
+                      <Send className="h-4 w-4" />
+                      Request Mentorship
+                    </Button>
+                  )
                 )}
-                {canRequestMentorship && (
+                {!activeMentorship && !pendingRequest && canRequestMentorship && (
                   <Button variant="secondary" onClick={onOpenExchangeRequest}>
                     <ArrowLeftRight className="h-4 w-4" />
                     Send Skill Exchange

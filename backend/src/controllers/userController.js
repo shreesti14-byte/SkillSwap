@@ -214,6 +214,8 @@ export const getUserById = asyncHandler(async (req, res) => {
     activeRequestSlots,
     evalResult,
     completedViewerMentorships,
+    activeMentorship,
+    pendingRequest,
   ] = await Promise.all([
     Skill.find({ user: id }).populate('category', 'name slug icon').lean(),
     Review.find({ mentor: id })
@@ -246,6 +248,18 @@ export const getUserById = asyncHandler(async (req, res) => {
           .sort({ completedAt: -1 })
           .lean()
       : Promise.resolve([]),
+    req.user && String(req.user._id) !== String(id)
+      ? Mentorship.findOne({ mentor: id, learner: req.user._id, status: 'Active' })
+          .select('_id skillName startedAt learningObjective')
+          .sort({ createdAt: -1 })
+          .lean()
+      : Promise.resolve(null),
+    req.user && String(req.user._id) !== String(id)
+      ? MentorshipRequest.findOne({ receiver: id, sender: req.user._id, status: 'Pending' })
+          .select('_id skillName createdAt preferredDate preferredSlot')
+          .sort({ createdAt: -1 })
+          .lean()
+      : Promise.resolve(null),
   ]);
 
   const ratingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -275,8 +289,8 @@ export const getUserById = asyncHandler(async (req, res) => {
     const d = new Date(s.scheduledDate);
     if (!Number.isNaN(d.getTime())) {
       const dateStr = d.toISOString().slice(0, 10);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
       bookedSlots.push({
         date: dateStr,
         slot: `${hh}:${mm}`,
@@ -311,6 +325,8 @@ export const getUserById = asyncHandler(async (req, res) => {
       bookedSlots,
       openSessions,
       eligibleReviewMentorship,
+      activeMentorship,
+      pendingRequest,
       levelInfo,
       unlockedAchievements: evalResult.achievements.filter((a) => a.isUnlocked),
       stats: {

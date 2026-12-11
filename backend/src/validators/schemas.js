@@ -185,22 +185,36 @@ export const categorySchema = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
-export const createRequestSchema = z.object({
-  receiverId: z.string().min(1, 'Mentor ID is required'),
-  skillId: z.string().min(1, 'Skill ID is required'),
-  requestType: z.enum(['mentorship', 'skill_exchange']).optional().default('mentorship'),
-  offeredSkillId: z.string().optional().nullable(),
-  offeredSkillName: z.string().max(120).optional().default(''),
-  preferredDate: z.string().max(40).optional().default(''),
-  preferredSlot: z.string().max(80).optional().default(''),
-  durationMinutes: z.coerce.number().min(15).max(240).optional().default(60),
-  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat', '']).optional().default('Online Video'),
-  learningObjective: z
-    .string()
-    .min(10, 'Learning objective must be at least 10 characters')
-    .max(500),
-  message: z.string().min(10, 'Personal message must be at least 10 characters').max(1000),
-  preferredSchedule: z.string().max(200).optional().default(''),
+export const createRequestSchema = z
+  .object({
+    receiverId: z.string().min(1, 'Mentor ID is required'),
+    skillId: z.string().optional().default(''),
+    skillName: z.string().max(120).optional().default(''),
+    requestType: z.enum(['mentorship', 'skill_exchange']).optional().default('mentorship'),
+    offeredSkillId: z.string().optional().nullable(),
+    offeredSkillName: z.string().max(120).optional().default(''),
+    preferredDate: z.string().max(40).optional().default(''),
+    preferredSlot: z.string().max(80).optional().default(''),
+    durationMinutes: z.coerce.number().min(15).max(240).optional().default(60),
+    meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat', '']).optional().default('Online Video'),
+    learningObjective: z
+      .string()
+      .min(10, 'Learning objective must be at least 10 characters')
+      .max(500),
+    message: z.string().min(10, 'Personal message must be at least 10 characters').max(1000),
+    preferredSchedule: z.string().max(200).optional().default(''),
+  })
+  .refine((data) => Boolean(data.skillId?.trim() || data.skillName?.trim()), {
+    message: 'Please select or enter a skill/topic you want to learn',
+  });
+
+export const bookMentorshipSlotSchema = z.object({
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select a valid date (YYYY-MM-DD)'),
+  preferredSlot: z.string().regex(/^\d{2}:\d{2}$/, 'Select a valid time slot (HH:MM)'),
+  durationMinutes: z.coerce.number().min(15).max(240).default(60),
+  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).optional().default('Online Video'),
+  title: z.string().max(140).optional().default(''),
+  agenda: z.string().max(1000).optional().default(''),
 });
 
 export const respondRequestSchema = z.object({

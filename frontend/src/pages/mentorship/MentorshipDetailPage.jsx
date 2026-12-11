@@ -40,6 +40,7 @@ import { Input, Select, Textarea } from '../../components/common/FormControls';
 import { Modal } from '../../components/common/Modal';
 import { CardSkeleton, ErrorState, StarRating } from '../../components/common/States';
 import { LearningProgressIllustration } from '../../components/brand/Illustrations';
+import { MentorAvailabilityBooking } from '../../components/profile/MentorAvailabilityBooking';
 
 const sessionSchema = z.object({
   title: z.string().min(3, 'Session title is required').max(140),
@@ -78,6 +79,7 @@ export const MentorshipDetailPage = () => {
   const queryClient = useQueryClient();
 
   const [sessionModal, setSessionModal] = useState(false);
+  const [menteeBookModal, setMenteeBookModal] = useState(false);
   const [goalModal, setGoalModal] = useState(false);
   const [reviewModal, setReviewModal] = useState(false);
   const [resourceModal, setResourceModal] = useState(false);
@@ -268,6 +270,16 @@ export const MentorshipDetailPage = () => {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const menteeBookSlotMutation = useMutation({
+    mutationFn: (payload) => mentorshipService.bookSlot(id, payload),
+    onSuccess: async (res) => {
+      await invalidate();
+      toast.success(res.message || 'Session booked with your mentor!');
+      setMenteeBookModal(false);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   if (isLoading) return <CardSkeleton count={3} />;
   if (isError || !data?.mentorship) {
     return <ErrorState description={getErrorMessage(error)} onRetry={refetch} />;
@@ -349,6 +361,12 @@ export const MentorshipDetailPage = () => {
                   <Button size="sm" onClick={() => setSessionModal(true)}>
                     <Calendar className="h-4 w-4" />
                     Schedule Session
+                  </Button>
+                )}
+                {isLearner && (
+                  <Button size="sm" onClick={() => setMenteeBookModal(true)}>
+                    <Calendar className="h-4 w-4" />
+                    Book Session Slot
                   </Button>
                 )}
                 {isMentor && (
@@ -1062,6 +1080,28 @@ export const MentorshipDetailPage = () => {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={menteeBookModal}
+        onClose={() => setMenteeBookModal(false)}
+        title={`Book a Session with ${mentorship.mentor?.fullName}`}
+        subtitle="Pick one of your mentor's open date & time slots to book a 1:1 session."
+      >
+        <MentorAvailabilityBooking
+          profile={{
+            ...(mentorship.mentor || {}),
+            bookedSlots: mentorship.mentorBookedSlots || [],
+          }}
+          isOwnProfile={false}
+          canRequestMentorship
+          activeMentorship={mentorship}
+          creditBalance={wallet?.balance ?? 0}
+          cost30={cost30}
+          cost60={cost60}
+          bookingLoading={menteeBookSlotMutation.isPending}
+          onDirectBookSlot={(slotConfig) => menteeBookSlotMutation.mutate(slotConfig)}
+        />
       </Modal>
 
       <ConfirmDialog

@@ -105,7 +105,7 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'You do not have access to this mentorship.');
   }
 
-  const [sessions, goals, resources, review, messages] = await Promise.all([
+  const [sessions, goals, resources, review, messages, mentorUpcomingSessions] = await Promise.all([
     Session.find({ mentorship: id }).sort({ scheduledDate: 1 }).lean(),
     LearningGoal.find({ mentorship: id }).sort({ createdAt: -1 }).lean(),
     Resource.find({ mentorship: id })
@@ -120,7 +120,23 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
       .populate('sender', 'fullName profileImage headline')
       .sort({ createdAt: 1 })
       .lean(),
+    Session.find({
+      mentor: mentorship.mentor?._id || mentorship.mentor,
+      status: { $in: ['Scheduled', 'Rescheduled'] },
+      scheduledDate: { $gte: new Date(Date.now() - 86400000) },
+    })
+      .select('scheduledDate durationMinutes')
+      .lean(),
   ]);
+
+  const mentorBookedSlots = mentorUpcomingSessions.map((s) => {
+    const d = new Date(s.scheduledDate);
+    return {
+      date: d.toISOString().slice(0, 10),
+      slot: `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`,
+      durationMinutes: s.durationMinutes || 60,
+    };
+  });
 
   res.json({
     success: true,
@@ -131,7 +147,138 @@ export const getMentorshipById = asyncHandler(async (req, res) => {
       resources,
       review,
       messages,
+      mentorBookedSlots,
     },
+  });
+});
+
+export const bookMentorshipSlot = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const {
+    preferredDate,
+    preferredSlot,
+    durationMinutes = 60,
+    meetingMode = 'Online Video',
+    title = '',
+    agenda = '',
+  } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid mentorship ID.');
+  }
+
+  const mentorship = await Mentorship.findById(id)
+    .populate('mentor', 'fullName')
+    .populate('learner', 'fullName');
+  if (!mentorship) {
+    throw new ApiError(404, 'Mentorship not found.');
+  }
+
+  if (mentorship.status !== 'Active') {
+    throw new ApiError(400, 'You can only book sessions inside an active accepted mentorship.');
+  }
+
+  if (String(mentorship.learner?._id || mentorship.learner) !== String(req.user._id)) {
+    throw new ApiError(403, 'Only the accepted mentee can book a session slot here.');
+  }
+
+  const scheduledDate = new Date(`${preferredDate}T${preferredSlot}:00.000Z`);
+  if (Number.isNaN(scheduledDate.getTime())) {
+    throw new ApiError(400, 'Invalid date or time slot.');
+  }
+  if (scheduledDate.getTime() < Date.now() - 5 * 60 * 1000) {
+    throw new ApiError(400, 'Please pick a future date and time slot.');
+  }
+
+  const dayStart = new Date(`${preferredDate}T00:00:00.000Z`);
+  const dayEnd = new Date(`${preferredDate}T23:59:59.999Z`);
+  const daySessions = await Session.find({
+    mentor: mentorship.mentor._id,
+    status: { $in: ['Scheduled', 'Rescheduled'] },
+    scheduledDate: { $gte: dayStart, $lte: dayEnd },
+  }).lean();
+
+  const hasConflict = daySessions.some((s) => {
+    const d = new Date(s.scheduledDate);
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${hh}:${mm}` === preferredSlot;
+  });
+
+  if (hasConflict) {
+    throw new ApiError(409, 'This mentor slot was just booked. Please pick another time slot.');
+  }
+
+  const creditCost = await getSessionCreditCost(durationMinutes);
+  const resolvedTitle =
+    title.trim() || `${mentorship.skillName || 'Mentorship'} 1:1 Session`;
+  const generatedLink =
+    meetingMode === 'Online Video'
+      ? `https://meet.jit.si/skillswap-${(mentorship.skillName || 'session')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 20)}-${Math.random().toString(36).slice(2, 8)}`
+      : '';
+
+  const session = await Session.create({
+    mentorship: mentorship._id,
+    mentor: mentorship.mentor._id,
+    learner: req.user._id,
+    isOpenSlot: false,
+    skillName: mentorship.skillName || '',
+    scheduledBy: req.user._id,
+    title: resolvedTitle,
+    agenda: agenda.trim(),
+    scheduledDate,
+    durationMinutes: Number(durationMinutes) || 60,
+    meetingMode,
+    meetingLink: generatedLink,
+    status: 'Scheduled',
+    creditCost,
+    paymentStatus: creditCost > 0 ? 'paid' : 'free',
+    paidBy: creditCost > 0 ? req.user._id : null,
+  });
+
+  if (creditCost > 0) {
+    try {
+      await spendCredits({
+        userId: req.user._id,
+        amount: creditCost,
+        type: 'SESSION_BOOKING',
+        description: `Booked ${durationMinutes}-min session "${resolvedTitle}" with ${mentorship.mentor.fullName}`,
+        relatedEntityId: session._id,
+        relatedEntityType: 'Session',
+        idempotencyKey: `SESSION_BOOKING:${session._id}`,
+        isLearningSpend: true,
+      });
+    } catch (err) {
+      await Session.findByIdAndDelete(session._id);
+      throw err;
+    }
+  }
+
+  await createNotification({
+    recipient: mentorship.mentor._id,
+    sender: req.user._id,
+    type: 'session_scheduled',
+    title: 'Mentee Booked a 1:1 Session',
+    message: `${req.user.fullName} booked "${resolvedTitle}" on ${preferredDate} at ${preferredSlot} (${durationMinutes} min).`,
+    link: '/sessions',
+  });
+
+  const populated = await Session.findById(session._id)
+    .populate('mentor', 'fullName profileImage headline levelName')
+    .populate('learner', 'fullName profileImage headline levelName')
+    .populate('mentorship', 'skillName status');
+
+  res.status(201).json({
+    success: true,
+    message:
+      creditCost > 0
+        ? `Session booked! ${creditCost} SkillSwap Credits placed in escrow.`
+        : 'Session booked with your mentor!',
+    session: populated,
   });
 });
 

@@ -13,40 +13,52 @@ import { Button } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal } from '../common/Modal';
 
-const mentorshipRequestSchema = z.object({
-  skillId: z.string().min(1, 'Please select a skill you want to learn'),
-  learningObjective: z
-    .string()
-    .min(10, 'Describe your learning goal (at least 10 characters)')
-    .max(500),
-  message: z
-    .string()
-    .min(10, 'Write a personal intro (at least 10 characters)')
-    .max(1000),
-  preferredDate: z.string().optional().default(''),
-  preferredSlot: z.string().optional().default(''),
-  durationMinutes: z.coerce.number().min(15).max(240).default(60),
-  meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).default('Online Video'),
-  preferredSchedule: z.string().max(200).optional().default(''),
-});
+const mentorshipRequestSchema = z
+  .object({
+    skillId: z.string().optional().default(''),
+    skillName: z.string().max(120).optional().default(''),
+    learningObjective: z
+      .string()
+      .min(10, 'Describe your learning goal (at least 10 characters)')
+      .max(500),
+    message: z
+      .string()
+      .min(10, 'Write a personal intro (at least 10 characters)')
+      .max(1000),
+    preferredDate: z.string().optional().default(''),
+    preferredSlot: z.string().optional().default(''),
+    durationMinutes: z.coerce.number().min(15).max(240).default(60),
+    meetingMode: z.enum(['Online Video', 'In-Person', 'Async / Chat']).default('Online Video'),
+    preferredSchedule: z.string().max(200).optional().default(''),
+  })
+  .refine((data) => Boolean(data.skillId?.trim() || data.skillName?.trim()), {
+    message: 'Please select or enter a skill/topic you want to learn',
+    path: ['skillName'],
+  });
 
-const exchangeRequestSchema = z.object({
-  skillId: z.string().min(1, 'Select the skill you want to learn'),
-  offeredSkillId: z.string().optional().default(''),
-  offeredSkillName: z
-    .string()
-    .min(2, 'Specify a skill you can teach in exchange')
-    .max(120),
-  learningObjective: z
-    .string()
-    .min(10, 'Describe your exchange goal (at least 10 characters)')
-    .max(500),
-  message: z
-    .string()
-    .min(10, 'Introduce yourself and what you can teach (at least 10 characters)')
-    .max(1000),
-  preferredSchedule: z.string().max(200).optional().default(''),
-});
+const exchangeRequestSchema = z
+  .object({
+    skillId: z.string().optional().default(''),
+    skillName: z.string().max(120).optional().default(''),
+    offeredSkillId: z.string().optional().default(''),
+    offeredSkillName: z
+      .string()
+      .min(2, 'Specify a skill you can teach in exchange')
+      .max(120),
+    learningObjective: z
+      .string()
+      .min(10, 'Describe your exchange goal (at least 10 characters)')
+      .max(500),
+    message: z
+      .string()
+      .min(10, 'Introduce yourself and what you can teach (at least 10 characters)')
+      .max(1000),
+    preferredSchedule: z.string().max(200).optional().default(''),
+  })
+  .refine((data) => Boolean(data.skillId?.trim() || data.skillName?.trim()), {
+    message: 'Please select or enter a skill/topic you want to learn',
+    path: ['skillName'],
+  });
 
 const reportSchema = z.object({
   reason: z.enum([
@@ -87,6 +99,7 @@ export const MentorRequestModals = ({
     resolver: zodResolver(mentorshipRequestSchema),
     defaultValues: {
       skillId: skillsTaught[0]?._id || '',
+      skillName: skillsTaught.length === 0 ? profile?.headline || '1:1 Mentorship' : '',
       learningObjective: '',
       message: '',
       preferredDate: '',
@@ -101,6 +114,10 @@ export const MentorRequestModals = ({
     if (requestOpen) {
       requestForm.reset({
         skillId: skillsTaught[0]?._id || '',
+        skillName:
+          skillsTaught.length === 0
+            ? profile?.headline || profile?.professionOrEducation || '1:1 Mentorship'
+            : '',
         learningObjective: '',
         message: '',
         preferredDate: bookingSelection?.preferredDate || '',
@@ -113,12 +130,13 @@ export const MentorRequestModals = ({
             : '',
       });
     }
-  }, [requestOpen, bookingSelection, skillsTaught, requestForm]);
+  }, [requestOpen, bookingSelection, skillsTaught, profile?.headline, profile?.professionOrEducation, requestForm]);
 
   const exchangeForm = useForm({
     resolver: zodResolver(exchangeRequestSchema),
     defaultValues: {
       skillId: skillsTaught[0]?._id || '',
+      skillName: skillsTaught.length === 0 ? profile?.headline || '1:1 Mentorship' : '',
       offeredSkillId: '',
       offeredSkillName: '',
       learningObjective: '',
@@ -132,6 +150,10 @@ export const MentorRequestModals = ({
       const preferredOffered = mutualMatches[0] || viewerTeachSkills[0] || null;
       exchangeForm.reset({
         skillId: skillsTaught[0]?._id || '',
+        skillName:
+          skillsTaught.length === 0
+            ? profile?.headline || profile?.professionOrEducation || '1:1 Mentorship'
+            : '',
         offeredSkillId: preferredOffered?._id || '',
         offeredSkillName: preferredOffered?.name || '',
         learningObjective: '',
@@ -139,7 +161,7 @@ export const MentorRequestModals = ({
         preferredSchedule: '',
       });
     }
-  }, [exchangeOpen, mutualMatches, viewerTeachSkills, skillsTaught, exchangeForm]);
+  }, [exchangeOpen, mutualMatches, viewerTeachSkills, skillsTaught, profile?.headline, profile?.professionOrEducation, exchangeForm]);
 
   const reportForm = useForm({
     resolver: zodResolver(reportSchema),
@@ -228,18 +250,28 @@ export const MentorRequestModals = ({
           onSubmit={requestForm.handleSubmit((vals) => sendRequestMutation.mutate(vals))}
           className="space-y-4"
         >
-          <Select
-            label="Skill you want to learn"
-            required
-            error={requestForm.formState.errors.skillId?.message}
-            {...requestForm.register('skillId')}
-          >
-            {skillsTaught.map((skill) => (
-              <option key={skill._id} value={skill._id}>
-                {skill.name} ({skill.proficiencyLevel})
-              </option>
-            ))}
-          </Select>
+          {skillsTaught.length > 0 ? (
+            <Select
+              label="Skill you want to learn"
+              required
+              error={requestForm.formState.errors.skillId?.message}
+              {...requestForm.register('skillId')}
+            >
+              {skillsTaught.map((skill) => (
+                <option key={skill._id} value={skill._id}>
+                  {skill.name} ({skill.proficiencyLevel})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              label="Topic / Skill you want to learn"
+              required
+              placeholder="e.g. Data Structures, Web Development, Career Guidance"
+              error={requestForm.formState.errors.skillName?.message}
+              {...requestForm.register('skillName')}
+            />
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
@@ -378,18 +410,28 @@ export const MentorRequestModals = ({
             </div>
           )}
 
-          <Select
-            label={`Skill you want to learn from ${profile?.fullName?.split(' ')[0]}`}
-            required
-            error={exchangeForm.formState.errors.skillId?.message}
-            {...exchangeForm.register('skillId')}
-          >
-            {skillsTaught.map((skill) => (
-              <option key={skill._id} value={skill._id}>
-                {skill.name} ({skill.proficiencyLevel})
-              </option>
-            ))}
-          </Select>
+          {skillsTaught.length > 0 ? (
+            <Select
+              label={`Skill you want to learn from ${profile?.fullName?.split(' ')[0]}`}
+              required
+              error={exchangeForm.formState.errors.skillId?.message}
+              {...exchangeForm.register('skillId')}
+            >
+              {skillsTaught.map((skill) => (
+                <option key={skill._id} value={skill._id}>
+                  {skill.name} ({skill.proficiencyLevel})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              label={`Topic / Skill you want to learn from ${profile?.fullName?.split(' ')[0]}`}
+              required
+              placeholder="e.g. Web Development, System Design"
+              error={exchangeForm.formState.errors.skillName?.message}
+              {...exchangeForm.register('skillName')}
+            />
+          )}
 
           {skillsWanted.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B]">

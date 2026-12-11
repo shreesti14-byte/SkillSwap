@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, Lock, Send, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, CheckCircle2, Clock, Coins, Lock, Send, Video } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
+import { Input } from '../common/FormControls';
 
 const SLOT_BUCKET_MAP = {
   'Morning (8am-12pm)': [
@@ -40,6 +42,13 @@ export const MentorAvailabilityBooking = ({
   profile,
   isOwnProfile,
   canRequestMentorship,
+  activeMentorship = null,
+  pendingRequest = null,
+  creditBalance = 0,
+  cost30 = 20,
+  cost60 = 40,
+  bookingLoading = false,
+  onDirectBookSlot,
   onBookSlot,
 }) => {
   const availableDays = profile.availability?.days || [];
@@ -104,14 +113,28 @@ export const MentorAvailabilityBooking = ({
   const [selectedSlot, setSelectedSlot] = useState('');
   const [selectedDuration, setSelectedDuration] = useState(durations.includes(60) ? 60 : durations[0]);
   const [selectedMode, setSelectedMode] = useState(deliveryModes[0] || 'Online Video');
+  const [sessionTitle, setSessionTitle] = useState('');
 
   const activeDate = calendarDays.some((d) => d.isoDate === selectedDate)
     ? selectedDate
     : calendarDays[0]?.isoDate || '';
 
+  const slotCost = Number(selectedDuration) <= 30 ? cost30 : cost60;
+  const insufficientCredits = Boolean(activeMentorship) && slotCost > creditBalance;
+
   const handleConfirm = () => {
     if (!activeDate || !selectedSlot) return;
-    onBookSlot({
+    if (activeMentorship && onDirectBookSlot) {
+      onDirectBookSlot({
+        preferredDate: activeDate,
+        preferredSlot: selectedSlot,
+        durationMinutes: selectedDuration,
+        meetingMode: selectedMode,
+        title: sessionTitle.trim(),
+      });
+      return;
+    }
+    onBookSlot?.({
       preferredDate: activeDate,
       preferredSlot: selectedSlot,
       durationMinutes: selectedDuration,
@@ -135,7 +158,7 @@ export const MentorAvailabilityBooking = ({
           </p>
         </div>
         <Badge variant="emerald" className="shrink-0">
-          Live Slots
+          {activeMentorship ? 'Accepted • Book Directly' : 'Live Slots'}
         </Badge>
       </div>
 
@@ -284,8 +307,67 @@ export const MentorAvailabilityBooking = ({
         <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FC] p-3 text-center text-xs text-[#64748B] dark:border-slate-800 dark:bg-slate-800/50">
           This member is not currently accepting session requests.
         </div>
+      ) : activeMentorship ? (
+        <div className="space-y-3">
+          <Input
+            label="Session Topic (optional)"
+            value={sessionTitle}
+            onChange={(e) => setSessionTitle(e.target.value)}
+            placeholder={`e.g. ${activeMentorship.skillName || 'Mentorship'} 1:1 Check-in`}
+          />
+          <div className="flex items-center justify-between rounded-xl border border-[#C7D2FE] bg-[#EEF2FF]/70 px-3 py-2 text-xs text-[#172033] dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-slate-200">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Coins className="h-3.5 w-3.5 text-[#4338CA]" />
+              Cost: <strong className="tabular-nums">{slotCost} cr</strong>
+            </span>
+            <span
+              className={`font-semibold tabular-nums ${
+                insufficientCredits ? 'text-rose-600' : 'text-[#15803D] dark:text-emerald-400'
+              }`}
+            >
+              Balance: {creditBalance} cr
+            </span>
+          </div>
+          {selectedSlot && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-xs text-[#15803D] dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="tabular-nums">
+                Selected: {activeDate} at {selectedSlot} ({selectedDuration} min • {selectedMode})
+              </span>
+            </div>
+          )}
+          <Button
+            className="w-full"
+            loading={bookingLoading}
+            disabled={!selectedSlot || insufficientCredits}
+            onClick={handleConfirm}
+          >
+            <Calendar className="h-4 w-4" />
+            {insufficientCredits
+              ? `Need ${slotCost} cr (Earn on Practice Platform)`
+              : selectedSlot
+              ? `Book Session Now (${slotCost} cr)`
+              : 'Select a Time Slot Above'}
+          </Button>
+        </div>
+      ) : pendingRequest ? (
+        <div className="space-y-2.5">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-center text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            Your mentorship request is pending approval from {profile.fullName}. Once accepted, you
+            can book sessions directly here.
+          </div>
+          <Link to="/requests" className="block">
+            <Button variant="outline" className="w-full" size="sm">
+              View Pending Request
+            </Button>
+          </Link>
+        </div>
       ) : (
         <div className="space-y-2.5">
+          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+            Send a mentorship request first. Once accepted as a mentee, you can book 1:1 session
+            slots directly here.
+          </p>
           {selectedSlot && (
             <div className="flex items-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-xs text-[#15803D] dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -300,7 +382,7 @@ export const MentorAvailabilityBooking = ({
             onClick={handleConfirm}
           >
             <Send className="h-4 w-4" />
-            {selectedSlot ? 'Confirm & Request Session' : 'Select a Time Slot Above'}
+            {selectedSlot ? 'Request Mentorship & Slot' : 'Select a Time Slot Above'}
           </Button>
         </div>
       )}

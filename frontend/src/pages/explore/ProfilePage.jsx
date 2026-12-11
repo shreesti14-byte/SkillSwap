@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { engagementService, sessionService, userService } from '../../services/skillSwapService';
+import { engagementService, mentorshipService, rewardsService, sessionService, userService } from '../../services/skillSwapService';
 import { getErrorMessage } from '../../services/api';
 import { formatDateTime } from '../../utils/constants';
 import { DEMO_MENTORS } from '../../data/demoMentors';
@@ -59,7 +59,7 @@ const ProfilePageSkeleton = () => (
 
 export const ProfilePage = () => {
   const { userId } = useParams();
-  const { user: currentUser, skills: viewerSkills = [], isAuthenticated, isAdmin } = useAuth();
+  const { user: currentUser, wallet, skills: viewerSkills = [], isAuthenticated, isAdmin, refreshAuth } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -75,6 +75,12 @@ export const ProfilePage = () => {
     queryKey: ['user-profile', userId],
     queryFn: () => userService.getUserById(userId),
     enabled: !isDemoRoute,
+  });
+
+  const { data: rewardsData } = useQuery({
+    queryKey: ['rewards-overview'],
+    queryFn: rewardsService.getOverview,
+    enabled: isAuthenticated,
   });
 
   const { data: savedData } = useQuery({
@@ -132,7 +138,29 @@ export const ProfilePage = () => {
 
   const isOwnProfile = Boolean(currentUser?._id && currentUser._id === userId);
   const isMentorMode = Boolean(profile && ['mentor', 'both'].includes(profile.mode));
-  const canRequestMentorship = !isOwnProfile && !isAdmin && isMentorMode && skillsTaught.length > 0;
+  const canRequestMentorship = !isOwnProfile && !isAdmin && isMentorMode;
+  const activeMentorship = profile?.activeMentorship || null;
+  const pendingRequest = profile?.pendingRequest || null;
+
+  const spendingRules = rewardsData?.spendingRules || [];
+  const cost30 =
+    spendingRules.find((r) => r.activity === 'BOOK_30_MIN_SESSION')?.creditAmount ?? 20;
+  const cost60 =
+    spendingRules.find((r) => r.activity === 'BOOK_60_MIN_SESSION')?.creditAmount ?? 40;
+
+  const directBookMutation = useMutation({
+    mutationFn: (payload) => mentorshipService.bookSlot(activeMentorship._id, payload),
+    onSuccess: async (res) => {
+      await refreshAuth();
+      queryClient.invalidateQueries({ queryKey: ['user-profile', userId] });
+      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
+      queryClient.invalidateQueries({ queryKey: ['mentorship', activeMentorship._id] });
+      toast.success(res.message || 'Session booked!');
+      navigate('/sessions');
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
 
   const requireAuth = (actionLabel) => {
     if (profile?.isDemo) return true;
@@ -249,6 +277,8 @@ export const ProfilePage = () => {
         isAdmin={isAdmin}
         isMentorMode={isMentorMode}
         canRequestMentorship={canRequestMentorship}
+        activeMentorship={activeMentorship}
+        pendingRequest={pendingRequest}
         isSaved={isSaved}
         savePending={saveMutation.isPending}
         onToggleSave={handleToggleSave}
@@ -499,6 +529,13 @@ export const ProfilePage = () => {
                 profile={profile}
                 isOwnProfile={isOwnProfile}
                 canRequestMentorship={canRequestMentorship}
+                activeMentorship={activeMentorship}
+                pendingRequest={pendingRequest}
+                creditBalance={wallet?.balance ?? 0}
+                cost30={cost30}
+                cost60={cost60}
+                bookingLoading={directBookMutation.isPending}
+                onDirectBookSlot={(slotConfig) => directBookMutation.mutate(slotConfig)}
                 onBookSlot={(slotConfig) => handleOpenMentorshipRequest(slotConfig)}
               />
 
@@ -573,7 +610,7 @@ export const ProfilePage = () => {
               )}
 
               {/* Skill Exchange Quick Card */}
-              {canRequestMentorship && (
+              {canRequestMentorship && !activeMentorship && !pendingRequest && currentUser?.mode !== 'learner' && (
                 <Card className="border-[#C7D2FE]/80 bg-gradient-to-br from-[#EEF2FF]/70 to-white p-5 dark:border-indigo-900/60 dark:from-indigo-950/40 dark:to-slate-900">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4338CA] text-white">

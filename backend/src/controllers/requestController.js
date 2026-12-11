@@ -11,7 +11,8 @@ import { createNotification } from '../services/notificationService.js';
 export const createRequest = asyncHandler(async (req, res) => {
   const {
     receiverId,
-    skillId,
+    skillId = '',
+    skillName = '',
     requestType = 'mentorship',
     offeredSkillId,
     offeredSkillName = '',
@@ -24,8 +25,8 @@ export const createRequest = asyncHandler(async (req, res) => {
     preferredSchedule,
   } = req.body;
 
-  if (!mongoose.Types.ObjectId.isValid(receiverId) || !mongoose.Types.ObjectId.isValid(skillId)) {
-    throw new ApiError(400, 'Invalid mentor or skill ID.');
+  if (!mongoose.Types.ObjectId.isValid(receiverId)) {
+    throw new ApiError(400, 'Invalid mentor ID.');
   }
 
   if (String(receiverId) === String(req.user._id)) {
@@ -41,9 +42,23 @@ export const createRequest = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'This user is currently not accepting mentorship requests as a mentor.');
   }
 
-  const skill = await Skill.findById(skillId);
-  if (!skill || String(skill.user) !== String(receiverId) || skill.type !== 'teach') {
-    throw new ApiError(400, 'Selected skill is not taught by this mentor.');
+  let resolvedSkillId = null;
+  let resolvedSkillName = skillName?.trim() || '';
+
+  if (skillId && String(skillId).trim()) {
+    if (!mongoose.Types.ObjectId.isValid(skillId)) {
+      throw new ApiError(400, 'Invalid skill ID.');
+    }
+    const skill = await Skill.findById(skillId);
+    if (!skill || String(skill.user) !== String(receiverId) || skill.type !== 'teach') {
+      throw new ApiError(400, 'Selected skill is not taught by this mentor.');
+    }
+    resolvedSkillId = skill._id;
+    resolvedSkillName = skill.name;
+  } else {
+    if (!resolvedSkillName) {
+      resolvedSkillName = mentor.headline || mentor.professionOrEducation || '1:1 Mentorship';
+    }
   }
 
   let resolvedOfferedSkillId = null;
@@ -64,10 +79,14 @@ export const createRequest = asyncHandler(async (req, res) => {
   }
 
   // Prevent duplicate pending request or active mentorship for same skill & requestType
+  const skillMatchFilter = resolvedSkillId
+    ? { skill: resolvedSkillId }
+    : { skillName: new RegExp(`^${resolvedSkillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
+
   const existingPending = await MentorshipRequest.findOne({
     sender: req.user._id,
     receiver: receiverId,
-    skill: skillId,
+    ...skillMatchFilter,
     requestType,
     status: 'Pending',
   });
@@ -83,7 +102,7 @@ export const createRequest = asyncHandler(async (req, res) => {
   const existingActive = await Mentorship.findOne({
     learner: req.user._id,
     mentor: receiverId,
-    skill: skillId,
+    ...skillMatchFilter,
     status: 'Active',
   });
   if (existingActive && requestType !== 'skill_exchange') {
@@ -116,8 +135,8 @@ export const createRequest = asyncHandler(async (req, res) => {
 
       const hasSessionConflict = daySessions.some((s) => {
         const d = new Date(s.scheduledDate);
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        const mm = String(d.getUTCMinutes()).padStart(2, '0');
         return `${hh}:${mm}` === preferredSlot;
       });
 
@@ -139,8 +158,8 @@ export const createRequest = asyncHandler(async (req, res) => {
   const request = await MentorshipRequest.create({
     sender: req.user._id,
     receiver: receiverId,
-    skill: skillId,
-    skillName: skill.name,
+    skill: resolvedSkillId,
+    skillName: resolvedSkillName,
     requestType,
     offeredSkill: resolvedOfferedSkillId,
     offeredSkillName: resolvedOfferedSkillName,
@@ -163,8 +182,8 @@ export const createRequest = asyncHandler(async (req, res) => {
         : 'New Mentorship Request',
     message:
       requestType === 'skill_exchange'
-        ? `${req.user.fullName} wants to learn ${skill.name} and teach you ${resolvedOfferedSkillName}.`
-        : `${req.user.fullName} requested mentorship in ${skill.name}.`,
+        ? `${req.user.fullName} wants to learn ${resolvedSkillName} and teach you ${resolvedOfferedSkillName}.`
+        : `${req.user.fullName} requested mentorship in ${resolvedSkillName}.`,
     link: '/requests',
   });
 

@@ -40,6 +40,8 @@ export const mentorshipService = {
   getMessages: async (id) => (await api.get(`/mentorships/${id}/messages`)).data,
   postMessage: async (id, payload) =>
     (await api.post(`/mentorships/${id}/messages`, payload)).data,
+  bookSlot: async (id, payload) =>
+    (await api.post(`/mentorships/${id}/book-session`, payload)).data,
   complete: async (id) => (await api.patch(`/mentorships/${id}/complete`)).data,
   cancel: async (id) => (await api.patch(`/mentorships/${id}/cancel`)).data,
 };
